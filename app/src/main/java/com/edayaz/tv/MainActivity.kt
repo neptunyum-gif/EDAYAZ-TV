@@ -367,6 +367,25 @@ private fun EdayazTvApp() {
                                 horizontalArrangement = Arrangement.spacedBy(7.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                item {
+                                    Column(
+                                        Modifier.width(66.dp).fillMaxHeight()
+                                            .clip(RoundedCornerShape(9.dp))
+                                            .background(Color(0xAA704018))
+                                            .border(1.dp, Orange, RoundedCornerShape(9.dp))
+                                            .clickable {
+                                                overlayList = false
+                                                fullScreen = false
+                                                countryMode = true
+                                            }
+                                            .padding(horizontal = 4.dp, vertical = 4.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        Text("🌍", fontSize = 25.sp)
+                                        Text("ÜLKE", color = Orange, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                                    }
+                                }
                                 items(if (voiceQuery.isBlank()) channels else visibleChannels) { ch ->
                                     Column(
                                         Modifier.width(66.dp).fillMaxHeight()
