@@ -722,45 +722,52 @@ private fun MultiViewScreen(channels: List<TvChannel>, page: Int, pages: Int, on
 
 @Composable
 private fun YoutubeSection(query: String, onQuery: (String) -> Unit, favorites: Set<String>, onFavorite: (String) -> Unit, onBack: () -> Unit) {
-    var selectedTab by remember { mutableStateOf("Hazır kanallar") }
-    var webUrl by remember { mutableStateOf<String?>(null) }
-    Column(Modifier.fillMaxSize().background(Navy).padding(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { if (webUrl != null) webUrl = null else onBack() }) { Icon(Icons.Default.ArrowBack, null, tint = Color.White) }
-            Text("YouTube Canlı TV", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
-        }
-        if (webUrl != null) {
-            AndroidView(factory = { ctx -> WebView(ctx).apply {
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
-                settings.mediaPlaybackRequiresUserGesture = true
-                webChromeClient = WebChromeClient()
-                webViewClient = WebViewClient()
-                loadUrl(webUrl!!)
-            } }, update = { if (it.url != webUrl) it.loadUrl(webUrl!!) }, modifier = Modifier.fillMaxSize())
-        } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = selectedTab == "Hazır kanallar", onClick = { selectedTab = "Hazır kanallar" }, label = { Text("Resmî kanallar") })
-                FilterChip(selected = selectedTab == "Canlı ara", onClick = { selectedTab = "Canlı ara" }, label = { Text("Canlı yayın ara") })
-            }
-            if (selectedTab == "Canlı ara") {
-                OutlinedTextField(value = query, onValueChange = onQuery, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("YouTube'da canlı yayın ara") }, trailingIcon = {
-                    IconButton(onClick = { webUrl = "https://www.youtube.com/results?search_query=${Uri.encode(query)}&sp=EgJAAQ%3D%3D" }) { Icon(Icons.Default.Search, null) }
-                })
-                Text("Arama sonuçları YouTube'un canlı yayın filtresiyle açılır.", color = Muted, fontSize = 11.sp)
-            } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    items(youtubeChannels) { ch ->
-                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Panel).clickable { webUrl = "https://www.youtube.com/${ch.handle}/live" }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(ch.name, color = Color.White, fontWeight = FontWeight.Bold)
-                                Text("${ch.category} • YouTube resmî kanal sayfası", color = Muted, fontSize = 10.sp)
-                            }
-                            IconButton(onClick = { onFavorite(ch.handle) }) { Icon(if (ch.handle in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder, null, tint = Orange) }
-                        }
+    val playlistUrl = "https://www.youtube.com/playlist?list=PLDqeHyMqCZ2xUIg82higJdctXBHjB6baQ"
+    var webViewRef by remember { mutableStateOf<WebView?>(null) }
+    var pageTitle by remember { mutableStateOf("YouTube") }
+    var loaded by remember { mutableStateOf(false) }
+    BackHandler {
+        if (webViewRef?.canGoBack() == true) webViewRef?.goBack() else onBack()
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+        val landscape = maxWidth > maxHeight
+        Column(Modifier.fillMaxSize()) {
+            if (!landscape) {
+                Row(Modifier.fillMaxWidth().background(Navy), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { if (webViewRef?.canGoBack() == true) webViewRef?.goBack() else onBack() }) {
+                        Icon(Icons.Default.ArrowBack, "Geri", tint = Color.White)
+                    }
+                    Text(pageTitle, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1)
+                    IconButton(onClick = { webViewRef?.loadUrl(playlistUrl) }) { Icon(Icons.Default.Search, "Oynatma listesine dön", tint = Orange) }
+                    IconButton(onClick = { webViewRef?.evaluateJavascript("document.querySelector('video')?.requestFullscreen()", null) }) {
+                        Icon(Icons.Default.Fullscreen, "Tam ekran", tint = Orange)
                     }
                 }
             }
+            AndroidView(
+                factory = { ctx ->
+                    WebView(ctx).apply {
+                        settings.javaScriptEnabled = true
+                        settings.domStorageEnabled = true
+                        settings.mediaPlaybackRequiresUserGesture = false
+                        settings.loadsImagesAutomatically = true
+                        settings.javaScriptCanOpenWindowsAutomatically = true
+                        settings.setSupportMultipleWindows(true)
+                        settings.userAgentString = settings.userAgentString.replace("; wv", "")
+                        webChromeClient = object : WebChromeClient() {
+                            override fun onReceivedTitle(view: WebView?, title: String?) { pageTitle = title ?: "YouTube" }
+                        }
+                        webViewClient = WebViewClient()
+                        webViewRef = this
+                        loadUrl(playlistUrl)
+                    }
+                },
+                update = { view ->
+                    webViewRef = view
+                    if (!loaded) { loaded = true; if (view.url.isNullOrBlank()) view.loadUrl(playlistUrl) }
+                },
+                modifier = Modifier.fillMaxSize()
+            )
         }
     }
 }
