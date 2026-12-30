@@ -19,6 +19,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -59,6 +60,7 @@ import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayInputStream
 import java.net.URI
 import java.util.zip.GZIPInputStream
@@ -256,10 +258,11 @@ private fun EdayazTvApp() {
                 fullScreen -> {
                     Box(Modifier.fillMaxSize().background(Color.Black)) {
                         PlayerSurface(player, Modifier.fillMaxSize())
-                        GestureLayer(
+                        if (!overlayList) GestureLayer(
                             modifier = Modifier.fillMaxSize(),
                             onCircle = { multiView = true; activeCategory = ""; groupPage = 0; overlayList = false; player.pause() },
                             onTap = { if (player.isPlaying) player.pause() else player.play() },
+                            onLongPress = { overlayList = true },
                             onDiagonal = { categoryPicker = true; player.pause() }
                         )
                         Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -267,13 +270,43 @@ private fun EdayazTvApp() {
                             Row(verticalAlignment = Alignment.CenterVertically) { TextButton(onClick = { overlayList = true }) { Text("KANALLAR", color = Orange) }; IconButton(onClick = { fullScreen = false; overlayList = false }) { Icon(Icons.Default.Close, "Tam ekrandan çık", tint = Color.White) } }
                         }
                         if (overlayList) {
-                            Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable { overlayList = false }, contentAlignment = Alignment.Center) {
-                                LazyColumn(Modifier.fillMaxWidth(.88f).fillMaxHeight(.72f).clip(RoundedCornerShape(18.dp)).background(Panel).clickable(enabled = false) {}, contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                    items(channels) { ch -> ChannelRow(ch, selected == ch.number - 1, Modifier.fillMaxWidth()) { overlayList = false; playChannel(ch) } }
+                            LazyRow(
+                                modifier = Modifier.align(Alignment.BottomCenter)
+                                    .fillMaxWidth(.96f).padding(bottom = 18.dp)
+                                    .height(88.dp).clip(RoundedCornerShape(16.dp))
+                                    .background(Color(0xC9101828))
+                                    .border(1.dp, Color(0x667F91A8), RoundedCornerShape(16.dp)),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 7.dp),
+                                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                items(channels) { ch ->
+                                    Column(
+                                        Modifier.width(66.dp).fillMaxHeight()
+                                            .clip(RoundedCornerShape(9.dp))
+                                            .background(if (selected == ch.number - 1) Color(0xAA704018) else Color(0x55303A4A))
+                                            .border(1.dp, if (selected == ch.number - 1) Orange else Color.Transparent, RoundedCornerShape(9.dp))
+                                            .clickable { overlayList = false; playChannel(ch) }
+                                            .padding(horizontal = 4.dp, vertical = 4.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        if (!ch.logo.isNullOrBlank()) {
+                                            AsyncImage(model = ch.logo, contentDescription = ch.name, modifier = Modifier.size(34.dp).clip(RoundedCornerShape(6.dp)))
+                                        } else {
+                                            Text(ch.number.toString(), color = Orange, fontSize = 19.sp, fontWeight = FontWeight.Black)
+                                        }
+                                        Spacer(Modifier.height(3.dp))
+                                        Text(
+                                            ch.name.substringBefore(" HD").substringBefore(" FHD").take(11),
+                                            color = Color.White, fontSize = 9.sp, maxLines = 1,
+                                            fontWeight = if (selected == ch.number - 1) FontWeight.Bold else FontWeight.Normal
+                                        )
+                                    }
                                 }
                             }
                         } else {
-                            Text("Tek dokunuş: oynat/duraklat  •  Kanallar: üstte  •  Daire: 10'lu görünüm  •  Çapraz çizgi: kategoriler", color = Color.White, fontSize = 10.sp,
+                            Text("Kısa dokunuş: oynat/duraklat  •  Uzun bas: kanal şeridi  •  Daire: 10'lu görünüm  •  Çapraz: kategoriler", color = Color.White, fontSize = 10.sp,
                                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x99000000)).padding(10.dp))
                         }
                     }
@@ -321,17 +354,65 @@ private fun EdayazTvApp() {
 }
 
 @Composable
-private fun GestureLayer(modifier: Modifier, onCircle: () -> Unit, onTap: () -> Unit, onDiagonal: () -> Unit) {
+private fun GestureLayer(
+    modifier: Modifier,
+    onCircle: () -> Unit,
+    onTap: () -> Unit,
+    onLongPress: () -> Unit,
+    onDiagonal: () -> Unit
+) {
     Box(modifier.pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(false)
             val points = mutableListOf(down.position)
             var end = down.position
             var lastUptime = down.uptimeMillis
-            do {
+            var released = false
+
+            // A stationary press lasting 550 ms opens the channel filmstrip.
+            val timedOut = withTimeoutOrNull(550L) {
+                while (!released) {
+                    val event = awaitPointerEvent()
+                    event.changes.forEach {
+                        end = it.position
+                        if (it.pressed) {
+                            points.add(end)
+                            lastUptime = it.uptimeMillis
+                        } else {
+                            released = true
+                        }
+                    }
+                    if (released || hypot((end.x - down.position.x).toDouble(), (end.y - down.position.y).toDouble()) >= 28.0) {
+                        return@withTimeoutOrNull false
+                    }
+                }
+                false
+            } == null
+
+            if (timedOut && !released &&
+                hypot((end.x - down.position.x).toDouble(), (end.y - down.position.y).toDouble()) < 28.0
+            ) {
+                onLongPress()
+                while (!released) {
+                    val event = awaitPointerEvent()
+                    released = event.changes.none { it.pressed }
+                }
+                return@awaitEachGesture
+            }
+
+            while (!released) {
                 val event = awaitPointerEvent()
-                event.changes.forEach { if (it.pressed) { end = it.position; points.add(end); lastUptime = it.uptimeMillis } }
-            } while (event.changes.any { it.pressed })
+                event.changes.forEach {
+                    end = it.position
+                    if (it.pressed) {
+                        points.add(end)
+                        lastUptime = it.uptimeMillis
+                    } else {
+                        released = true
+                    }
+                }
+            }
+
             val start = points.first()
             val dxTap = end.x - start.x
             val dyTap = end.y - start.y
@@ -342,10 +423,15 @@ private fun GestureLayer(modifier: Modifier, onCircle: () -> Unit, onTap: () -> 
             }
             val diagonal = start.x > size.width * .62f && start.y < size.height * .38f &&
                 end.x < size.width * .38f && end.y > size.height * .62f
-            val dx = end.x - start.x; val dy = end.y - start.y
-            val path = points.zipWithNext().sumOf { (a,b) -> hypot((b.x-a.x).toDouble(), (b.y-a.y).toDouble()) }
-            val closed = hypot(dx.toDouble(), dy.toDouble()) < minOf(size.width, size.height).toFloat() * .22 && path > minOf(size.width, size.height).toFloat() * 1.0
-            when { diagonal -> onDiagonal(); closed -> onCircle() }
+            val dx = end.x - start.x
+            val dy = end.y - start.y
+            val path = points.zipWithNext().sumOf { (a, b) -> hypot((b.x - a.x).toDouble(), (b.y - a.y).toDouble()) }
+            val closed = hypot(dx.toDouble(), dy.toDouble()) < minOf(size.width, size.height).toFloat() * .22 &&
+                path > minOf(size.width, size.height).toFloat() * 1.0
+            when {
+                diagonal -> onDiagonal()
+                closed -> onCircle()
+            }
         }
     })
 }
