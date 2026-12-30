@@ -996,7 +996,7 @@ private fun ChannelManagerScreen(
     var editing by remember { mutableStateOf<TvChannel?>(null) }
     var alternateText by remember { mutableStateOf("") }
     val duplicateKeys = remember(channels) { channels.groupBy { normalizeEpgName(it.name) }.filterValues { it.size > 1 }.keys }
-    val seen = remember(channels, hideDuplicates) { mutableSetOf<String>() }
+    val seen = mutableSetOf<String>()
     val filtered = channels.filter { channel ->
         val q = query.trim().lowercase(Locale.ROOT)
         val nameMatches = q.isBlank() || channel.name.lowercase(Locale.ROOT).contains(q) || channel.category.lowercase(Locale.ROOT).contains(q)
@@ -1251,7 +1251,7 @@ private fun PlayerSurface(
 @Composable
 private fun CastControlRow(onCast: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AndroidView(factory = { ctx -> MediaRouteButton(ctx).also { CastButtonFactory.setUpMediaRouteButton(ctx, it) } }, modifier = Modifier.size(42.dp))
+        AndroidView(factory = { ctx -> MediaRouteButton(ctx).also { button -> runCatching { CastButtonFactory.setUpMediaRouteButton(ctx, button) } } }, modifier = Modifier.size(42.dp))
         Button(onClick = onCast, modifier = Modifier.weight(1f)) { Text("Chromecast'e aktar") }
     }
 }
