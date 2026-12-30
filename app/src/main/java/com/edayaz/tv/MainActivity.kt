@@ -175,6 +175,12 @@ private fun EdayazTvApp() {
     val scope = rememberCoroutineScope()
     var youtubeQuery by remember { mutableStateOf("") }
     var favorites by remember { mutableStateOf(setOf<String>()) }
+    var favoritesOnly by remember { mutableStateOf(false) }
+    var profiles by remember { mutableStateOf(listOf("Ana Profil")) }
+    var activeProfile by remember { mutableStateOf("Ana Profil") }
+    var profileMenuExpanded by remember { mutableStateOf(false) }
+    var showNewProfileDialog by remember { mutableStateOf(false) }
+    var newProfileName by remember { mutableStateOf("") }
     var voiceQuery by remember { mutableStateOf("") }
 
     val speechLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -209,6 +215,11 @@ private fun EdayazTvApp() {
     }
 
     LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("edayaz_user_data", 0)
+        val savedProfiles = prefs.getStringSet("profiles", null)?.toList()?.sorted().orEmpty()
+        profiles = if (savedProfiles.isEmpty()) listOf("Ana Profil") else savedProfiles
+        activeProfile = prefs.getString("active_profile", profiles.first())?.takeIf { it in profiles } ?: profiles.first()
+        favorites = prefs.getStringSet("favorites_$activeProfile", emptySet())?.toSet() ?: emptySet()
         val loaded = withContext(Dispatchers.IO) {
             runCatching {
                 context.assets.open("edayaz-birlesik.m3u.gz.b64").bufferedReader(Charsets.UTF_8).use { it.readText().substringAfter("\\n").trim() }
@@ -233,6 +244,25 @@ private fun EdayazTvApp() {
             status = "${channel.name} yükleniyor…"
         }.onFailure { status = "Yayın başlatılamadı: ${it.localizedMessage ?: "adres hatası"}" }
     }
+    fun toggleChannelFavorite(channel: TvChannel) {
+        val key = "channel:" + channel.url
+        favorites = if (key in favorites) favorites - key else favorites + key
+    }
+    fun activateProfile(name: String) {
+        val prefs = context.getSharedPreferences("edayaz_user_data", 0)
+        activeProfile = name
+        favorites = prefs.getStringSet("favorites_$name", emptySet())?.toSet() ?: emptySet()
+        favoritesOnly = false
+        prefs.edit().putString("active_profile", name).apply()
+    }
+    LaunchedEffect(activeProfile, favorites) {
+        context.getSharedPreferences("edayaz_user_data", 0).edit()
+            .putStringSet("profiles", HashSet(profiles))
+            .putString("active_profile", activeProfile)
+            .putStringSet("favorites_$activeProfile", HashSet(favorites))
+            .apply()
+    }
+
     fun playUrl() {
         val u = streamUrl.trim()
         if (!(u.startsWith("http://", true) || u.startsWith("https://", true))) { status = "Geçerli bir http/https yayın adresi girin"; return }
@@ -271,6 +301,7 @@ private fun EdayazTvApp() {
 
     val normalizedVoiceQuery = voiceQuery.lowercase(java.util.Locale("tr", "TR"))
     val visibleChannels = if (normalizedVoiceQuery.isBlank()) channels else channels.filter { it.name.lowercase(java.util.Locale("tr", "TR")).contains(normalizedVoiceQuery) || it.category.lowercase(java.util.Locale("tr", "TR")).contains(normalizedVoiceQuery) }
+    val personalChannels = visibleChannels.filter { !favoritesOnly || ("channel:" + it.url) in favorites }
     val categories = channels.map { categoryName(it.category) }.distinct().sorted()
     val categoryChannels = channels.filter { categoryName(it.category) == activeCategory }
     val currentSet = if (activeCategory.isBlank()) channels else categoryChannels
@@ -386,7 +417,7 @@ private fun EdayazTvApp() {
                                         Text("ÜLKE", color = Orange, fontSize = 10.sp, fontWeight = FontWeight.Black)
                                     }
                                 }
-                                items(if (voiceQuery.isBlank()) channels else visibleChannels) { ch ->
+                                items(if (favoritesOnly) personalChannels else if (voiceQuery.isBlank()) channels else visibleChannels) { ch ->
                                     Column(
                                         Modifier.width(66.dp).fillMaxHeight()
                                             .clip(RoundedCornerShape(9.dp))
@@ -432,7 +463,37 @@ private fun EdayazTvApp() {
                             TextButton(onClick = { youtubeMode = true }) { Text("▶ YouTube", color = Orange, fontWeight = FontWeight.Bold) }
                             Button(onClick = { picker.launch(arrayOf("*/*")) }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) { Text("Liste yükle", fontSize = 11.sp) }
                         }
-                        Spacer(Modifier.height(10.dp))
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Box {
+                                TextButton(onClick = { profileMenuExpanded = true }) { Text("👤 $activeProfile ▾", color = Orange, fontWeight = FontWeight.Bold, maxLines = 1) }
+                                DropdownMenu(expanded = profileMenuExpanded, onDismissRequest = { profileMenuExpanded = false }) {
+                                    profiles.forEach { profile ->
+                                        DropdownMenuItem(text = { Text(profile) }, onClick = { activateProfile(profile); profileMenuExpanded = false })
+                                    }
+                                    DropdownMenuItem(text = { Text("+ Yeni profil oluştur") }, onClick = { profileMenuExpanded = false; newProfileName = ""; showNewProfileDialog = true })
+                                }
+                            }
+                            FilterChip(selected = favoritesOnly, onClick = { favoritesOnly = !favoritesOnly }, label = { Text(if (favoritesOnly) "★ Favorilerim" else "☆ Tümü") })
+                            Text("Kişisel TV alanı", color = Muted, fontSize = 10.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                        }
+                        if (showNewProfileDialog) {
+                            AlertDialog(
+                                onDismissRequest = { showNewProfileDialog = false },
+                                title = { Text("Yeni profil") },
+                                text = { OutlinedTextField(value = newProfileName, onValueChange = { newProfileName = it.take(24) }, singleLine = true, label = { Text("Profil adı") }) },
+                                confirmButton = { TextButton(onClick = {
+                                    val name = newProfileName.trim()
+                                    if (name.isNotBlank() && profiles.none { it.equals(name, true) } && profiles.size < 8) {
+                                        profiles = profiles + name
+                                        context.getSharedPreferences("edayaz_user_data", 0).edit().putStringSet("profiles", HashSet(profiles)).apply()
+                                        activateProfile(name)
+                                    }
+                                    showNewProfileDialog = false
+                                }) { Text("Oluştur") } },
+                                dismissButton = { TextButton(onClick = { showNewProfileDialog = false }) { Text("Vazgeç") } }
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
                         if (landscape) {
                             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Column(Modifier.weight(1.35f)) {
@@ -441,7 +502,7 @@ private fun EdayazTvApp() {
                                     UrlControls(streamUrl, { streamUrl = it }, { playUrl() }, { player.pause() })
                                     Button(onClick = { fullScreen = true }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.Fullscreen, null); Text(" Tam ekran") }
                                 }
-                                ChannelList(channels, selected, Modifier.weight(1f), { playChannel(it) })
+                                ChannelList(personalChannels, selected, favorites, Modifier.weight(1f), { playChannel(it) }, { toggleChannelFavorite(it) })
                             }
                         } else {
                             PlayerSurface(player, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)), onClick = { fullScreen = true }, transitionKey = selected)
@@ -455,7 +516,7 @@ private fun EdayazTvApp() {
                                 Text(if (voiceQuery.isBlank()) "KANALLAR • ${channels.size}" else voiceQuery + " • " + visibleChannels.size + " sonuç", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                                 if (voiceQuery.isNotBlank()) TextButton(onClick = { voiceQuery = "" }) { Text("Temizle", color = Orange) }
                             }
-                            ChannelList(visibleChannels, selected, Modifier.weight(1f), { playChannel(it) })
+                            ChannelList(personalChannels, selected, favorites, Modifier.weight(1f), { playChannel(it) }, { toggleChannelFavorite(it) })
                         }
                     }
                 }
@@ -597,14 +658,14 @@ private fun UrlControls(url: String, onUrl: (String) -> Unit, onPlay: () -> Unit
 }
 
 @Composable
-private fun ChannelList(channels: List<TvChannel>, selected: Int, modifier: Modifier, onSelect: (TvChannel) -> Unit) {
+private fun ChannelList(channels: List<TvChannel>, selected: Int, favorites: Set<String>, modifier: Modifier, onSelect: (TvChannel) -> Unit, onFavorite: (TvChannel) -> Unit) {
     LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
-        items(channels, key = { it.number }) { ch -> ChannelRow(ch, selected == ch.number - 1, Modifier.fillMaxWidth()) { onSelect(ch) } }
+        items(channels, key = { it.url }) { ch -> ChannelRow(ch, selected == ch.number - 1, ("channel:" + ch.url) in favorites, Modifier.fillMaxWidth(), { onSelect(ch) }, { onFavorite(ch) }) }
     }
 }
 
 @Composable
-private fun ChannelRow(ch: TvChannel, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun ChannelRow(ch: TvChannel, selected: Boolean, favorite: Boolean, modifier: Modifier, onClick: () -> Unit, onFavorite: () -> Unit) {
     Row(modifier.clip(RoundedCornerShape(11.dp)).background(if (selected) Color(0xFF382719) else Panel)
         .border(1.dp, if (selected) Orange else Color(0xFF263449), RoundedCornerShape(11.dp))
         .clickable(onClick = onClick).padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -616,6 +677,9 @@ private fun ChannelRow(ch: TvChannel, selected: Boolean, modifier: Modifier, onC
         Column(Modifier.weight(1f)) {
             Text(ch.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1)
             Text(ch.category, color = Muted, fontSize = 10.sp, maxLines = 1)
+        }
+        IconButton(onClick = onFavorite, modifier = Modifier.size(34.dp)) {
+            Icon(if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "Favoriye ekle/çıkar", tint = if (favorite) Orange else Muted, modifier = Modifier.size(18.dp))
         }
         if (selected) Text("●", color = Orange)
     }
