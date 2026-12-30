@@ -80,6 +80,7 @@ fun CountryMapScreen(onBack: () -> Unit, onCountrySelected: (String, String) -> 
         loading = false
     }
 
+    val latestCountriesState = rememberUpdatedState(countries)
     val filtered = countries.filter { it.name.contains(query, true) || it.code.contains(query, true) }
     Column(Modifier.fillMaxSize().background(navy).padding(12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -107,7 +108,7 @@ fun CountryMapScreen(onBack: () -> Unit, onCountrySelected: (String, String) -> 
                             "tanzania" to "TZ", "venezuela" to "VE", "brunei" to "BN",
                             "democratic republic of the congo" to "CD"
                         )
-                        val found = countries.firstOrNull { normalizedMapName(it.name) == key }
+                        val found = latestCountriesState.value.firstOrNull { normalizedMapName(it.name) == key }
                         val code = found?.code ?: aliases[key]
                         if (code != null) onCountrySelected(code, found?.name ?: mapName)
                     }, "AndroidCountry")
