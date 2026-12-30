@@ -735,7 +735,35 @@ private fun ChannelList(channels: List<TvChannel>, selected: Int, modifier: Modi
 private fun ChannelRow(ch: TvChannel, selected: Boolean, modifier: Modifier, onClick: () -> Unit, onLongPress: () -> Unit = {}) {
     Row(modifier.clip(RoundedCornerShape(11.dp)).background(if (selected) Color(0xFF382719) else Panel)
         .border(1.dp, if (selected) Orange else Color(0xFF263449), RoundedCornerShape(11.dp))
-        .combinedClickable(onClick = onClick, onLongClick = onLongPress).padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
+        .pointerInput(ch.url) {
+            awaitEachGesture {
+                val down = awaitFirstDown(false)
+                var end = down.position
+                var released = false
+                var moved = false
+                val held = withTimeoutOrNull(2000L) {
+                    while (!released && !moved) {
+                        val event = awaitPointerEvent()
+                        event.changes.forEach { change ->
+                            end = change.position
+                            if (!change.pressed) released = true
+                            if (hypot((end.x - down.position.x).toDouble(), (end.y - down.position.y).toDouble()) > 24.0) moved = true
+                        }
+                    }
+                    false
+                } == null
+                if (held && !released && !moved) {
+                    onLongPress()
+                    while (!released) released = awaitPointerEvent().changes.none { it.pressed }
+                } else {
+                    while (!released) {
+                        val event = awaitPointerEvent()
+                        event.changes.forEach { end = it.position; if (!it.pressed) released = true }
+                    }
+                    if (!moved) onClick()
+                }
+            }
+        }.padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
         if (!ch.logo.isNullOrBlank()) AsyncImage(model = ch.logo, contentDescription = null, modifier = Modifier.size(34.dp).clip(RoundedCornerShape(7.dp)))
         else Box(Modifier.size(34.dp).clip(RoundedCornerShape(7.dp)).background(Color(0xFF263449)), contentAlignment = Alignment.Center) {
             Text(ch.number.toString(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
