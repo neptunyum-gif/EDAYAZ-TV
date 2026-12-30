@@ -1,6 +1,9 @@
 package com.edayaz.tv
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.speech.RecognizerIntent
 import android.net.Uri
 import android.os.Bundle
 import android.util.Base64
@@ -33,6 +36,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.*
@@ -163,6 +167,38 @@ private fun EdayazTvApp() {
     var youtubeMode by remember { mutableStateOf(false) }
     var youtubeQuery by remember { mutableStateOf("") }
     var favorites by remember { mutableStateOf(setOf<String>()) }
+    var voiceQuery by remember { mutableStateOf("") }
+
+    val speechLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+            if (spoken.isNotBlank()) { voiceQuery = spoken.trim(); overlayList = fullScreen; status = "Sesli arama: " + voiceQuery }
+        }
+    }
+    val audioPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "tr-TR")
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "Kanal adını söyleyin")
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+            }
+            runCatching { speechLauncher.launch(intent) }.onFailure { status = "Sesli arama başlatılamadı" }
+        } else status = "Sesli arama için mikrofon izni gerekli"
+    }
+    fun startVoiceSearch() {
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "tr-TR")
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "Kanal adını söyleyin")
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+            }
+            runCatching { speechLauncher.launch(intent) }.onFailure { status = "Sesli arama başlatılamadı" }
+        } else audioPermission.launch(Manifest.permission.RECORD_AUDIO)
+    }
 
     LaunchedEffect(Unit) {
         val loaded = withContext(Dispatchers.IO) {
@@ -225,6 +261,8 @@ private fun EdayazTvApp() {
         onDispose { player.removeListener(listener); player.release() }
     }
 
+    val normalizedVoiceQuery = voiceQuery.lowercase(java.util.Locale("tr", "TR"))
+    val visibleChannels = if (normalizedVoiceQuery.isBlank()) channels else channels.filter { it.name.lowercase(java.util.Locale("tr", "TR")).contains(normalizedVoiceQuery) || it.category.lowercase(java.util.Locale("tr", "TR")).contains(normalizedVoiceQuery) }
     val categories = channels.map { categoryName(it.category) }.distinct().sorted()
     val categoryChannels = channels.filter { categoryName(it.category) == activeCategory }
     val currentSet = if (activeCategory.isBlank()) channels else categoryChannels
@@ -267,7 +305,7 @@ private fun EdayazTvApp() {
                         )
                         Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text("EDAYAZ TV", color = Color.White, fontWeight = FontWeight.Black, fontSize = 17.sp)
-                            Row(verticalAlignment = Alignment.CenterVertically) { TextButton(onClick = { overlayList = true }) { Text("KANALLAR", color = Orange) }; IconButton(onClick = { fullScreen = false; overlayList = false }) { Icon(Icons.Default.Close, "Tam ekrandan çık", tint = Color.White) } }
+                            Row(verticalAlignment = Alignment.CenterVertically) { IconButton(onClick = { startVoiceSearch() }) { Icon(Icons.Default.Mic, "Sesli kanal ara", tint = Orange) }; TextButton(onClick = { overlayList = true }) { Text("KANALLAR", color = Orange) }; IconButton(onClick = { fullScreen = false; overlayList = false }) { Icon(Icons.Default.Close, "Tam ekrandan çık", tint = Color.White) } }
                         }
                         if (overlayList) {
                             LazyRow(
@@ -280,7 +318,7 @@ private fun EdayazTvApp() {
                                 horizontalArrangement = Arrangement.spacedBy(7.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                items(channels) { ch ->
+                                items(if (voiceQuery.isBlank()) channels else visibleChannels) { ch ->
                                     Column(
                                         Modifier.width(66.dp).fillMaxHeight()
                                             .clip(RoundedCornerShape(9.dp))
@@ -321,6 +359,7 @@ private fun EdayazTvApp() {
                                 }
                                 Text("${channels.size} kanal • ${playlistName}", color = Muted, fontSize = 10.sp, maxLines = 1)
                             }
+                            IconButton(onClick = { startVoiceSearch() }) { Icon(Icons.Default.Mic, "Sesli kanal ara", tint = Orange) }
                             TextButton(onClick = { youtubeMode = true }) { Text("▶ YouTube", color = Orange, fontWeight = FontWeight.Bold) }
                             Button(onClick = { picker.launch(arrayOf("*/*")) }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) { Text("Liste yükle", fontSize = 11.sp) }
                         }
@@ -343,8 +382,11 @@ private fun EdayazTvApp() {
                             }
                             UrlControls(streamUrl, { streamUrl = it }, { playUrl() }, { player.pause() })
                             Spacer(Modifier.height(7.dp))
-                            Text("KANALLAR • ${channels.size}", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            ChannelList(channels, selected, Modifier.weight(1f), { playChannel(it) })
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(if (voiceQuery.isBlank()) "KANALLAR • ${channels.size}" else voiceQuery + " • " + visibleChannels.size + " sonuç", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                if (voiceQuery.isNotBlank()) TextButton(onClick = { voiceQuery = "" }) { Text("Temizle", color = Orange) }
+                            }
+                            ChannelList(visibleChannels, selected, Modifier.weight(1f), { playChannel(it) })
                         }
                     }
                 }
