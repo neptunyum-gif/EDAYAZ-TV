@@ -548,7 +548,7 @@ private fun EdayazTvApp() {
                                                             val event = awaitPointerEvent()
                                                             event.changes.forEach { change ->
                                                                 end = change.position
-                                                                if (!change.pressed) { released = true; releasedAt = change.uptimeMillis }
+                                                                if (!change.pressed) released = true
                                                                 if (hypot((end.x-down.position.x).toDouble(), (end.y-down.position.y).toDouble()) > 24.0) moved = true
                                                             }
                                                         }
@@ -634,7 +634,8 @@ private fun EdayazTvApp() {
                                     GestureLayer(
                                         modifier = Modifier.fillMaxSize(),
                                         onCircle = { multiView = true; activeCategory = ""; groupPage = 0; player.pause() },
-                                        onTap = { fullScreen = true },
+                                        onTap = { fullScreen = true; playbackControlsVisible = true },
+                                        onTripleTap = { categoryPicker = true; player.pause() },
                                         onLongPress = { fullScreen = true; overlayList = true; verticalOverlay = false },
                                         onSwipe = { direction ->
                                             if (channels.isNotEmpty()) {
@@ -642,7 +643,7 @@ private fun EdayazTvApp() {
                                                 channels.getOrNull(target)?.let { playChannel(it) }
                                             }
                                         },
-                                        onDiagonal = { categoryPicker = true; player.pause() },
+                                        onDiagonal = { },
                                         onVoice = { startVoiceSearch() },
                                         onVolume = { delta ->
                                             val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -723,7 +724,7 @@ private fun GestureLayer(
                     minX = minOf(minX,p.x); maxX = maxOf(maxX,p.x); minY = minOf(minY,p.y); maxY = maxOf(maxY,p.y)
                     if (hypot((p.x-down.position.x).toDouble(),(p.y-down.position.y).toDouble()) > 22.0) moved = true
                     last = p
-                    if (!change.pressed) released = true
+                    if (!change.pressed) { released = true; releasedAt = change.uptimeMillis }
                 }
             }
             val dx = last.x-down.position.x; val dy = last.y-down.position.y
