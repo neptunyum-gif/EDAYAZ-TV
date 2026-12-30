@@ -459,6 +459,16 @@ private fun EdayazTvApp() {
                             },
                             onDoubleTap = { overlayList = true; verticalOverlay = true }
                         )
+                        if (playbackControlsVisible && !overlayList) {
+                            Row(Modifier.align(Alignment.Center).clip(RoundedCornerShape(24.dp))
+                                .background(Color(0xDD101828)).padding(horizontal = 14.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Button(onClick = { if (player.isPlaying) player.pause() else player.play(); playbackControlsVisible = false }) {
+                                    Text(if (isPlaying) "Duraklat  II" else "Oynat  >")
+                                }
+                                IconButton(onClick = { playbackControlsVisible = false }) { Icon(Icons.Default.Close, "Kontrolleri kapat", tint = Color.White) }
+                            }
+                        }
                         Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text("EDAYAZ TV", color = Color.White, fontWeight = FontWeight.Black, fontSize = 17.sp)
                             Row(verticalAlignment = Alignment.CenterVertically) { IconButton(onClick = { startVoiceSearch() }) { Icon(Icons.Default.Mic, "Sesli kanal ara", tint = Orange) }; TextButton(onClick = { overlayList = true }) { Text("KANALLAR", color = Orange) }; IconButton(onClick = { fullScreen = false; overlayList = false }) { Icon(Icons.Default.Close, "Tam ekrandan çık", tint = Color.White) } }
