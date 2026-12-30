@@ -4,7 +4,7 @@ on:
     branches: [ "main", "master" ]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   actions: read
 jobs:
   build:
@@ -23,9 +23,18 @@ jobs:
           gradle-version: 8.10.2
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: EDAYAZ-TV-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+      - name: Publish direct APK download on GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: debug-latest
+          name: EDAYAZ TV - Latest Debug APK
+          prerelease: true
+          make_latest: false
+          files: app/build/outputs/apk/debug/*.apk
+          fail_on_unmatched_files: true
