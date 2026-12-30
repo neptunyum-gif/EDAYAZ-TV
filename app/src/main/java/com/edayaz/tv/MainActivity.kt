@@ -346,12 +346,16 @@ private fun EdayazTvApp() {
                 val guideTransition = rememberInfiniteTransition(label = "gestureGuide")
                 val guideShift by guideTransition.animateFloat(initialValue = -8f, targetValue = 8f,
                     animationSpec = infiniteRepeatable(animation = tween(650), repeatMode = RepeatMode.Reverse), label = "gestureShift")
+                val guidePulse by guideTransition.animateFloat(initialValue = 0.85f, targetValue = 1.15f,
+                    animationSpec = infiniteRepeatable(animation = tween(700), repeatMode = RepeatMode.Reverse), label = "gesturePulse")
                 AlertDialog(
                     onDismissRequest = { showGestureGuide = false; context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).edit().putBoolean("gesture_guide_seen", true).apply() },
                     title = { Text("TV dokunmatik kontrolleri") },
                     text = { Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Text("↕", fontSize = 30.sp, modifier = Modifier.offset(y = guideShift.dp))
-                        Text("Çift dokunma: yukarıdan açılan dikey logolu kanal listesi")
+                        Text("◯  ↗  ↘  ↖", fontSize = 30.sp, modifier = Modifier.offset(y = guideShift.dp).graphicsLayer { scaleX = guidePulse; scaleY = guidePulse })
+                        Text("Daire çiz: mevcut listenin 10 kanallık bölümü")
+                        Text("3 kez dokun: kanal kategorileri")
+                        Text("Çift dokun: dikey logolu kanal listesi")
                         Text("2 saniye basılı tutma: yatay logolu kanal şeridi")
                         Text("Sağ kenardan sola çekme: sesli kanal çağırma")
                         Text("Sağ tarafta yukarı/aşağı: ses artırma/azaltma")
