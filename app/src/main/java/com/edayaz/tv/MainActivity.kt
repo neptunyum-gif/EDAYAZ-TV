@@ -906,6 +906,9 @@ private fun MultiViewScreen(channels: List<TvChannel>, page: Int, pages: Int, on
 @Composable
 private fun YoutubeSection(query: String, onQuery: (String) -> Unit, favorites: Set<String>, onFavorite: (String) -> Unit, onBack: () -> Unit) {
     val playlistUrl = "https://www.youtube.com/playlist?list=PLDqeHyMqCZ2xUIg82higJdctXBHjB6baQ"
+    val context = LocalContext.current
+    val lastUrl = context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).getString("youtube_last_url", playlistUrl) ?: playlistUrl
+    var speed by remember { mutableFloatStateOf(1f) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     var pageTitle by remember { mutableStateOf("YouTube") }
     var loaded by remember { mutableStateOf(false) }
@@ -925,7 +928,22 @@ private fun YoutubeSection(query: String, onQuery: (String) -> Unit, favorites: 
                     IconButton(onClick = { webViewRef?.evaluateJavascript("document.querySelector('video')?.requestFullscreen()", null) }) {
                         Icon(Icons.Default.Fullscreen, "Tam ekran", tint = Orange)
                     }
+                    IconButton(onClick = onBack) { Icon(Icons.Default.Close, "Ana menü", tint = Color.White) }
                 }
+            }
+            Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Hız", color = Color.White, fontSize = 10.sp)
+                listOf(1f, 1.5f, 2f, 2.5f, 3f).forEach { rate ->
+                    TextButton(onClick = {
+                        speed = rate
+                        webViewRef?.evaluateJavascript("document.querySelectorAll('video').forEach(v=>v.playbackRate=" + rate + ")", null)
+                    }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
+                        Text(rate.toString() + "x", color = if (speed == rate) Orange else Color.White, fontSize = 10.sp)
+                    }
+                }
+                TextButton(onClick = {
+                    webViewRef?.evaluateJavascript("(function(){var b=[...document.querySelectorAll('button,[role=button]')].find(x=>/download|indir/i.test((x.getAttribute('aria-label')||'')+' '+(x.innerText||'')));if(b)b.click();else alert('YouTube bu video için resmî indirme sunmuyor.');})();", null)
+                }, contentPadding = PaddingValues(horizontal = 4.dp)) { Text("İndir", color = Orange, fontSize = 10.sp) }
             }
             AndroidView(
                 factory = { ctx ->
@@ -964,14 +982,19 @@ private fun YoutubeSection(query: String, onQuery: (String) -> Unit, favorites: 
                                 activity?.window?.decorView?.systemUiVisibility = previousUiVisibility
                             }
                         }
-                        webViewClient = WebViewClient()
+                        webViewClient = object : WebViewClient() {
+                            override fun onPageFinished(view: WebView?, url: String?) {
+                                if (!url.isNullOrBlank()) context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).edit().putString("youtube_last_url", url).apply()
+                                view?.evaluateJavascript("document.querySelectorAll('video').forEach(v=>v.playbackRate=" + speed + ")", null)
+                            }
+                        }
                         webViewRef = this
-                        loadUrl(playlistUrl)
+                        loadUrl(lastUrl)
                     }
                 },
                 update = { view ->
                     webViewRef = view
-                    if (!loaded) { loaded = true; if (view.url.isNullOrBlank()) view.loadUrl(playlistUrl) }
+                    if (!loaded) { loaded = true; if (view.url.isNullOrBlank()) view.loadUrl(lastUrl) }
                 },
                 modifier = Modifier.fillMaxSize()
             )
