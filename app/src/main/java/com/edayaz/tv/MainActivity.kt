@@ -138,6 +138,17 @@ private fun parseM3u(text: String): List<TvChannel> {
     return result
 }
 
+private fun serializeM3u(channels: List<TvChannel>): String = buildString {
+    append("#EXTM3U\n")
+    channels.forEach { channel ->
+        append("#EXTINF:-1")
+        if (!channel.logo.isNullOrBlank()) append(" tvg-logo=").append('"').append(channel.logo).append('"')
+        append(" group-title=").append('"').append(channel.category).append('"')
+            .append(',').append(channel.name).append('\n')
+        append(channel.url).append('\n')
+    }
+}
+
 private fun categoryName(raw: String): String {
     val s = raw.lowercase()
     return when {
@@ -285,6 +296,19 @@ private fun EdayazTvApp() {
         }
     }
 
+    fun saveChannels() {
+        runCatching { java.io.File(context.filesDir, "kanallar.m3u").writeText(serializeM3u(channels), Charsets.UTF_8) }
+            .onSuccess { status = "Kanal sıralaması kaydedildi" }
+            .onFailure { status = "Kaydetme başarısız: " + (it.localizedMessage ?: "dosya hatası") }
+    }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/x-mpegurl")) { uri ->
+        if (uri != null) runCatching {
+            context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(serializeM3u(channels)) }
+                ?: error("Dosya oluşturulamadı")
+        }.onSuccess { status = "kanallar.m3u dışa aktarıldı" }
+            .onFailure { status = "Dışa aktarma başarısız: " + (it.localizedMessage ?: "dosya hatası") }
+    }
+
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(value: Boolean) { isPlaying = value; if (value) status = "CANLI YAYIN" }
@@ -376,8 +400,9 @@ private fun EdayazTvApp() {
                             channels = reordered.mapIndexed { index, channel -> channel.copy(number = index + 1) }
                             selected = channels.indexOfFirst { it.url == target.url }
                         }
+                        saveChannels()
                         editChannel = null
-                    }) { Text("Uygula") } },
+                    }) { Text("Kaydet") } },
                     dismissButton = { TextButton(onClick = { editChannel = null }) { Text("İptal") } }
                 )
             }
@@ -686,7 +711,9 @@ private fun EdayazTvApp() {
                                 NavigationDrawerItem(label = { Text("Sesli kanal ara") }, selected = false, onClick = { drawerOpen = false; startVoiceSearch() }, icon = { Icon(Icons.Default.Mic, null) })
                                 NavigationDrawerItem(label = { Text("Dünya kanalları") }, selected = false, onClick = { drawerOpen = false; countryChannelsMode = false; countryMode = true; fullScreen = false }, icon = { Text("🌍") })
                                 NavigationDrawerItem(label = { Text("YouTube") }, selected = false, onClick = { drawerOpen = false; youtubeMode = true }, icon = { Text("▶") })
-                                NavigationDrawerItem(label = { Text("Liste yükle") }, selected = false, onClick = { drawerOpen = false; picker.launch(arrayOf("*/*")) }, icon = { Icon(Icons.Default.Search, null) })
+                                NavigationDrawerItem(label = { Text("kanallar.m3u yükle") }, selected = false, onClick = { drawerOpen = false; picker.launch(arrayOf("audio/x-mpegurl", "application/x-mpegURL", "text/plain", "*/*")) }, icon = { Icon(Icons.Default.Search, null) })
+                                NavigationDrawerItem(label = { Text("Kanal sırasını kaydet") }, selected = false, onClick = { saveChannels(); drawerOpen = false }, icon = { Text("K") })
+                                NavigationDrawerItem(label = { Text("Listeyi dışa aktar") }, selected = false, onClick = { exportLauncher.launch("kanallar.m3u"); drawerOpen = false }, icon = { Text("D") })
                                 Text("YAYIN ADRESİ", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 UrlControls(streamUrl, { streamUrl = it }, { drawerOpen = false; playUrl() }, { player.pause() })
                             }
