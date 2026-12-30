@@ -950,7 +950,31 @@ private fun YoutubeSection(query: String, onQuery: (String) -> Unit, favorites: 
                         settings.setSupportMultipleWindows(true)
                         settings.userAgentString = settings.userAgentString.replace("; wv", "")
                         webChromeClient = object : WebChromeClient() {
+                            private var fullscreenView: View? = null
+                            private var fullscreenCallback: CustomViewCallback? = null
+                            private var previousUiVisibility: Int = 0
                             override fun onReceivedTitle(view: WebView?, title: String?) { pageTitle = title ?: "YouTube" }
+                            override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
+                                if (view == null || fullscreenView != null) { callback?.onCustomViewHidden(); return }
+                                val activity = ctx as? android.app.Activity ?: return
+                                val decor = activity.window.decorView as ViewGroup
+                                fullscreenView = view
+                                fullscreenCallback = callback
+                                previousUiVisibility = decor.systemUiVisibility
+                                (view.parent as? ViewGroup)?.removeView(view)
+                                decor.addView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                                decor.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                                    View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
+                            }
+                            override fun onHideCustomView() {
+                                val activity = ctx as? android.app.Activity
+                                fullscreenView?.let { view -> (view.parent as? ViewGroup)?.removeView(view) }
+                                fullscreenView = null
+                                fullscreenCallback?.onCustomViewHidden()
+                                fullscreenCallback = null
+                                activity?.window?.decorView?.systemUiVisibility = previousUiVisibility
+                            }
                         }
                         webViewClient = WebViewClient()
                         webViewRef = this
