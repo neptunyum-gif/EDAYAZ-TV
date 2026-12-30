@@ -175,6 +175,7 @@ private fun EdayazTvApp() {
     val scope = rememberCoroutineScope()
     var youtubeQuery by remember { mutableStateOf("") }
     var favorites by remember { mutableStateOf(setOf<String>()) }
+    var profileDataLoaded by remember { mutableStateOf(false) }
     var favoritesOnly by remember { mutableStateOf(false) }
     var profiles by remember { mutableStateOf(listOf("Ana Profil")) }
     var activeProfile by remember { mutableStateOf("Ana Profil") }
@@ -220,6 +221,7 @@ private fun EdayazTvApp() {
         profiles = if (savedProfiles.isEmpty()) listOf("Ana Profil") else savedProfiles
         activeProfile = prefs.getString("active_profile", profiles.first())?.takeIf { it in profiles } ?: profiles.first()
         favorites = prefs.getStringSet("favorites_$activeProfile", emptySet())?.toSet() ?: emptySet()
+        profileDataLoaded = true
         val loaded = withContext(Dispatchers.IO) {
             runCatching {
                 context.assets.open("edayaz-birlesik.m3u.gz.b64").bufferedReader(Charsets.UTF_8).use { it.readText().substringAfter("\\n").trim() }
@@ -255,8 +257,8 @@ private fun EdayazTvApp() {
         favoritesOnly = false
         prefs.edit().putString("active_profile", name).apply()
     }
-    LaunchedEffect(activeProfile, favorites) {
-        context.getSharedPreferences("edayaz_user_data", 0).edit()
+    LaunchedEffect(activeProfile, favorites, profileDataLoaded) {
+        if (profileDataLoaded) context.getSharedPreferences("edayaz_user_data", 0).edit()
             .putStringSet("profiles", HashSet(profiles))
             .putString("active_profile", activeProfile)
             .putStringSet("favorites_$activeProfile", HashSet(favorites))
