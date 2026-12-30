@@ -311,6 +311,8 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
     var activeCategory by remember { mutableStateOf("") }
     var groupPage by remember { mutableIntStateOf(0) }
     var multiViewCount by remember { mutableIntStateOf(10) }
+    var zappingMode by remember { mutableStateOf(false) }
+    var zappingIntervalSeconds by remember { mutableIntStateOf(15) }
     var youtubeMode by remember { mutableStateOf(false) }
     var countryMode by remember { mutableStateOf(false) }
     var epgMode by remember { mutableStateOf(false) }
@@ -565,6 +567,18 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
         onDispose { player.removeListener(listener); player.release() }
     }
 
+    LaunchedEffect(zappingMode, zappingIntervalSeconds, channels.size) {
+        if (zappingMode) {
+            while (true) {
+                kotlinx.coroutines.delay(zappingIntervalSeconds * 1000L)
+                if (channels.isNotEmpty()) {
+                    val next = (selected + 1).mod(channels.size)
+                    channels.getOrNull(next)?.let { playChannel(it) }
+                }
+            }
+        }
+    }
+
     val normalizedVoiceQuery = voiceQuery.lowercase(java.util.Locale("tr", "TR"))
     val childFilteredChannels = if (childMode) channels.filter(::isChildSafe) else channels
     val visibleChannels = if (normalizedVoiceQuery.isBlank()) childFilteredChannels else childFilteredChannels.filter { it.name.lowercase(java.util.Locale("tr", "TR")).contains(normalizedVoiceQuery) || it.category.lowercase(java.util.Locale("tr", "TR")).contains(normalizedVoiceQuery) }
@@ -785,6 +799,8 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
                                 childPinPurpose = if (childMode) "disable" else if (childPin.isBlank()) "setup" else "enable"
                                 childPinInput = ""; showChildPinDialog = true
                             }, label = { Text(if (childMode) "🧒 Çocuk modu" else "Çocuk modu") })
+                            FilterChip(selected = zappingMode, onClick = { zappingMode = !zappingMode; status = if (!zappingMode) "TV zap kapatıldı" else "TV zap başladı" }, label = { Text(if (zappingMode) "⚡ Zap açık" else "⚡ Zap") })
+                            TextButton(onClick = { zappingIntervalSeconds = when (zappingIntervalSeconds) { 10 -> 15; 15 -> 30; else -> 10 } }) { Text("${zappingIntervalSeconds}s", color = Orange, fontSize = 10.sp) }
                             Text("Kişisel TV alanı", color = Muted, fontSize = 10.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
                         }
                         if (showChildPinDialog) {
