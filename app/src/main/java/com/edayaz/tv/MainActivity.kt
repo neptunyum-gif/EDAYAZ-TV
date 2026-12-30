@@ -7,6 +7,8 @@ import android.speech.RecognizerIntent
 import android.net.Uri
 import android.os.Bundle
 import android.util.Base64
+import android.util.Xml
+import org.xmlpull.v1.XmlPullParser
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebChromeClient
@@ -72,6 +74,10 @@ import kotlinx.coroutines.launch
 import java.io.ByteArrayInputStream
 import java.net.URI
 import java.net.URL
+import java.net.HttpURLConnection
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.zip.GZIPInputStream
 import kotlin.math.hypot
 import kotlin.math.abs
@@ -81,7 +87,8 @@ private val Panel = Color(0xFF111B2D)
 private val Orange = Color(0xFFFF8A24)
 private val Muted = Color(0xFF9AA8BC)
 
-private data class TvChannel(val number: Int, val name: String, val category: String, val url: String, val logo: String? = null)
+private data class TvChannel(val number: Int, val name: String, val category: String, val url: String, val logo: String? = null, val tvgId: String? = null)
+private data class TvProgram(val channelUrl: String, val title: String, val start: Long, val end: Long, val description: String = "")
 private data class YoutubeChannel(val name: String, val category: String, val handle: String)
 
 private val youtubeChannels = listOf(
@@ -101,6 +108,7 @@ private fun parseM3u(text: String): List<TvChannel> {
     var name = ""
     var group = "GENEL"
     var logo: String? = null
+    var tvgId: String? = null
     text.lineSequence().take(300_000).forEach { raw ->
         val line = raw.trim().removePrefix("\uFEFF")
         when {
@@ -111,19 +119,96 @@ private fun parseM3u(text: String): List<TvChannel> {
                     ?: line.substringAfterLast(',').trim().ifBlank { "Kanal ${result.size + 1}" }
                 group = attrs["group-title"]?.ifBlank { "GENEL" } ?: "GENEL"
                 logo = attrs["tvg-logo"]?.takeIf { it.startsWith("http", true) }
+                tvgId = attrs["tvg-id"]?.takeIf { it.isNotBlank() }
             }
             line.startsWith("#EXTGRP:", true) -> group = line.substringAfter(':').trim().ifBlank { "GENEL" }
             line.isBlank() || line.startsWith("#") -> Unit
             line.startsWith("http://", true) || line.startsWith("https://", true) -> {
                 val safeUrl = runCatching { URI(line).takeIf { it.scheme in listOf("http", "https") && it.host != null }?.toASCIIString() }.getOrNull()
                 if (safeUrl != null && safeUrl.length <= 8192) {
-                    result += TvChannel(result.size + 1, name.ifBlank { "Kanal ${result.size + 1}" }, group, safeUrl, logo)
+                    result += TvChannel(result.size + 1, name.ifBlank { "Kanal ${result.size + 1}" }, group, safeUrl, logo, tvgId)
                 }
-                name = ""; group = "GENEL"; logo = null
+                name = ""; group = "GENEL"; logo = null; tvgId = null
             }
         }
     }
     return result
+}
+
+
+private fun normalizeEpgName(value: String): String =
+    value.lowercase(Locale.ROOT).replace("ı", "i").filter { it.isLetterOrDigit() }
+
+private fun parseXmltv(input: java.io.InputStream, compressed: Boolean, channels: List<TvChannel>): List<TvProgram> {
+    val source = if (compressed) GZIPInputStream(input) else input
+    val parser = Xml.newPullParser()
+    parser.setInput(source, "UTF-8")
+    val now = System.currentTimeMillis()
+    val horizon = now + 36L * 60L * 60L * 1000L
+    val byId = mutableMapOf<String, TvChannel>()
+    channels.forEach { channel -> channel.tvgId?.let { byId[it.lowercase(Locale.ROOT)] = channel } }
+    val byName = channels.associateBy { normalizeEpgName(it.name) }
+    val matchedIds = mutableMapOf<String, TvChannel>()
+    val result = mutableListOf<TvProgram>()
+    var currentChannelId = ""
+    var currentProgrammeId = ""
+    var currentStart = ""
+    var currentStop = ""
+    var title = ""
+    var description = ""
+    var inChannel = false
+    var inProgramme = false
+
+    fun parseXmltvTime(raw: String): Long? {
+        val value = raw.trim()
+        val formats = listOf("yyyyMMddHHmmss Z", "yyyyMMddHHmmss")
+        for (pattern in formats) {
+            val dateParser = SimpleDateFormat(pattern, Locale.US).apply { isLenient = false }
+            runCatching { dateParser.parse(value)?.time }.getOrNull()?.let { return it }
+        }
+        return null
+    }
+
+    var event = parser.eventType
+    while (event != XmlPullParser.END_DOCUMENT && result.size < 6000) {
+        when (event) {
+            XmlPullParser.START_TAG -> when (parser.name) {
+                "channel" -> {
+                    inChannel = true
+                    currentChannelId = parser.getAttributeValue(null, "id").orEmpty()
+                }
+                "programme" -> {
+                    inProgramme = true
+                    currentProgrammeId = parser.getAttributeValue(null, "channel").orEmpty()
+                    currentStart = parser.getAttributeValue(null, "start").orEmpty()
+                    currentStop = parser.getAttributeValue(null, "stop").orEmpty()
+                    title = ""
+                    description = ""
+                }
+                "display-name" -> if (inChannel) {
+                    val displayName = runCatching { parser.nextText() }.getOrDefault("")
+                    byName[normalizeEpgName(displayName)]?.let { matchedIds[currentChannelId] = it }
+                }
+                "title" -> if (inProgramme && title.isBlank()) title = runCatching { parser.nextText() }.getOrDefault("")
+                "desc" -> if (inProgramme && description.isBlank()) description = runCatching { parser.nextText() }.getOrDefault("")
+            }
+            XmlPullParser.END_TAG -> when (parser.name) {
+                "channel" -> inChannel = false
+                "programme" -> {
+                    val channel = byId[currentProgrammeId.lowercase(Locale.ROOT)] ?: matchedIds[currentProgrammeId]
+                    val start = parseXmltvTime(currentStart)
+                    val end = parseXmltvTime(currentStop)
+                    if (channel != null && start != null && end != null && end > now && start < horizon && title.isNotBlank()) {
+                        result.add(TvProgram(channel.url, title.trim(), start, end, description.trim()))
+                    }
+                    inProgramme = false
+                }
+            }
+        }
+        event = parser.next()
+    }
+    source.close()
+    return result.sortedBy { it.start }
 }
 
 private fun categoryName(raw: String): String {
@@ -172,6 +257,11 @@ private fun EdayazTvApp() {
     var groupPage by remember { mutableIntStateOf(0) }
     var youtubeMode by remember { mutableStateOf(false) }
     var countryMode by remember { mutableStateOf(false) }
+    var epgMode by remember { mutableStateOf(false) }
+    var epgUrl by remember { mutableStateOf("https://teleonline.github.io/epg/epg.xml.gz") }
+    var epgPrograms by remember { mutableStateOf<List<TvProgram>>(emptyList()) }
+    var epgLoading by remember { mutableStateOf(false) }
+    var epgStatus by remember { mutableStateOf("EPG kaynağı hazır. Rehberi indirmek için Güncelle’ye dokunun.") }
     val scope = rememberCoroutineScope()
     var youtubeQuery by remember { mutableStateOf("") }
     var favorites by remember { mutableStateOf(setOf<String>()) }
@@ -265,6 +355,36 @@ private fun EdayazTvApp() {
             .apply()
     }
 
+    fun loadEpg() {
+        if (channels.isEmpty()) { epgStatus = "Önce bir kanal listesi yükleyin."; return }
+        val sourceUrl = epgUrl.trim()
+        if (!sourceUrl.startsWith("https://", true) && !sourceUrl.startsWith("http://", true)) { epgStatus = "Geçerli bir HTTP/HTTPS EPG adresi girin."; return }
+        epgLoading = true
+        epgStatus = "Program rehberi indiriliyor ve kanallarla eşleştiriliyor…"
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val connection = (URL(sourceUrl).openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 20000
+                        readTimeout = 90000
+                        instanceFollowRedirects = true
+                        setRequestProperty("User-Agent", "EDAYAZ-TV/1.0")
+                    }
+                    try {
+                        connection.connect()
+                        if (connection.responseCode !in 200..299) error("EPG sunucusu HTTP ${connection.responseCode}")
+                        connection.inputStream.use { stream -> parseXmltv(stream, sourceUrl.lowercase(Locale.ROOT).endsWith(".gz"), channels) }
+                    } finally { connection.disconnect() }
+                }
+            }
+            result.onSuccess { loaded ->
+                epgPrograms = loaded
+                epgStatus = if (loaded.isEmpty()) "EPG indirildi ancak mevcut kanal listenle eşleşen program bulunamadı. Kanal tvg-id bilgilerini veya başka bir EPG kaynağını kontrol et." else "${loaded.size} program eşleştirildi."
+            }.onFailure { epgStatus = "EPG yüklenemedi: ${it.localizedMessage ?: "bağlantı veya XML hatası"}" }
+            epgLoading = false
+        }
+    }
+
     fun playUrl() {
         val u = streamUrl.trim()
         if (!(u.startsWith("http://", true) || u.startsWith("https://", true))) { status = "Geçerli bir http/https yayın adresi girin"; return }
@@ -313,8 +433,8 @@ private fun EdayazTvApp() {
     MaterialTheme(colorScheme = darkColorScheme(primary = Orange, secondary = Orange, background = Navy, surface = Panel, onBackground = Color.White, onSurface = Color.White)) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Navy).padding(if (fullScreen || multiView || youtubeMode) 0.dp else 12.dp)) {
             val landscape = maxWidth > maxHeight
-            LaunchedEffect(landscape, youtubeMode, countryMode) {
-                if (!youtubeMode && !countryMode) {
+            LaunchedEffect(landscape, youtubeMode, countryMode, epgMode) {
+                if (!youtubeMode && !countryMode && !epgMode) {
                     fullScreen = landscape
                     overlayList = false
                 }
@@ -354,6 +474,12 @@ private fun EdayazTvApp() {
                             }.onFailure { status = name + " listesi alınamadı: " + (it.localizedMessage ?: "bağlantı hatası") }
                         }
                     }
+                )
+                epgMode -> EpgScreen(
+                    channels = channels, programs = epgPrograms, sourceUrl = epgUrl,
+                    onSourceUrl = { epgUrl = it }, loading = epgLoading, status = epgStatus,
+                    onLoad = { loadEpg() }, onBack = { epgMode = false },
+                    onSelect = { channel -> epgMode = false; playChannel(channel) }
                 )
                 youtubeMode -> YoutubeSection(
                     query = youtubeQuery, onQuery = { youtubeQuery = it }, favorites = favorites,
@@ -462,6 +588,7 @@ private fun EdayazTvApp() {
                             }
                             IconButton(onClick = { startVoiceSearch() }) { Icon(Icons.Default.Mic, "Sesli kanal ara", tint = Orange) }
                             TextButton(onClick = { countryMode = true; fullScreen = false }) { Text("🌍 Dünya", color = Orange, fontWeight = FontWeight.Bold) }
+                            TextButton(onClick = { epgMode = true; fullScreen = false }) { Text("📅 Rehber", color = Orange, fontWeight = FontWeight.Bold) }
                             TextButton(onClick = { youtubeMode = true }) { Text("▶ YouTube", color = Orange, fontWeight = FontWeight.Bold) }
                             Button(onClick = { picker.launch(arrayOf("*/*")) }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) { Text("Liste yükle", fontSize = 11.sp) }
                         }
@@ -520,6 +647,58 @@ private fun EdayazTvApp() {
                             }
                             ChannelList(personalChannels, selected, favorites, Modifier.weight(1f), { playChannel(it) }, { toggleChannelFavorite(it) })
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun EpgScreen(
+    channels: List<TvChannel>, programs: List<TvProgram>, sourceUrl: String,
+    onSourceUrl: (String) -> Unit, loading: Boolean, status: String,
+    onLoad: () -> Unit, onBack: () -> Unit, onSelect: (TvChannel) -> Unit
+) {
+    val now = System.currentTimeMillis()
+    val timeFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+    Column(Modifier.fillMaxSize().background(Navy).padding(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Geri", tint = Orange) }
+            Column(Modifier.weight(1f)) {
+                Text("AKILLI TV REHBERİ", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Black)
+                Text("Şimdi • Sırada • 36 saate kadar program", color = Muted, fontSize = 11.sp)
+            }
+        }
+        OutlinedTextField(value = sourceUrl, onValueChange = onSourceUrl, modifier = Modifier.fillMaxWidth(),
+            singleLine = true, label = { Text("XMLTV EPG adresi") }, placeholder = { Text("https://…/epg.xml.gz") })
+        Button(onClick = onLoad, enabled = !loading && channels.isNotEmpty(), modifier = Modifier.fillMaxWidth().padding(top = 7.dp)) {
+            Text(if (loading) "Rehber yükleniyor…" else "↻ Rehberi güncelle")
+        }
+        Text(status, color = if (status.contains("eşleştirildi")) Orange else Muted, fontSize = 11.sp, modifier = Modifier.padding(vertical = 8.dp))
+        if (channels.isEmpty()) Text("Önce bir M3U kanal listesi yükleyin.", color = Color.White)
+        else if (programs.isEmpty()) Text("Programlar kanal bazında gösterilir. EPG kanal kimlikleri M3U tvg-id veya kanal adlarıyla eşleşmelidir.", color = Muted, fontSize = 12.sp)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+            items(channels, key = { it.url }) { channel ->
+                val channelPrograms = programs.filter { it.channelUrl == channel.url }.sortedBy { it.start }
+                val current = channelPrograms.firstOrNull { it.start <= now && it.end > now }
+                val next = channelPrograms.firstOrNull { it.start > now }
+                Card(modifier = Modifier.fillMaxWidth().clickable { onSelect(channel) },
+                    colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(12.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo, contentDescription = channel.name, modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)))
+                        else Box(Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF26364D)), contentAlignment = Alignment.Center) {
+                            Text(channel.number.toString(), color = Orange, fontWeight = FontWeight.Bold)
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(channel.name, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
+                            if (current != null) Text("ŞİMDİ  ${timeFormat.format(Date(current.start))}–${timeFormat.format(Date(current.end))}  •  ${current.title}", color = Orange, fontSize = 11.sp, maxLines = 2)
+                            else Text("Şu anda program bilgisi yok", color = Muted, fontSize = 11.sp)
+                            if (next != null) Text("SIRADA  ${timeFormat.format(Date(next.start))}  •  ${next.title}", color = Color(0xFFB7C4D6), fontSize = 11.sp, maxLines = 2)
+                        }
+                        Icon(Icons.Default.ArrowBack, "Kanalı aç", tint = Muted, modifier = Modifier.graphicsLayer(rotationZ = 180f))
                     }
                 }
             }
