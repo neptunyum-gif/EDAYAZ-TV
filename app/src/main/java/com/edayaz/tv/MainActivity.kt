@@ -663,7 +663,7 @@ private fun EdayazTvApp() {
                                     GestureLayer(
                                         modifier = Modifier.fillMaxSize(),
                                         onCircle = { multiView = true; activeCategory = ""; groupPage = 0; player.pause() },
-                                        onTap = { fullScreen = true; playbackControlsVisible = true },
+                                        onTap = { playbackControlsVisible = true },
                                         onTripleTap = { categoryPicker = true; player.pause() },
                                         onLongPress = { fullScreen = true; overlayList = true; verticalOverlay = false },
                                         onSwipe = { direction ->
@@ -688,6 +688,18 @@ private fun EdayazTvApp() {
                                         },
                                         onDoubleTap = { fullScreen = true; overlayList = true; verticalOverlay = true }
                                     )
+                                    if (playbackControlsVisible) {
+                                        Row(Modifier.align(Alignment.Center).clip(RoundedCornerShape(22.dp))
+                                            .background(Color(0xDD101828)).padding(horizontal = 10.dp, vertical = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically) {
+                                            Button(onClick = { if (player.isPlaying) player.pause() else player.play(); playbackControlsVisible = false }) {
+                                                Text(if (isPlaying) "Duraklat  II" else "Oynat  >")
+                                            }
+                                            IconButton(onClick = { playbackControlsVisible = false }) {
+                                                Icon(Icons.Default.Close, "Kontrolleri kapat", tint = Color.White)
+                                            }
+                                        }
+                                    }
                                 }
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Text(status, color = if (isPlaying) Orange else Muted, fontSize = 10.sp, modifier = Modifier.weight(1f), maxLines = 1)
