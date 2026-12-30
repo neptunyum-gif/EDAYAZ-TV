@@ -56,7 +56,7 @@ private fun parseM3u(text: String): List<TvChannel> {
         val line = raw.trim().removePrefix("\uFEFF")
         when {
             line.startsWith("#EXTINF", ignoreCase = true) -> {
-                val attrs = Regex("""([\\w-]+)="([^"]*)"""").findAll(line)
+                val attrs = Regex("""([\w-]+)="([^"]*)""").findAll(line)
                     .associate { it.groupValues[1].lowercase() to it.groupValues[2] }
                 name = attrs["tvg-name"]?.takeIf { it.isNotBlank() }
                     ?: line.substringAfterLast(',').trim().ifBlank { "Kanal ${result.size + 1}" }
