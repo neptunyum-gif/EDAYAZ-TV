@@ -234,7 +234,7 @@ private fun parseXmltv(input: java.io.InputStream, compressed: Boolean, channels
 
 private fun isChildSafe(channel: TvChannel): Boolean {
     val text = (channel.name + " " + channel.category).lowercase(Locale.ROOT)
-    val blocked = listOf("adult", "xxx", "porn", "erotic", "erotica", "18+", "+18", "sex", "nude", "hot")
+    val blocked = listOf("adult", "xxx", "porn", "erotic", "erotica", "18+", "+18", "sex", "nude")
     return blocked.none { text.contains(it) }
 }
 
@@ -567,13 +567,14 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
         onDispose { player.removeListener(listener); player.release() }
     }
 
-    LaunchedEffect(zappingMode, zappingIntervalSeconds, channels.size) {
+    LaunchedEffect(zappingMode, zappingIntervalSeconds, channels.size, childMode) {
         if (zappingMode) {
             while (true) {
                 kotlinx.coroutines.delay(zappingIntervalSeconds * 1000L)
-                if (channels.isNotEmpty()) {
-                    val next = (selected + 1).mod(channels.size)
-                    channels.getOrNull(next)?.let { playChannel(it) }
+                val allowed = if (childMode) channels.filter(::isChildSafe) else channels
+                if (allowed.isNotEmpty()) {
+                    val next = allowed.firstOrNull { it.number - 1 > selected } ?: allowed.first()
+                    playChannel(next)
                 }
             }
         }
@@ -781,7 +782,7 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
                             TextButton(onClick = { channelManagerMode = true; fullScreen = false }) { Text("⚙ Kanallar", color = Orange, fontWeight = FontWeight.Bold) }
                             TextButton(onClick = { gestureSettingsMode = true; fullScreen = false }) { Text("👆 Jestler", color = Orange, fontWeight = FontWeight.Bold) }
                             TextButton(onClick = { mediaLibraryMode = true; fullScreen = false }) { Text("🎬 Filmler", color = Orange, fontWeight = FontWeight.Bold) }
-                            TextButton(onClick = { youtubeMode = true }) { Text("▶ YouTube", color = Orange, fontWeight = FontWeight.Bold) }
+                            TextButton(onClick = { youtubeMode = true }, enabled = !childMode) { Text(if (childMode) "▶ YouTube kilitli" else "▶ YouTube", color = Orange, fontWeight = FontWeight.Bold) }
                             Button(onClick = { picker.launch(arrayOf("*/*")) }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) { Text("Liste yükle", fontSize = 11.sp) }
                         }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -799,7 +800,7 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
                                 childPinPurpose = if (childMode) "disable" else if (childPin.isBlank()) "setup" else "enable"
                                 childPinInput = ""; showChildPinDialog = true
                             }, label = { Text(if (childMode) "🧒 Çocuk modu" else "Çocuk modu") })
-                            FilterChip(selected = zappingMode, onClick = { zappingMode = !zappingMode; status = if (!zappingMode) "TV zap kapatıldı" else "TV zap başladı" }, label = { Text(if (zappingMode) "⚡ Zap açık" else "⚡ Zap") })
+                            FilterChip(selected = zappingMode, onClick = { val enabled = !zappingMode; zappingMode = enabled; status = if (enabled) "TV zap başladı" else "TV zap kapatıldı" }, label = { Text(if (zappingMode) "⚡ Zap açık" else "⚡ Zap") })
                             TextButton(onClick = { zappingIntervalSeconds = when (zappingIntervalSeconds) { 10 -> 15; 15 -> 30; else -> 10 } }) { Text("${zappingIntervalSeconds}s", color = Orange, fontSize = 10.sp) }
                             Text("Kişisel TV alanı", color = Muted, fontSize = 10.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
                         }
