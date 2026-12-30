@@ -306,8 +306,10 @@ private fun EdayazTvApp() {
                             onTap = { if (player.isPlaying) player.pause() else player.play() },
                             onLongPress = { overlayList = true },
                             onSwipe = { direction ->
-                                val target = (selected + direction).coerceIn(0, channels.lastIndex)
-                                channels.getOrNull(target)?.let { playChannel(it) }
+                                if (channels.isNotEmpty()) {
+                                    val target = (selected + direction).coerceIn(0, channels.lastIndex)
+                                    channels.getOrNull(target)?.let { playChannel(it) }
+                                }
                             },
                             onDiagonal = { categoryPicker = true; player.pause() }
                         )
