@@ -232,6 +232,12 @@ private fun EdayazTvApp() {
     MaterialTheme(colorScheme = darkColorScheme(primary = Orange, secondary = Orange, background = Navy, surface = Panel, onBackground = Color.White, onSurface = Color.White)) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Navy).padding(if (fullScreen || multiView || youtubeMode) 0.dp else 12.dp)) {
             val landscape = maxWidth > maxHeight
+            LaunchedEffect(landscape, youtubeMode) {
+                if (!youtubeMode) {
+                    fullScreen = landscape
+                    overlayList = false
+                }
+            }
             when {
                 youtubeMode -> YoutubeSection(
                     query = youtubeQuery, onQuery = { youtubeQuery = it }, favorites = favorites,
