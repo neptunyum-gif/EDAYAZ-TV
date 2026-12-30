@@ -255,6 +255,7 @@ private fun EdayazTvApp() {
     var categoryPicker by remember { mutableStateOf(false) }
     var activeCategory by remember { mutableStateOf("") }
     var groupPage by remember { mutableIntStateOf(0) }
+    var multiViewCount by remember { mutableIntStateOf(10) }
     var youtubeMode by remember { mutableStateOf(false) }
     var countryMode by remember { mutableStateOf(false) }
     var epgMode by remember { mutableStateOf(false) }
@@ -474,8 +475,8 @@ private fun EdayazTvApp() {
     val categories = channels.map { categoryName(it.category) }.distinct().sorted()
     val categoryChannels = channels.filter { categoryName(it.category) == activeCategory }
     val currentSet = if (activeCategory.isBlank()) channels else categoryChannels
-    val pageCount = (currentSet.size + 9) / 10
-    val pageChannels = currentSet.drop(groupPage * 10).take(10)
+    val pageCount = (currentSet.size + multiViewCount - 1) / multiViewCount
+    val pageChannels = currentSet.drop(groupPage * multiViewCount).take(multiViewCount)
 
     MaterialTheme(colorScheme = darkColorScheme(primary = Orange, secondary = Orange, background = Navy, surface = Panel, onBackground = Color.White, onSurface = Color.White)) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Navy).padding(if (fullScreen || multiView || youtubeMode) 0.dp else 12.dp)) {
@@ -542,6 +543,8 @@ private fun EdayazTvApp() {
                     channels = pageChannels,
                     page = groupPage + 1,
                     pages = pageCount.coerceAtLeast(1),
+                    layoutCount = multiViewCount,
+                    onLayout = { count -> multiViewCount = count; groupPage = 0 },
                     onPage = { delta -> groupPage = (groupPage + delta).coerceIn(0, (pageCount - 1).coerceAtLeast(0)) },
                     onSelect = { ch -> multiView = false; categoryPicker = false; fullScreen = true; playChannel(ch) },
                     onClose = { multiView = false; categoryPicker = false; player.playWhenReady = true }
@@ -1027,7 +1030,7 @@ private fun CategoryScreen(categories: List<String>, onSelect: (String) -> Unit,
 }
 
 @Composable
-private fun MultiViewScreen(channels: List<TvChannel>, page: Int, pages: Int, onPage: (Int) -> Unit, onSelect: (TvChannel) -> Unit, onClose: () -> Unit) {
+private fun MultiViewScreen(channels: List<TvChannel>, page: Int, pages: Int, layoutCount: Int, onLayout: (Int) -> Unit, onPage: (Int) -> Unit, onSelect: (TvChannel) -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
     val players = remember(channels.map { it.url }) {
         channels.map { ExoPlayer.Builder(context.applicationContext).build().apply { volume = 0f } }
@@ -1045,8 +1048,13 @@ private fun MultiViewScreen(channels: List<TvChannel>, page: Int, pages: Int, on
             Text("$page / $pages", color = Muted)
             IconButton(onClick = onClose) { Icon(Icons.Default.Close, null, tint = Color.White) }
         }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            listOf(4, 6, 9, 10).forEach { count ->
+                FilterChip(selected = layoutCount == count, onClick = { onLayout(count) }, label = { Text("$count ekran") })
+            }
+        }
         var dragDistance by remember { mutableFloatStateOf(0f) }
-        LazyVerticalGrid(columns = GridCells.Fixed(2), modifier = Modifier.weight(1f).pointerInput(page, pages) {
+        LazyVerticalGrid(columns = GridCells.Fixed(if (layoutCount <= 4) 2 else 3), modifier = Modifier.weight(1f).pointerInput(page, pages) {
             detectHorizontalDragGestures(onDragEnd = {
                 if (dragDistance < -70f) onPage(1) else if (dragDistance > 70f) onPage(-1)
                 dragDistance = 0f
