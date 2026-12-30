@@ -2,6 +2,8 @@ package com.edayaz.tv
 
 import android.Manifest
 import android.content.Intent
+import android.media.AudioManager
+import android.content.Context
 import android.content.pm.PackageManager
 import android.speech.RecognizerIntent
 import android.net.Uri
@@ -14,11 +16,13 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -178,6 +182,10 @@ private fun EdayazTvApp() {
     var youtubeQuery by remember { mutableStateOf("") }
     var favorites by remember { mutableStateOf(setOf<String>()) }
     var voiceQuery by remember { mutableStateOf("") }
+    var verticalOverlay by remember { mutableStateOf(false) }
+    var editChannel by remember { mutableStateOf<TvChannel?>(null) }
+    var editOrder by remember { mutableStateOf("") }
+    var showGestureGuide by remember { mutableStateOf(!context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).getBoolean("gesture_guide_seen", false)) }
 
     val speechLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == android.app.Activity.RESULT_OK) {
@@ -345,14 +353,28 @@ private fun EdayazTvApp() {
                             modifier = Modifier.fillMaxSize(),
                             onCircle = { multiView = true; activeCategory = ""; groupPage = 0; overlayList = false; player.pause() },
                             onTap = { if (player.isPlaying) player.pause() else player.play() },
-                            onLongPress = { overlayList = true },
+                            onLongPress = { overlayList = true; verticalOverlay = false },
                             onSwipe = { direction ->
                                 if (channels.isNotEmpty()) {
                                     val target = (selected + direction).coerceIn(0, channels.lastIndex)
                                     channels.getOrNull(target)?.let { playChannel(it) }
                                 }
                             },
-                            onDiagonal = { categoryPicker = true; player.pause() }
+                            onDiagonal = { categoryPicker = true; player.pause() },
+                            onVoice = { startVoiceSearch() },
+                            onVolume = { delta ->
+                                val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                                audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, if (delta < 0f) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER, 0)
+                            },
+                            onBrightness = { delta ->
+                                (context as? android.app.Activity)?.window?.let { window ->
+                                    val attrs = window.attributes
+                                    val current = if (attrs.screenBrightness < 0f) 0.5f else attrs.screenBrightness
+                                    attrs.screenBrightness = (current + if (delta < 0f) 0.08f else -0.08f).coerceIn(0.05f, 1f)
+                                    window.attributes = attrs
+                                }
+                            },
+                            onDoubleTap = { overlayList = true; verticalOverlay = true }
                         )
                         Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text("EDAYAZ TV", color = Color.White, fontWeight = FontWeight.Black, fontSize = 17.sp)
@@ -504,79 +526,54 @@ private fun GestureLayer(
     onTap: () -> Unit,
     onLongPress: () -> Unit,
     onSwipe: (Int) -> Unit,
-    onDiagonal: () -> Unit
+    onDiagonal: () -> Unit,
+    onVoice: () -> Unit,
+    onVolume: (Float) -> Unit,
+    onBrightness: (Float) -> Unit,
+    onDoubleTap: () -> Unit
 ) {
+    var lastTapAt by remember { mutableLongStateOf(0L) }
     Box(modifier.pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(false)
-            val points = mutableListOf(down.position)
             var end = down.position
-            var lastUptime = down.uptimeMillis
             var released = false
-
-            // A stationary press lasting 550 ms opens the channel filmstrip.
-            val timedOut = withTimeoutOrNull(550L) {
-                while (!released) {
+            var moved = false
+            val timedOut = withTimeoutOrNull(2000L) {
+                while (!released && !moved) {
                     val event = awaitPointerEvent()
-                    event.changes.forEach {
-                        end = it.position
-                        if (it.pressed) {
-                            points.add(end)
-                            lastUptime = it.uptimeMillis
-                        } else {
-                            released = true
-                        }
-                    }
-                    if (released || hypot((end.x - down.position.x).toDouble(), (end.y - down.position.y).toDouble()) >= 28.0) {
-                        return@withTimeoutOrNull false
+                    event.changes.forEach { change ->
+                        end = change.position
+                        if (!change.pressed) released = true
+                        if (hypot((end.x-down.position.x).toDouble(), (end.y-down.position.y).toDouble()) > 30.0) moved = true
                     }
                 }
                 false
             } == null
-
-            if (timedOut && !released &&
-                hypot((end.x - down.position.x).toDouble(), (end.y - down.position.y).toDouble()) < 28.0
-            ) {
+            if (timedOut && !released && !moved) {
                 onLongPress()
-                while (!released) {
-                    val event = awaitPointerEvent()
-                    released = event.changes.none { it.pressed }
-                }
+                while (!released) released = awaitPointerEvent().changes.none { it.pressed }
                 return@awaitEachGesture
             }
-
             while (!released) {
                 val event = awaitPointerEvent()
-                event.changes.forEach {
-                    end = it.position
-                    if (it.pressed) {
-                        points.add(end)
-                        lastUptime = it.uptimeMillis
-                    } else {
-                        released = true
-                    }
-                }
+                event.changes.forEach { end = it.position; if (!it.pressed) released = true }
             }
-
-            val start = points.first()
-            val dxTap = end.x - start.x
-            val dyTap = end.y - start.y
-            val tapDistance = hypot(dxTap.toDouble(), dyTap.toDouble())
-            if (points.size < 4) {
-                if (lastUptime - down.uptimeMillis <= 300 && tapDistance < 28f) onTap()
+            val dx = end.x-down.position.x
+            val dy = end.y-down.position.y
+            if (hypot(dx.toDouble(),dy.toDouble()) < 28.0) {
+                val now = down.uptimeMillis
+                if (now-lastTapAt < 350L) { lastTapAt = 0L; onDoubleTap() }
+                else { lastTapAt = now; onTap() }
                 return@awaitEachGesture
             }
-            val diagonal = start.x > size.width * .62f && start.y < size.height * .38f &&
-                end.x < size.width * .38f && end.y > size.height * .62f
-            val dx = end.x - start.x
-            val dy = end.y - start.y
-            val path = points.zipWithNext().sumOf { (a, b) -> hypot((b.x - a.x).toDouble(), (b.y - a.y).toDouble()) }
-            val closed = hypot(dx.toDouble(), dy.toDouble()) < minOf(size.width, size.height).toFloat() * .22 &&
-                path > minOf(size.width, size.height).toFloat() * 1.0
             when {
-                diagonal -> onDiagonal()
-                closed -> onCircle()
-                abs(dx) > size.width * .18f && abs(dx) > abs(dy) * 1.25f -> onSwipe(if (dx < 0f) 1 else -1)
+                down.position.x > size.width*.78f && dx < -size.width*.12f && abs(dy)<abs(dx)*1.4f -> onVoice()
+                abs(dy)>size.height*.12f && abs(dy)>abs(dx)*1.2f -> {
+                    if (down.position.x > size.width*.5f) onVolume(dy) else onBrightness(dy)
+                }
+                abs(dx)>size.width*.18f && abs(dx)>abs(dy)*1.25f -> onSwipe(if(dx<0f) 1 else -1)
+                else -> onDiagonal()
             }
         }
     })
