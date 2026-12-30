@@ -975,7 +975,7 @@ private fun YoutubeSection(query: String, onQuery: (String) -> Unit, favorites: 
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
         val landscape = maxWidth > maxHeight
         Column(Modifier.fillMaxSize()) {
-            if (!landscape) {
+            if (!landscape || landscape) {
                 Row(Modifier.fillMaxWidth().background(Navy), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { if (webViewRef?.canGoBack() == true) webViewRef?.goBack() else onBack() }) {
                         Icon(Icons.Default.ArrowBack, "Geri", tint = Color.White)
