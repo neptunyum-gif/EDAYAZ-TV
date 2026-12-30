@@ -293,6 +293,11 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
     var epgLoading by remember { mutableStateOf(false) }
     var epgStatus by remember { mutableStateOf("EPG kaynağı hazır. Rehberi indirmek için Güncelle’ye dokunun.") }
     var channelManagerMode by remember { mutableStateOf(false) }
+    var gestureSettingsMode by remember { mutableStateOf(false) }
+    var reverseSwipe by remember { mutableStateOf(false) }
+    var tapToMute by remember { mutableStateOf(false) }
+    var longPressFavorites by remember { mutableStateOf(false) }
+    var circleOpensCategories by remember { mutableStateOf(false) }
     var channelHealth by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var alternateStreams by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     val scope = rememberCoroutineScope()
@@ -345,6 +350,10 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
         activeProfile = prefs.getString("active_profile", profiles.first())?.takeIf { it in profiles } ?: profiles.first()
         favorites = prefs.getStringSet("favorites_$activeProfile", mutableSetOf<String>())?.toSet() ?: emptySet()
         profileDataLoaded = true
+        reverseSwipe = prefs.getBoolean("gesture_reverse_swipe", false)
+        tapToMute = prefs.getBoolean("gesture_tap_mute", false)
+        longPressFavorites = prefs.getBoolean("gesture_long_favorites", false)
+        circleOpensCategories = prefs.getBoolean("gesture_circle_categories", false)
         alternateStreams = prefs.getStringSet("alternate_streams", emptySet())?.mapNotNull { entry ->
             val split = entry.split("\\u001F", limit = 2); if (split.size == 2) split[0] to split[1] else null
         }?.toMap() ?: emptyMap()
@@ -518,6 +527,13 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
             }
             when {
                 isInPip -> PlayerSurface(player, Modifier.fillMaxSize())
+                gestureSettingsMode -> GestureSettingsScreen(
+                    reverseSwipe = reverseSwipe, onReverseSwipe = { reverseSwipe = it; context.getSharedPreferences("edayaz_user_data", 0).edit().putBoolean("gesture_reverse_swipe", it).apply() },
+                    tapToMute = tapToMute, onTapToMute = { tapToMute = it; context.getSharedPreferences("edayaz_user_data", 0).edit().putBoolean("gesture_tap_mute", it).apply() },
+                    longPressFavorites = longPressFavorites, onLongPressFavorites = { longPressFavorites = it; context.getSharedPreferences("edayaz_user_data", 0).edit().putBoolean("gesture_long_favorites", it).apply() },
+                    circleOpensCategories = circleOpensCategories, onCircleOpensCategories = { circleOpensCategories = it; context.getSharedPreferences("edayaz_user_data", 0).edit().putBoolean("gesture_circle_categories", it).apply() },
+                    onBack = { gestureSettingsMode = false }
+                )
                 channelManagerMode -> ChannelManagerScreen(
                     channels = channels, health = channelHealth, alternates = alternateStreams,
                     onCheck = { checkChannelHealth(it) }, onSaveAlternate = { channel, url -> saveAlternate(channel, url) },
@@ -585,16 +601,26 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
                         PlayerSurface(player, Modifier.fillMaxSize(), transitionKey = selected)
                         if (!overlayList) GestureLayer(
                             modifier = Modifier.fillMaxSize(),
-                            onCircle = { multiView = true; activeCategory = ""; groupPage = 0; overlayList = false; player.pause() },
-                            onTap = { if (player.isPlaying) player.pause() else player.play() },
-                            onLongPress = { overlayList = true },
-                            onSwipe = { direction ->
+                            onCircle = {
+                                if (circleOpensCategories) { categoryPicker = true; player.pause() }
+                                else { multiView = true; activeCategory = ""; groupPage = 0; overlayList = false; player.pause() }
+                            },
+                            onTap = {
+                                if (tapToMute) player.volume = if (player.volume > 0f) 0f else 1f
+                                else if (player.isPlaying) player.pause() else player.play()
+                            },
+                            onLongPress = {
+                                if (longPressFavorites) favoritesOnly = true
+                                overlayList = true
+                            },
+                            onSwipe = { rawDirection ->
+                                val direction = if (reverseSwipe) -rawDirection else rawDirection
                                 if (channels.isNotEmpty()) {
                                     val target = (selected + direction).coerceIn(0, channels.lastIndex)
                                     channels.getOrNull(target)?.let { playChannel(it) }
                                 }
                             },
-                            onDiagonal = { categoryPicker = true; player.pause() }
+                            onDiagonal = { if (circleOpensCategories) { epgMode = true; fullScreen = false } else { categoryPicker = true; player.pause() } }
                         )
                         Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text("EDAYAZ TV", color = Color.White, fontWeight = FontWeight.Black, fontSize = 17.sp)
@@ -675,6 +701,7 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
                             TextButton(onClick = { countryMode = true; fullScreen = false }) { Text("🌍 Dünya", color = Orange, fontWeight = FontWeight.Bold) }
                             TextButton(onClick = { epgMode = true; fullScreen = false }) { Text("📅 Rehber", color = Orange, fontWeight = FontWeight.Bold) }
                             TextButton(onClick = { channelManagerMode = true; fullScreen = false }) { Text("⚙ Kanallar", color = Orange, fontWeight = FontWeight.Bold) }
+                            TextButton(onClick = { gestureSettingsMode = true; fullScreen = false }) { Text("👆 Jestler", color = Orange, fontWeight = FontWeight.Bold) }
                             TextButton(onClick = { youtubeMode = true }) { Text("▶ YouTube", color = Orange, fontWeight = FontWeight.Bold) }
                             Button(onClick = { picker.launch(arrayOf("*/*")) }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) { Text("Liste yükle", fontSize = 11.sp) }
                         }
@@ -737,6 +764,39 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun GestureSettingsScreen(
+    reverseSwipe: Boolean, onReverseSwipe: (Boolean) -> Unit,
+    tapToMute: Boolean, onTapToMute: (Boolean) -> Unit,
+    longPressFavorites: Boolean, onLongPressFavorites: (Boolean) -> Unit,
+    circleOpensCategories: Boolean, onCircleOpensCategories: (Boolean) -> Unit,
+    onBack: () -> Unit
+) {
+    Column(Modifier.fillMaxSize().background(Navy).padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Geri", tint = Orange) }
+            Text("KİŞİSEL JEST AYARLARI", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
+        }
+        Text("Tam ekran oynatıcıdaki dokunma hareketlerini kişiselleştirin.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 12.dp))
+        GestureSettingRow("Sağa/sola kaydırma yönünü ters çevir", "Kanal geçiş yönünü değiştirir.", reverseSwipe, onReverseSwipe)
+        GestureSettingRow("Kısa dokunuş sesi aç/kapat yapsın", "Kapalıyken oynat/duraklat çalışır.", tapToMute, onTapToMute)
+        GestureSettingRow("Uzun basış favori kanalları açsın", "Kapalıyken tüm kanal şeridini açar.", longPressFavorites, onLongPressFavorites)
+        GestureSettingRow("Daire hareketi kategorileri açsın", "Kapalıyken çoklu TV ekranını açar. Çapraz hareket bu durumda EPG'yi açar.", circleOpensCategories, onCircleOpensCategories)
+    }
+}
+
+@Composable
+private fun GestureSettingRow(title: String, description: String, checked: Boolean, onChecked: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 9.dp).clip(RoundedCornerShape(12.dp)).background(Panel).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Text(description, color = Muted, fontSize = 10.sp)
+        }
+        Switch(checked = checked, onCheckedChange = onChecked)
     }
 }
 
