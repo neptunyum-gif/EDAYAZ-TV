@@ -71,6 +71,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 import java.io.ByteArrayInputStream
 import java.net.URI
+import java.net.URL
 import java.util.zip.GZIPInputStream
 import kotlin.math.hypot
 import kotlin.math.abs
