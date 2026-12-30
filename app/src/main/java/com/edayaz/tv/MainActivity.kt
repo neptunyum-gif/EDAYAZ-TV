@@ -451,7 +451,7 @@ private fun EdayazTvApp() {
                         if (!overlayList) GestureLayer(
                             modifier = Modifier.fillMaxSize(),
                             onCircle = { multiView = true; activeCategory = ""; groupPage = 0; overlayList = false; player.pause() },
-                            onTap = { if (player.isPlaying) player.pause() else player.play() },
+                            onTap = { },
                             onLongPress = { overlayList = true; verticalOverlay = false },
                             onSwipe = { direction ->
                                 if (channels.isNotEmpty()) {
