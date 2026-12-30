@@ -206,7 +206,7 @@ private fun EdayazTvApp() {
     var editChannel by remember { mutableStateOf<TvChannel?>(null) }
     var editOrder by remember { mutableStateOf("") }
     var editVoiceStep by remember { mutableIntStateOf(0) }
-    var showGestureGuide by remember { mutableStateOf(!context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).getBoolean("gesture_guide_seen", false)) }
+    var showGestureGuide by remember { mutableStateOf(!context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).getBoolean("gesture_guide_seen_v2", false)) }
     var playbackControlsVisible by remember { mutableStateOf(false) }
     var youtubeLastUrl by remember { mutableStateOf("https://youtube.com/playlist?list=PLDqeHyMqCZ2xUIg82higJdctXBHjB6baQ") }
 
@@ -349,7 +349,7 @@ private fun EdayazTvApp() {
                 val guidePulse by guideTransition.animateFloat(initialValue = 0.85f, targetValue = 1.15f,
                     animationSpec = infiniteRepeatable(animation = tween(700), repeatMode = RepeatMode.Reverse), label = "gesturePulse")
                 AlertDialog(
-                    onDismissRequest = { showGestureGuide = false; context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).edit().putBoolean("gesture_guide_seen", true).apply() },
+                    onDismissRequest = { showGestureGuide = false; context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).edit().putBoolean("gesture_guide_seen_v2", true).apply() },
                     title = { Text("TV dokunmatik kontrolleri") },
                     text = { Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         Text("◯  ↗  ↘  ↖", fontSize = 30.sp, modifier = Modifier.offset(y = guideShift.dp).graphicsLayer { scaleX = guidePulse; scaleY = guidePulse })
@@ -362,7 +362,7 @@ private fun EdayazTvApp() {
                         Text("Sol tarafta yukarı/aşağı: parlaklık artırma/azaltma")
                         Text("Kanal satırına 2 saniye bas: sıralamayı düzenle")
                     } },
-                    confirmButton = { TextButton(onClick = { showGestureGuide = false; context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).edit().putBoolean("gesture_guide_seen", true).apply() }) { Text("Başla") } }
+                    confirmButton = { TextButton(onClick = { showGestureGuide = false; context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).edit().putBoolean("gesture_guide_seen_v2", true).apply() }) { Text("Başla") } }
                 )
             }
             editChannel?.let { target ->
