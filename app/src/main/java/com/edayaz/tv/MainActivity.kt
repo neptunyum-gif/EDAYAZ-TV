@@ -41,6 +41,9 @@ import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,6 +72,7 @@ import java.io.ByteArrayInputStream
 import java.net.URI
 import java.util.zip.GZIPInputStream
 import kotlin.math.hypot
+import kotlin.math.abs
 
 private val Navy = Color(0xFF080D18)
 private val Panel = Color(0xFF111B2D)
@@ -295,12 +299,16 @@ private fun EdayazTvApp() {
                 categoryPicker -> CategoryScreen(categories, onSelect = { cat -> activeCategory = cat; groupPage = 0; categoryPicker = false; multiView = true; player.pause() }, onClose = { categoryPicker = false })
                 fullScreen -> {
                     Box(Modifier.fillMaxSize().background(Color.Black)) {
-                        PlayerSurface(player, Modifier.fillMaxSize())
+                        PlayerSurface(player, Modifier.fillMaxSize(), transitionKey = selected)
                         if (!overlayList) GestureLayer(
                             modifier = Modifier.fillMaxSize(),
                             onCircle = { multiView = true; activeCategory = ""; groupPage = 0; overlayList = false; player.pause() },
                             onTap = { if (player.isPlaying) player.pause() else player.play() },
                             onLongPress = { overlayList = true },
+                            onSwipe = { direction ->
+                                val target = (selected + direction).coerceIn(0, channels.lastIndex)
+                                channels.getOrNull(target)?.let { playChannel(it) }
+                            },
                             onDiagonal = { categoryPicker = true; player.pause() }
                         )
                         Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -367,7 +375,7 @@ private fun EdayazTvApp() {
                         if (landscape) {
                             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Column(Modifier.weight(1.35f)) {
-                                    PlayerSurface(player, Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(14.dp)), onClick = { fullScreen = true })
+                                    PlayerSurface(player, Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(14.dp)), onClick = { fullScreen = true }, transitionKey = selected)
                                     Text(status, color = if (isPlaying) Orange else Muted, fontSize = 11.sp, modifier = Modifier.padding(vertical = 5.dp))
                                     UrlControls(streamUrl, { streamUrl = it }, { playUrl() }, { player.pause() })
                                     Button(onClick = { fullScreen = true }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.Fullscreen, null); Text(" Tam ekran") }
@@ -375,7 +383,7 @@ private fun EdayazTvApp() {
                                 ChannelList(channels, selected, Modifier.weight(1f), { playChannel(it) })
                             }
                         } else {
-                            PlayerSurface(player, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)), onClick = { fullScreen = true })
+                            PlayerSurface(player, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)), onClick = { fullScreen = true }, transitionKey = selected)
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(status, color = if (isPlaying) Orange else Muted, fontSize = 10.sp, modifier = Modifier.weight(1f), maxLines = 1)
                                 IconButton(onClick = { fullScreen = true }) { Icon(Icons.Default.Fullscreen, "Tam ekran", tint = Orange) }
@@ -401,6 +409,7 @@ private fun GestureLayer(
     onCircle: () -> Unit,
     onTap: () -> Unit,
     onLongPress: () -> Unit,
+    onSwipe: (Int) -> Unit,
     onDiagonal: () -> Unit
 ) {
     Box(modifier.pointerInput(Unit) {
@@ -473,14 +482,37 @@ private fun GestureLayer(
             when {
                 diagonal -> onDiagonal()
                 closed -> onCircle()
+                abs(dx) > size.width * .18f && abs(dx) > abs(dy) * 1.25f -> onSwipe(if (dx < 0f) 1 else -1)
             }
         }
     })
 }
 
 @Composable
-private fun PlayerSurface(player: ExoPlayer, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
-    Box(modifier.background(Color.Black)) {
+private fun PlayerSurface(
+    player: ExoPlayer,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    transitionKey: Int = -1
+) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val cubeRotation = remember { Animatable(0f) }
+    var previousKey by remember { mutableIntStateOf(transitionKey) }
+    LaunchedEffect(transitionKey) {
+        if (transitionKey >= 0 && previousKey >= 0 && transitionKey != previousKey) {
+            val direction = if (transitionKey > previousKey) 1f else -1f
+            cubeRotation.animateTo(direction * 82f, animationSpec = tween(150))
+            cubeRotation.snapTo(-direction * 82f)
+            cubeRotation.animateTo(0f, animationSpec = tween(190))
+        }
+        previousKey = transitionKey
+    }
+    Box(
+        modifier.graphicsLayer {
+            rotationY = cubeRotation.value
+            cameraDistance = 12f * density.density
+        }.background(Color.Black)
+    ) {
         AndroidView(
             factory = { ctx -> PlayerView(ctx).apply {
                 setPlayer(player); useController = onClick == null; resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
