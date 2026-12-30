@@ -185,12 +185,26 @@ private fun EdayazTvApp() {
     var verticalOverlay by remember { mutableStateOf(false) }
     var editChannel by remember { mutableStateOf<TvChannel?>(null) }
     var editOrder by remember { mutableStateOf("") }
+    var editVoiceStep by remember { mutableIntStateOf(0) }
     var showGestureGuide by remember { mutableStateOf(!context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).getBoolean("gesture_guide_seen", false)) }
 
     val speechLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == android.app.Activity.RESULT_OK) {
             val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
-            if (spoken.isNotBlank()) { voiceQuery = spoken.trim(); overlayList = fullScreen; status = "Sesli arama: " + voiceQuery }
+            if (spoken.isNotBlank()) {
+                when (editVoiceStep) {
+                    1 -> {
+                        editChannel = channels.firstOrNull { it.name.contains(spoken.trim(), ignoreCase = true) } ?: editChannel
+                        editVoiceStep = 2
+                        status = "Şimdi yerleşeceği sıra numarasını söyleyin"
+                    }
+                    2 -> {
+                        editOrder = Regex("\\d+").find(spoken)?.value ?: editOrder
+                        editVoiceStep = 0
+                    }
+                    else -> { voiceQuery = spoken.trim(); overlayList = fullScreen; status = "Sesli arama: " + voiceQuery }
+                }
+            }
         }
     }
     val audioPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -319,6 +333,26 @@ private fun EdayazTvApp() {
                         Text(target.name, color = Orange)
                         OutlinedTextField(value = editOrder, onValueChange = { editOrder = it.filter(Char::isDigit) }, label = { Text("Yeni sıra numarası") }, singleLine = true)
                         Text("Yeni sıra numarasını elle girin. Düzenleme tüm kanal görünümlerine uygulanır.", color = Muted, fontSize = 11.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            OutlinedButton(onClick = {
+                                editVoiceStep = 1
+                                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
+                                    putExtra(RecognizerIntent.EXTRA_PROMPT, "Kanalın adını söyleyin")
+                                }
+                                runCatching { speechLauncher.launch(intent) }.onFailure { status = "Ses tanıma açılamadı" }
+                            }) { Icon(Icons.Default.Mic, null); Text("Kanalı söyle") }
+                            OutlinedButton(onClick = {
+                                editVoiceStep = 2
+                                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
+                                    putExtra(RecognizerIntent.EXTRA_PROMPT, "Yerleşeceği sıra numarasını söyleyin")
+                                }
+                                runCatching { speechLauncher.launch(intent) }.onFailure { status = "Ses tanıma açılamadı" }
+                            }) { Icon(Icons.Default.Mic, null); Text("Sırayı söyle") }
+                        }
                     } },
                     confirmButton = { TextButton(onClick = {
                         val from = channels.indexOfFirst { it.url == target.url }
