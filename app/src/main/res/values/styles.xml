@@ -6,4 +6,9 @@
         <item name="android:navigationBarColor">#071426</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
+    <style name="CastButtonTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorBackground">#FF080D18</item>
+        <item name="android:windowBackground">#FF080D18</item>
+        <item name="android:colorAccent">#FFFF8A24</item>
+    </style>
 </resources>
