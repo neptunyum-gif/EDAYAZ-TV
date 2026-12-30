@@ -1043,6 +1043,20 @@ private fun YoutubeSection(query: String, onQuery: (String) -> Unit, favorites: 
                             override fun onPageFinished(view: WebView?, url: String?) {
                                 if (!url.isNullOrBlank()) context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).edit().putString("youtube_last_url", url).apply()
                                 view?.evaluateJavascript("document.querySelectorAll('video').forEach(v=>v.playbackRate=" + speed + ")", null)
+                                view?.evaluateJavascript("""(function(){
+                                    const key='edayaz_tv_time_'+location.pathname;
+                                    function attach(){
+                                        document.querySelectorAll('video').forEach(v=>{
+                                            if(v.dataset.edayazTimeHook)return;
+                                            v.dataset.edayazTimeHook='1';
+                                            const saved=Number(localStorage.getItem(key)||0);
+                                            if(saved>0&&Math.abs(v.currentTime-saved)>2&&saved<v.duration)v.currentTime=saved;
+                                            v.addEventListener('timeupdate',()=>localStorage.setItem(key,String(v.currentTime)));
+                                        });
+                                    }
+                                    attach();
+                                    new MutationObserver(attach).observe(document.documentElement,{childList:true,subtree:true});
+                                })();""", null)
                             }
                         }
                         webViewRef = this
