@@ -193,6 +193,8 @@ private fun EdayazTvApp() {
     var editOrder by remember { mutableStateOf("") }
     var editVoiceStep by remember { mutableIntStateOf(0) }
     var showGestureGuide by remember { mutableStateOf(!context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).getBoolean("gesture_guide_seen", false)) }
+    var playbackControlsVisible by remember { mutableStateOf(false) }
+    var youtubeLastUrl by remember { mutableStateOf("https://youtube.com/playlist?list=PLDqeHyMqCZ2xUIg82higJdctXBHjB6baQ") }
 
     val speechLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == android.app.Activity.RESULT_OK) {
