@@ -511,10 +511,35 @@ private fun EdayazTvApp() {
                                             .clip(RoundedCornerShape(9.dp))
                                             .background(if (selected == ch.number - 1) Color(0xAA704018) else Color(0x55303A4A))
                                             .border(1.dp, if (selected == ch.number - 1) Orange else Color.Transparent, RoundedCornerShape(9.dp))
-                                            .combinedClickable(
-                                                onClick = { overlayList = false; playChannel(ch) },
-                                                onLongClick = { editChannel = ch; editOrder = ch.number.toString() }
-                                            )
+                                            .pointerInput(ch.url) {
+                                                awaitEachGesture {
+                                                    val down = awaitFirstDown(false)
+                                                    var end = down.position
+                                                    var released = false
+                                                    var moved = false
+                                                    val held = withTimeoutOrNull(2000L) {
+                                                        while (!released && !moved) {
+                                                            val event = awaitPointerEvent()
+                                                            event.changes.forEach { change ->
+                                                                end = change.position
+                                                                if (!change.pressed) released = true
+                                                                if (hypot((end.x-down.position.x).toDouble(), (end.y-down.position.y).toDouble()) > 24.0) moved = true
+                                                            }
+                                                        }
+                                                        false
+                                                    } == null
+                                                    if (held && !released && !moved) {
+                                                        editChannel = ch; editOrder = ch.number.toString()
+                                                        while (!released) released = awaitPointerEvent().changes.none { it.pressed }
+                                                    } else {
+                                                        while (!released) {
+                                                            val event = awaitPointerEvent()
+                                                            event.changes.forEach { end = it.position; if (!it.pressed) released = true }
+                                                        }
+                                                        if (!moved) { overlayList = false; playChannel(ch) }
+                                                    }
+                                                }
+                                            }
                                             .padding(horizontal = 4.dp, vertical = 4.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.Center
