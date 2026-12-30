@@ -1011,6 +1011,9 @@ private fun YoutubeSection(query: String, onQuery: (String) -> Unit, favorites: 
                         settings.loadsImagesAutomatically = true
                         settings.javaScriptCanOpenWindowsAutomatically = true
                         settings.setSupportMultipleWindows(true)
+                        settings.loadWithOverviewMode = true
+                        settings.useWideViewPort = true
+                        settings.setSupportZoom(true)
                         settings.userAgentString = settings.userAgentString.replace("; wv", "")
                         webChromeClient = object : WebChromeClient() {
                             private var fullscreenView: View? = null
