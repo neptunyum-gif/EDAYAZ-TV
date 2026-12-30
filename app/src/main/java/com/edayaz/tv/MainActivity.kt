@@ -6,6 +6,10 @@ import android.content.pm.PackageManager
 import android.speech.RecognizerIntent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
+import android.content.res.Configuration
+import android.app.PictureInPictureParams
+import android.util.Rational
 import android.util.Base64
 import android.util.Xml
 import org.xmlpull.v1.XmlPullParser
@@ -228,6 +232,24 @@ private fun categoryName(raw: String): String {
 }
 
 class MainActivity : ComponentActivity() {
+    private var playbackActive = false
+    private var pipMode by mutableStateOf(false)
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && playbackActive) {
+            runCatching {
+                val params = PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build()
+                enterPictureInPictureMode(params)
+            }
+        }
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        pipMode = isInPictureInPictureMode
+    }
+
     @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -235,14 +257,21 @@ class MainActivity : ComponentActivity() {
             View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
             View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        setContent { EdayazTvApp() }
+        setContent { EdayazTvApp(isInPip = pipMode, onPlaybackState = { playbackActive = it }) }
     }
 }
 
 @Composable
-private fun EdayazTvApp() {
+private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val player = remember(context) { ExoPlayer.Builder(context.applicationContext).build() }
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onIsPlayingChanged(isPlayingNow: Boolean) { onPlaybackState(isPlayingNow) }
+        }
+        player.addListener(listener)
+        onDispose { player.removeListener(listener); onPlaybackState(false); player.release() }
+    }
     var channels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
     var selected by remember { mutableIntStateOf(-1) }
     var streamUrl by remember { mutableStateOf("") }
@@ -488,6 +517,7 @@ private fun EdayazTvApp() {
                 }
             }
             when {
+                isInPip -> PlayerSurface(player, Modifier.fillMaxSize())
                 channelManagerMode -> ChannelManagerScreen(
                     channels = channels, health = channelHealth, alternates = alternateStreams,
                     onCheck = { checkChannelHealth(it) }, onSaveAlternate = { channel, url -> saveAlternate(channel, url) },
