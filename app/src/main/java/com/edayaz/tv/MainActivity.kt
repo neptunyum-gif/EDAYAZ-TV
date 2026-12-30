@@ -104,24 +104,6 @@ private val youtubeChannels = listOf(
     YoutubeChannel("FRANCE 24 English", "Dünya", "@FRANCE24")
 )
 
-private fun fallbackChannelLogo(channelName: String): String? {
-    val name = channelName.lowercase(java.util.Locale("tr", "TR"))
-        .replace("ı", "i").replace("ş", "s").replace("ğ", "g").replace("ü", "u").replace("ö", "o").replace("ç", "c")
-    return when {
-        name.contains("trt 1") || name == "trt1" -> "https://www.trt1.com.tr/assets/img/logo.png"
-        name.contains("atv") -> "https://www.atv.com.tr/assets/images/logo.png"
-        name.contains("kanal d") || name.contains("kanald") -> "https://www.kanald.com.tr/assets/kanald-logo.png"
-        name.contains("show tv") || name == "show" -> "https://www.showtv.com.tr/img/logo.png"
-        name.contains("star tv") || name == "star" -> "https://www.startv.com.tr/assets/img/logo.png"
-        name.contains("now tv") || name == "now" || name.startsWith("now ") -> "https://nowtv.com.tr/images/logo.png"
-        name.contains("trt haber") -> "https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/TRT_Haber_Eyl%C3%BCl_2020_Logo.svg/512px-TRT_Haber_Eyl%C3%BCl_2020_Logo.svg.png"
-        name == "ntv" || name.startsWith("ntv ") -> "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/NTV_%28Turkey%29_logo.svg/512px-NTV_%28Turkey%29_logo.svg.png"
-        name.contains("cnn turk") -> "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/CNN_T%C3%BCrk_logo.svg/512px-CNN_T%C3%BCrk_logo.svg.png"
-        name.contains("haberturk") -> "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Habert%C3%BCrk_TV_logo.svg/512px-Habert%C3%BCrk_TV_logo.svg.png"
-        else -> null
-    }
-}
-
 private fun parseM3u(text: String): List<TvChannel> {
     require(text.length <= 12_000_000) { "Playlist dosyası çok büyük." }
     val result = mutableListOf<TvChannel>()
@@ -137,7 +119,7 @@ private fun parseM3u(text: String): List<TvChannel> {
                 name = attrs["tvg-name"]?.takeIf { it.isNotBlank() }
                     ?: line.substringAfterLast(',').trim().ifBlank { "Kanal ${result.size + 1}" }
                 group = attrs["group-title"]?.ifBlank { "GENEL" } ?: "GENEL"
-                logo = attrs["tvg-logo"]?.takeIf { it.startsWith("http", true) } ?: fallbackChannelLogo(name)
+                logo = attrs["tvg-logo"]?.takeIf { it.startsWith("http", true) }
             }
             line.startsWith("#EXTGRP:", true) -> group = line.substringAfter(':').trim().ifBlank { "GENEL" }
             line.isBlank() || line.startsWith("#") -> Unit
@@ -255,18 +237,15 @@ private fun EdayazTvApp() {
     }
 
     LaunchedEffect(Unit) {
-        val loaded = withContext(Dispatchers.IO) {
-            runCatching {
-                context.assets.open("edayaz-birlesik.m3u.gz.b64").bufferedReader(Charsets.UTF_8).use { it.readText().substringAfter("\\n").trim() }
-                    .let { encoded -> GZIPInputStream(ByteArrayInputStream(Base64.decode(encoded, Base64.DEFAULT))).bufferedReader(Charsets.UTF_8).use { it.readText() } }
-            }
-        }
-        loaded.onSuccess { data ->
-            val list = runCatching { parseM3u(data) }.getOrDefault(emptyList())
-            channels = list
-            if (list.isNotEmpty()) { selected = 0; streamUrl = list.first().url; status = "${list.size} kanal hazır" }
-            else status = "Dahili kanal listesi boş veya okunamadı"
-        }.onFailure { status = "Kanal listesi yüklenemedi: ${it.localizedMessage ?: "dosya hatası"}" }
+        val saved = java.io.File(context.filesDir, "kanallar.m3u")
+        if (saved.exists()) {
+            runCatching { saved.readText(Charsets.UTF_8) }.onSuccess { data ->
+                val list = runCatching { parseM3u(data) }.getOrDefault(emptyList())
+                channels = list
+                if (list.isNotEmpty()) { selected = 0; streamUrl = list.first().url; status = "${list.size} kanal • kanallar.m3u" }
+                else status = "kanallar.m3u içinde geçerli kanal bulunamadı"
+            }.onFailure { status = "kanallar.m3u okunamadı: ${it.localizedMessage}" }
+        } else status = "Başlamak için menüden kanallar.m3u dosyasını yükleyin"
     }
 
     fun playChannel(channel: TvChannel) {
@@ -293,7 +272,7 @@ private fun EdayazTvApp() {
             }.onSuccess { text ->
                 runCatching { parseM3u(text) }.onSuccess { imported ->
                     if (imported.isEmpty()) status = "Listede geçerli kanal bulunamadı"
-                    else { channels = imported; selected = 0; playlistName = uri.lastPathSegment?.substringAfterLast('/') ?: "M3U listesi"; status = "${imported.size} kanal yüklendi" }
+                    else { channels = imported; selected = 0; playlistName = "kanallar.m3u"; runCatching { java.io.File(context.filesDir, "kanallar.m3u").writeText(text, Charsets.UTF_8) }; status = "${imported.size} kanal yüklendi • kaydedildi" }
                 }.onFailure { status = "Playlist hatası: ${it.localizedMessage}" }
             }.onFailure { status = "Dosya okunamadı: ${it.localizedMessage}" }
         }
