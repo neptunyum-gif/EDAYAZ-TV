@@ -162,9 +162,20 @@ const features=topojson.feature(world,world.objects.countries).features;
 const w=900,h=430,svg=d3.select('#map').append('svg').attr('viewBox','0 0 '+w+' '+h).attr('preserveAspectRatio','xMidYMid meet');
 const projection=d3.geoNaturalEarth1().fitSize([w-12,h-12],{type:'FeatureCollection',features});
 const path=d3.geoPath(projection);
-svg.selectAll('path').data(features).enter().append('path').attr('class','country').attr('d',path)
+const layer=svg.append('g');
+layer.selectAll('path').data(features).enter().append('path').attr('class','country').attr('d',path)
 .on('click',(event,d)=>{const name=d.properties&&d.properties.name;if(name&&window.AndroidCountry)window.AndroidCountry.select(name);document.getElementById('hint').textContent=name||'Ülke';});
-document.getElementById('hint').textContent='Ülke seçmek için haritaya dokun';
+const labels=layer.selectAll('text').data(features).enter().append('text')
+.attr('x',d=>path.centroid(d)[0]).attr('y',d=>path.centroid(d)[1])
+.attr('text-anchor','middle').attr('fill','#fff').attr('stroke','#080d18').attr('stroke-width',2)
+.attr('paint-order','stroke').style('pointer-events','none').style('display','none')
+.text(d=>d.properties&&d.properties.name||'');
+svg.call(d3.zoom().scaleExtent([1,8]).on('zoom',event=>{
+layer.attr('transform',event.transform);
+labels.style('display',event.transform.k>1.65?'block':'none')
+.style('font-size',Math.max(7,12/event.transform.k)+'px');
+}));
+document.getElementById('hint').textContent='İki parmakla yakınlaştır • Ülke adına dokun';
 }catch(e){document.getElementById('hint').textContent='Harita yüklenemedi • aşağıdaki ülke listesini kullan';}})();
 </script></body></html>
 """.trimIndent()
