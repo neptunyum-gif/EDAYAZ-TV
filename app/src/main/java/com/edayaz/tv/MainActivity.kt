@@ -380,7 +380,21 @@ private fun EdayazTvApp() {
                             Text("EDAYAZ TV", color = Color.White, fontWeight = FontWeight.Black, fontSize = 17.sp)
                             Row(verticalAlignment = Alignment.CenterVertically) { IconButton(onClick = { startVoiceSearch() }) { Icon(Icons.Default.Mic, "Sesli kanal ara", tint = Orange) }; TextButton(onClick = { overlayList = true }) { Text("KANALLAR", color = Orange) }; IconButton(onClick = { fullScreen = false; overlayList = false }) { Icon(Icons.Default.Close, "Tam ekrandan çık", tint = Color.White) } }
                         }
-                        if (overlayList) {
+                        if (overlayList && verticalOverlay) {
+                            LazyColumn(
+                                modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth(.84f).fillMaxHeight(.78f)
+                                    .padding(top = 58.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xF0101828))
+                                    .border(1.dp, Color(0x667F91A8), RoundedCornerShape(16.dp)),
+                                contentPadding = PaddingValues(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                items(if (voiceQuery.isBlank()) channels else visibleChannels, key = { it.number }) { ch ->
+                                    ChannelRow(ch, selected == ch.number - 1, Modifier.fillMaxWidth(),
+                                        onClick = { overlayList = false; playChannel(ch) },
+                                        onLongPress = { editChannel = ch; editOrder = ch.number.toString() })
+                                }
+                            }
+                        } else if (overlayList) {
                             LazyRow(
                                 modifier = Modifier.align(Alignment.BottomCenter)
                                     .fillMaxWidth(.96f).padding(bottom = 18.dp)
@@ -416,7 +430,10 @@ private fun EdayazTvApp() {
                                             .clip(RoundedCornerShape(9.dp))
                                             .background(if (selected == ch.number - 1) Color(0xAA704018) else Color(0x55303A4A))
                                             .border(1.dp, if (selected == ch.number - 1) Orange else Color.Transparent, RoundedCornerShape(9.dp))
-                                            .clickable { overlayList = false; playChannel(ch) }
+                                            .combinedClickable(
+                                                onClick = { overlayList = false; playChannel(ch) },
+                                                onLongClick = { editChannel = ch; editOrder = ch.number.toString() }
+                                            )
                                             .padding(horizontal = 4.dp, vertical = 4.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.Center
@@ -477,7 +494,7 @@ private fun EdayazTvApp() {
                                         Text(status, color = if (isPlaying) Orange else Muted, fontSize = 11.sp, modifier = Modifier.padding(vertical = 5.dp))
                                         Button(onClick = { fullScreen = true }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.Fullscreen, null); Text(" Tam ekran") }
                                     }
-                                    ChannelList(visibleChannels, selected, Modifier.weight(1f), { playChannel(it) })
+                                    ChannelList(visibleChannels, selected, Modifier.weight(1f), { playChannel(it) }, { editChannel = it; editOrder = it.number.toString() })
                                 }
                             } else {
                                 PlayerSurface(player, Modifier.fillMaxWidth().weight(0.92f).clip(RoundedCornerShape(14.dp)), onClick = { fullScreen = true }, transitionKey = selected)
@@ -489,7 +506,7 @@ private fun EdayazTvApp() {
                                     Text(if (voiceQuery.isBlank()) "KANALLAR • ${channels.size}" else voiceQuery + " • " + visibleChannels.size + " sonuç", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                                     if (voiceQuery.isNotBlank()) TextButton(onClick = { voiceQuery = "" }) { Text("Temizle", color = Orange) }
                                 }
-                                ChannelList(visibleChannels, selected, Modifier.weight(1.08f), { playChannel(it) })
+                                ChannelList(visibleChannels, selected, Modifier.weight(1.08f), { playChannel(it) }, { editChannel = it; editOrder = it.number.toString() })
                             }
                         }
                         if (drawerOpen) {
@@ -627,17 +644,17 @@ private fun UrlControls(url: String, onUrl: (String) -> Unit, onPlay: () -> Unit
 }
 
 @Composable
-private fun ChannelList(channels: List<TvChannel>, selected: Int, modifier: Modifier, onSelect: (TvChannel) -> Unit) {
+private fun ChannelList(channels: List<TvChannel>, selected: Int, modifier: Modifier, onSelect: (TvChannel) -> Unit, onLongPress: (TvChannel) -> Unit) {
     LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
-        items(channels, key = { it.number }) { ch -> ChannelRow(ch, selected == ch.number - 1, Modifier.fillMaxWidth()) { onSelect(ch) } }
+        items(channels, key = { it.number }) { ch -> ChannelRow(ch, selected == ch.number - 1, Modifier.fillMaxWidth(), { onSelect(ch) }, { onLongPress(ch) }) }
     }
 }
 
 @Composable
-private fun ChannelRow(ch: TvChannel, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun ChannelRow(ch: TvChannel, selected: Boolean, modifier: Modifier, onClick: () -> Unit, onLongPress: () -> Unit = {}) {
     Row(modifier.clip(RoundedCornerShape(11.dp)).background(if (selected) Color(0xFF382719) else Panel)
         .border(1.dp, if (selected) Orange else Color(0xFF263449), RoundedCornerShape(11.dp))
-        .clickable(onClick = onClick).padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
+        .combinedClickable(onClick = onClick, onLongClick = onLongPress).padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
         if (!ch.logo.isNullOrBlank()) AsyncImage(model = ch.logo, contentDescription = null, modifier = Modifier.size(34.dp).clip(RoundedCornerShape(7.dp)))
         else Box(Modifier.size(34.dp).clip(RoundedCornerShape(7.dp)).background(Color(0xFF263449)), contentAlignment = Alignment.Center) {
             Text(ch.number.toString(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
