@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.*
@@ -165,6 +166,7 @@ private fun EdayazTvApp() {
     var isPlaying by remember { mutableStateOf(false) }
     var playlistName by remember { mutableStateOf("EDAYAZ Birleşik Liste") }
     var fullScreen by remember { mutableStateOf(false) }
+    var drawerOpen by remember { mutableStateOf(false) }
     var overlayList by remember { mutableStateOf(false) }
     var multiView by remember { mutableStateOf(false) }
     var categoryPicker by remember { mutableStateOf(false) }
@@ -418,44 +420,75 @@ private fun EdayazTvApp() {
                     }
                 }
                 else -> {
-                    Column(Modifier.fillMaxSize()) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("EDAYAZ", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black)
-                                    Text(" TV", color = Orange, fontSize = 23.sp, fontWeight = FontWeight.Black)
+                    Box(
+                        Modifier.fillMaxSize().pointerInput(drawerOpen) {
+                            var dragStart = androidx.compose.ui.geometry.Offset.Zero
+                            var dragTotal = 0f
+                            detectHorizontalDragGestures(
+                                onDragStart = { dragStart = it; dragTotal = 0f },
+                                onDragEnd = {
+                                    if (!drawerOpen && dragStart.x < size.width * .45f && dragTotal > 72f) drawerOpen = true
+                                    else if (drawerOpen && dragTotal < -72f) drawerOpen = false
+                                },
+                                onHorizontalDrag = { change, amount ->
+                                    dragTotal += amount
+                                    change.consume()
                                 }
-                                Text("${channels.size} kanal • ${playlistName}", color = Muted, fontSize = 10.sp, maxLines = 1)
-                            }
-                            IconButton(onClick = { startVoiceSearch() }) { Icon(Icons.Default.Mic, "Sesli kanal ara", tint = Orange) }
-                            TextButton(onClick = { countryMode = true; fullScreen = false }) { Text("🌍 Dünya", color = Orange, fontWeight = FontWeight.Bold) }
-                            TextButton(onClick = { youtubeMode = true }) { Text("▶ YouTube", color = Orange, fontWeight = FontWeight.Bold) }
-                            Button(onClick = { picker.launch(arrayOf("*/*")) }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) { Text("Liste yükle", fontSize = 11.sp) }
+                            )
                         }
-                        Spacer(Modifier.height(10.dp))
-                        if (landscape) {
-                            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Column(Modifier.weight(1.35f)) {
-                                    PlayerSurface(player, Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(14.dp)), onClick = { fullScreen = true }, transitionKey = selected)
-                                    Text(status, color = if (isPlaying) Orange else Muted, fontSize = 11.sp, modifier = Modifier.padding(vertical = 5.dp))
-                                    UrlControls(streamUrl, { streamUrl = it }, { playUrl() }, { player.pause() })
-                                    Button(onClick = { fullScreen = true }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.Fullscreen, null); Text(" Tam ekran") }
+                    ) {
+                        Column(Modifier.fillMaxSize()) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text("EDAYAZ", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black)
+                                        Text(" TV", color = Orange, fontSize = 23.sp, fontWeight = FontWeight.Black)
+                                    }
+                                    Text("${channels.size} kanal • ${playlistName}", color = Muted, fontSize = 10.sp, maxLines = 1)
                                 }
-                                ChannelList(channels, selected, Modifier.weight(1f), { playChannel(it) })
+                                IconButton(onClick = { drawerOpen = true }) { Icon(Icons.Default.Menu, "Menüyü aç", tint = Orange) }
                             }
-                        } else {
-                            PlayerSurface(player, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)), onClick = { fullScreen = true }, transitionKey = selected)
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text(status, color = if (isPlaying) Orange else Muted, fontSize = 10.sp, modifier = Modifier.weight(1f), maxLines = 1)
-                                IconButton(onClick = { fullScreen = true }) { Icon(Icons.Default.Fullscreen, "Tam ekran", tint = Orange) }
+                            if (landscape) {
+                                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Column(Modifier.weight(1.35f)) {
+                                        PlayerSurface(player, Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(14.dp)), onClick = { fullScreen = true }, transitionKey = selected)
+                                        Text(status, color = if (isPlaying) Orange else Muted, fontSize = 11.sp, modifier = Modifier.padding(vertical = 5.dp))
+                                        Button(onClick = { fullScreen = true }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.Fullscreen, null); Text(" Tam ekran") }
+                                    }
+                                    ChannelList(visibleChannels, selected, Modifier.weight(1f), { playChannel(it) })
+                                }
+                            } else {
+                                PlayerSurface(player, Modifier.fillMaxWidth().weight(0.92f).clip(RoundedCornerShape(14.dp)), onClick = { fullScreen = true }, transitionKey = selected)
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(status, color = if (isPlaying) Orange else Muted, fontSize = 10.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                                    IconButton(onClick = { fullScreen = true }) { Icon(Icons.Default.Fullscreen, "Tam ekran", tint = Orange) }
+                                }
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(if (voiceQuery.isBlank()) "KANALLAR • ${channels.size}" else voiceQuery + " • " + visibleChannels.size + " sonuç", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                    if (voiceQuery.isNotBlank()) TextButton(onClick = { voiceQuery = "" }) { Text("Temizle", color = Orange) }
+                                }
+                                ChannelList(visibleChannels, selected, Modifier.weight(1.08f), { playChannel(it) })
                             }
-                            UrlControls(streamUrl, { streamUrl = it }, { playUrl() }, { player.pause() })
-                            Spacer(Modifier.height(7.dp))
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text(if (voiceQuery.isBlank()) "KANALLAR • ${channels.size}" else voiceQuery + " • " + visibleChannels.size + " sonuç", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                if (voiceQuery.isNotBlank()) TextButton(onClick = { voiceQuery = "" }) { Text("Temizle", color = Orange) }
+                        }
+                        if (drawerOpen) {
+                            Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable { drawerOpen = false })
+                            Column(
+                                Modifier.align(Alignment.CenterStart).fillMaxHeight().widthIn(max = 320.dp).fillMaxWidth(.82f)
+                                    .background(Panel).padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("EDAYAZ TV • MENÜ", color = Orange, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+                                    IconButton(onClick = { drawerOpen = false }) { Icon(Icons.Default.Close, "Menüyü kapat", tint = Color.White) }
+                                }
+                                HorizontalDivider(color = Color(0xFF334155))
+                                NavigationDrawerItem(label = { Text("Sesli kanal ara") }, selected = false, onClick = { drawerOpen = false; startVoiceSearch() }, icon = { Icon(Icons.Default.Mic, null) })
+                                NavigationDrawerItem(label = { Text("Dünya kanalları") }, selected = false, onClick = { drawerOpen = false; countryMode = true; fullScreen = false }, icon = { Text("🌍") })
+                                NavigationDrawerItem(label = { Text("YouTube") }, selected = false, onClick = { drawerOpen = false; youtubeMode = true }, icon = { Text("▶") })
+                                NavigationDrawerItem(label = { Text("Liste yükle") }, selected = false, onClick = { drawerOpen = false; picker.launch(arrayOf("*/*")) }, icon = { Icon(Icons.Default.Search, null) })
+                                Text("YAYIN ADRESİ", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                UrlControls(streamUrl, { streamUrl = it }, { drawerOpen = false; playUrl() }, { player.pause() })
                             }
-                            ChannelList(visibleChannels, selected, Modifier.weight(1f), { playChannel(it) })
                         }
                     }
                 }
