@@ -104,6 +104,24 @@ private val youtubeChannels = listOf(
     YoutubeChannel("FRANCE 24 English", "Dünya", "@FRANCE24")
 )
 
+private fun fallbackChannelLogo(channelName: String): String? {
+    val name = channelName.lowercase(java.util.Locale("tr", "TR"))
+        .replace("ı", "i").replace("ş", "s").replace("ğ", "g").replace("ü", "u").replace("ö", "o").replace("ç", "c")
+    return when {
+        name.contains("trt 1") || name == "trt1" -> "https://www.trt1.com.tr/assets/img/logo.png"
+        name.contains("atv") -> "https://www.atv.com.tr/assets/images/logo.png"
+        name.contains("kanal d") || name.contains("kanald") -> "https://www.kanald.com.tr/assets/kanald-logo.png"
+        name.contains("show tv") || name == "show" -> "https://www.showtv.com.tr/img/logo.png"
+        name.contains("star tv") || name == "star" -> "https://www.startv.com.tr/assets/img/logo.png"
+        name.contains("now tv") || name == "now" || name.startsWith("now ") -> "https://nowtv.com.tr/images/logo.png"
+        name.contains("trt haber") -> "https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/TRT_Haber_Eyl%C3%BCl_2020_Logo.svg/512px-TRT_Haber_Eyl%C3%BCl_2020_Logo.svg.png"
+        name == "ntv" || name.startsWith("ntv ") -> "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/NTV_%28Turkey%29_logo.svg/512px-NTV_%28Turkey%29_logo.svg.png"
+        name.contains("cnn turk") -> "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/CNN_T%C3%BCrk_logo.svg/512px-CNN_T%C3%BCrk_logo.svg.png"
+        name.contains("haberturk") -> "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Habert%C3%BCrk_TV_logo.svg/512px-Habert%C3%BCrk_TV_logo.svg.png"
+        else -> null
+    }
+}
+
 private fun parseM3u(text: String): List<TvChannel> {
     require(text.length <= 12_000_000) { "Playlist dosyası çok büyük." }
     val result = mutableListOf<TvChannel>()
@@ -119,7 +137,7 @@ private fun parseM3u(text: String): List<TvChannel> {
                 name = attrs["tvg-name"]?.takeIf { it.isNotBlank() }
                     ?: line.substringAfterLast(',').trim().ifBlank { "Kanal ${result.size + 1}" }
                 group = attrs["group-title"]?.ifBlank { "GENEL" } ?: "GENEL"
-                logo = attrs["tvg-logo"]?.takeIf { it.startsWith("http", true) }
+                logo = attrs["tvg-logo"]?.takeIf { it.startsWith("http", true) } ?: fallbackChannelLogo(name)
             }
             line.startsWith("#EXTGRP:", true) -> group = line.substringAfter(':').trim().ifBlank { "GENEL" }
             line.isBlank() || line.startsWith("#") -> Unit
