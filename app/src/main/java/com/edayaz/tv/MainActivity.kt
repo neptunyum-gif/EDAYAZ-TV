@@ -283,6 +283,8 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
     var streamUrl by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Kanallar hazırlanıyor…") }
     var isPlaying by remember { mutableStateOf(false) }
+    var playbackSpeed by remember { mutableFloatStateOf(1f) }
+    var playerResizeMode by remember { mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
     var playlistName by remember { mutableStateOf("EDAYAZ Birleşik Liste") }
     var fullScreen by remember { mutableStateOf(false) }
     var overlayList by remember { mutableStateOf(false) }
@@ -614,7 +616,7 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
                 categoryPicker -> CategoryScreen(categories, onSelect = { cat -> activeCategory = cat; groupPage = 0; categoryPicker = false; multiView = true; player.pause() }, onClose = { categoryPicker = false })
                 fullScreen -> {
                     Box(Modifier.fillMaxSize().background(Color.Black)) {
-                        PlayerSurface(player, Modifier.fillMaxSize(), transitionKey = selected)
+                        PlayerSurface(player, Modifier.fillMaxSize(), transitionKey = selected, resizeMode = playerResizeMode)
                         if (!overlayList) GestureLayer(
                             modifier = Modifier.fillMaxSize(),
                             onCircle = {
@@ -790,20 +792,22 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
                         if (landscape) {
                             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Column(Modifier.weight(1.35f)) {
-                                    PlayerSurface(player, Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(14.dp)), onClick = { fullScreen = true }, transitionKey = selected)
+                                    PlayerSurface(player, Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(14.dp)), onClick = { fullScreen = true }, transitionKey = selected, resizeMode = playerResizeMode)
                                     Text(status, color = if (isPlaying) Orange else Muted, fontSize = 11.sp, modifier = Modifier.padding(vertical = 5.dp))
                                     UrlControls(streamUrl, { streamUrl = it }, { playUrl() }, { player.pause() })
+                                    PlaybackTools(playbackSpeed, { speed -> playbackSpeed = speed; player.setPlaybackSpeed(speed) }, playerResizeMode, { mode -> playerResizeMode = mode })
                                     Button(onClick = { fullScreen = true }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.Fullscreen, null); Text(" Tam ekran") }
                                 }
                                 ChannelList(personalChannels, selected, favorites, Modifier.weight(1f), { playChannel(it) }, { toggleChannelFavorite(it) })
                             }
                         } else {
-                            PlayerSurface(player, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)), onClick = { fullScreen = true }, transitionKey = selected)
+                            PlayerSurface(player, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)), onClick = { fullScreen = true }, transitionKey = selected, resizeMode = playerResizeMode)
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(status, color = if (isPlaying) Orange else Muted, fontSize = 10.sp, modifier = Modifier.weight(1f), maxLines = 1)
                                 IconButton(onClick = { fullScreen = true }) { Icon(Icons.Default.Fullscreen, "Tam ekran", tint = Orange) }
                             }
                             UrlControls(streamUrl, { streamUrl = it }, { playUrl() }, { player.pause() })
+                            PlaybackTools(playbackSpeed, { speed -> playbackSpeed = speed; player.setPlaybackSpeed(speed) }, playerResizeMode, { mode -> playerResizeMode = mode })
                             Spacer(Modifier.height(7.dp))
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(if (voiceQuery.isBlank()) "KANALLAR • ${channels.size}" else voiceQuery + " • " + visibleChannels.size + " sonuç", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -1083,7 +1087,8 @@ private fun PlayerSurface(
     player: ExoPlayer,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    transitionKey: Int = -1
+    transitionKey: Int = -1,
+    resizeMode: Int = AspectRatioFrameLayout.RESIZE_MODE_FIT
 ) {
     val density = androidx.compose.ui.platform.LocalDensity.current
     val cubeRotation = remember { Animatable(0f) }
@@ -1105,15 +1110,36 @@ private fun PlayerSurface(
     ) {
         AndroidView(
             factory = { ctx -> PlayerView(ctx).apply {
-                setPlayer(player); useController = onClick == null; resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                setPlayer(player); useController = onClick == null; this.resizeMode = resizeMode
                 layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             } },
-            update = { it.setPlayer(player); it.useController = onClick == null },
+            update = { it.setPlayer(player); it.useController = onClick == null; it.resizeMode = resizeMode },
             modifier = Modifier.fillMaxSize()
         )
         if (onClick != null) Box(Modifier.fillMaxSize().clickable(onClick = onClick))
     }
 }
+
+@Composable
+private fun PlaybackTools(speed: Float, onSpeed: (Float) -> Unit, resizeMode: Int, onResize: (Int) -> Unit) {
+    val speeds = listOf(0.75f, 1f, 1.25f, 1.5f, 2f)
+    val nextSpeed = speeds[(speeds.indexOf(speed).takeIf { it >= 0 }?.plus(1) ?: 1) % speeds.size]
+    val resizeModes = listOf(AspectRatioFrameLayout.RESIZE_MODE_FIT, AspectRatioFrameLayout.RESIZE_MODE_ZOOM, AspectRatioFrameLayout.RESIZE_MODE_FILL)
+    val resizeLabel = when (resizeMode) {
+        AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> "Yakınlaştır"
+        AspectRatioFrameLayout.RESIZE_MODE_FILL -> "Doldur"
+        else -> "Sığdır"
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        OutlinedButton(onClick = { onSpeed(nextSpeed) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 6.dp)) {
+            Text("Hız: ${speed}x → ${nextSpeed}x", fontSize = 10.sp)
+        }
+        OutlinedButton(onClick = { onResize(resizeModes[(resizeModes.indexOf(resizeMode) + 1) % resizeModes.size]) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 6.dp)) {
+            Text("Görüntü: $resizeLabel", fontSize = 10.sp)
+        }
+    }
+}
+
 
 @Composable
 private fun UrlControls(url: String, onUrl: (String) -> Unit, onPlay: () -> Unit, onPause: () -> Unit) {
