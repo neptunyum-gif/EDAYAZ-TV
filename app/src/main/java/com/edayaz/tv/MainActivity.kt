@@ -220,7 +220,7 @@ private fun EdayazTvApp() {
         val savedProfiles = prefs.getStringSet("profiles", null)?.toList()?.sorted().orEmpty()
         profiles = if (savedProfiles.isEmpty()) listOf("Ana Profil") else savedProfiles
         activeProfile = prefs.getString("active_profile", profiles.first())?.takeIf { it in profiles } ?: profiles.first()
-        favorites = prefs.getStringSet("favorites_$activeProfile", emptySet())?.toSet() ?: emptySet()
+        favorites = prefs.getStringSet("favorites_$activeProfile", mutableSetOf<String>())?.toSet() ?: emptySet()
         profileDataLoaded = true
         val loaded = withContext(Dispatchers.IO) {
             runCatching {
@@ -253,7 +253,7 @@ private fun EdayazTvApp() {
     fun activateProfile(name: String) {
         val prefs = context.getSharedPreferences("edayaz_user_data", 0)
         activeProfile = name
-        favorites = prefs.getStringSet("favorites_$name", emptySet())?.toSet() ?: emptySet()
+        favorites = prefs.getStringSet("favorites_$name", mutableSetOf<String>())?.toSet() ?: emptySet()
         favoritesOnly = false
         prefs.edit().putString("active_profile", name).apply()
     }
