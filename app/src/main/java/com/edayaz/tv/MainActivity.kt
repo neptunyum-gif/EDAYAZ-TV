@@ -2,6 +2,7 @@ package com.edayaz.tv
 
 import android.Manifest
 import android.content.Intent
+import android.content.Context
 import android.content.pm.PackageManager
 import android.speech.RecognizerIntent
 import android.net.Uri
@@ -64,6 +65,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.mediarouter.app.MediaRouteButton
+import com.google.android.gms.cast.CastMediaControlIntent
+import com.google.android.gms.cast.MediaInfo
+import com.google.android.gms.cast.MediaLoadRequestData
+import com.google.android.gms.cast.MediaMetadata
+import com.google.android.gms.cast.framework.CastButtonFactory
+import com.google.android.gms.cast.framework.CastContext
+import com.google.android.gms.cast.framework.CastOptions
+import com.google.android.gms.cast.framework.OptionsProvider
+import com.google.android.gms.cast.framework.SessionProvider
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -90,6 +101,12 @@ private val Navy = Color(0xFF080D18)
 private val Panel = Color(0xFF111B2D)
 private val Orange = Color(0xFFFF8A24)
 private val Muted = Color(0xFF9AA8BC)
+
+class EdayazCastOptionsProvider : OptionsProvider {
+    override fun getCastOptions(context: Context): CastOptions =
+        CastOptions.Builder().setReceiverApplicationId(CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID).build()
+    override fun getAdditionalSessionProviders(context: Context): List<SessionProvider>? = null
+}
 
 private data class TvChannel(val number: Int, val name: String, val category: String, val url: String, val logo: String? = null, val tvgId: String? = null)
 private data class TvProgram(val channelUrl: String, val title: String, val start: Long, val end: Long, val description: String = "")
@@ -263,6 +280,7 @@ class MainActivity : ComponentActivity() {
             View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
             View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        runCatching { CastContext.getSharedInstance(this) }
         setContent { EdayazTvApp(isInPip = pipMode, onPlaybackState = { playbackActive = it }) }
     }
 }
@@ -486,6 +504,28 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
         context.getSharedPreferences("edayaz_user_data", 0).edit()
             .putStringSet("alternate_streams", alternateStreams.map { (key, url) -> key + "\\u001F" + url }.toSet()).apply()
         status = if (cleaned.isBlank()) "Alternatif yayın adresi kaldırıldı" else "Alternatif yayın adresi kaydedildi"
+    }
+
+    fun castCurrentChannel() {
+        val target = streamUrl.trim()
+        if (target.isBlank()) { status = "Önce bir yayın seçin"; return }
+        runCatching {
+            val session = CastContext.getSharedInstance(context).sessionManager.currentCastSession
+                ?: error("Önce Chromecast simgesinden bir cihaz seçin")
+            val remote = session.remoteMediaClient ?: error("Chromecast medya bağlantısı hazır değil")
+            val contentType = when {
+                target.contains(".m3u8", true) -> "application/x-mpegURL"
+                target.contains(".mpd", true) -> "application/dash+xml"
+                else -> "video/mp4"
+            }
+            val metadata = MediaMetadata(MediaMetadata.MEDIA_TYPE_TV_SHOW).apply {
+                putString(MediaMetadata.KEY_TITLE, channels.getOrNull(selected)?.name ?: "EDAYAZ TV")
+            }
+            val info = MediaInfo.Builder(target).setStreamType(MediaInfo.STREAM_TYPE_LIVE)
+                .setContentType(contentType).setMetadata(metadata).build()
+            remote.load(MediaLoadRequestData.Builder().setMediaInfo(info).build())
+        }.onSuccess { status = "Chromecast aktarım isteği gönderildi" }
+            .onFailure { status = "Chromecast: ${it.localizedMessage ?: "aktarım başlatılamadı"}" }
     }
 
     fun playUrl() {
@@ -796,6 +836,7 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
                                     Text(status, color = if (isPlaying) Orange else Muted, fontSize = 11.sp, modifier = Modifier.padding(vertical = 5.dp))
                                     UrlControls(streamUrl, { streamUrl = it }, { playUrl() }, { player.pause() })
                                     PlaybackTools(playbackSpeed, { speed -> playbackSpeed = speed; player.setPlaybackSpeed(speed) }, playerResizeMode, { mode -> playerResizeMode = mode })
+                                    CastControlRow(onCast = { castCurrentChannel() })
                                     Button(onClick = { fullScreen = true }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.Fullscreen, null); Text(" Tam ekran") }
                                 }
                                 ChannelList(personalChannels, selected, favorites, Modifier.weight(1f), { playChannel(it) }, { toggleChannelFavorite(it) })
@@ -808,6 +849,7 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
                             }
                             UrlControls(streamUrl, { streamUrl = it }, { playUrl() }, { player.pause() })
                             PlaybackTools(playbackSpeed, { speed -> playbackSpeed = speed; player.setPlaybackSpeed(speed) }, playerResizeMode, { mode -> playerResizeMode = mode })
+                            CastControlRow(onCast = { castCurrentChannel() })
                             Spacer(Modifier.height(7.dp))
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(if (voiceQuery.isBlank()) "KANALLAR • ${channels.size}" else voiceQuery + " • " + visibleChannels.size + " sonuç", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -1119,6 +1161,15 @@ private fun PlayerSurface(
         if (onClick != null) Box(Modifier.fillMaxSize().clickable(onClick = onClick))
     }
 }
+
+@Composable
+private fun CastControlRow(onCast: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AndroidView(factory = { ctx -> MediaRouteButton(ctx).also { CastButtonFactory.setUpMediaRouteButton(ctx, it) } }, modifier = Modifier.size(42.dp))
+        Button(onClick = onCast, modifier = Modifier.weight(1f)) { Text("Chromecast'e aktar") }
+    }
+}
+
 
 @Composable
 private fun PlaybackTools(speed: Float, onSpeed: (Float) -> Unit, resizeMode: Int, onResize: (Int) -> Unit) {
