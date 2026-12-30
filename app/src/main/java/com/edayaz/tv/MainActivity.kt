@@ -226,8 +226,8 @@ private fun EdayazTvApp() {
     val categories = channels.map { categoryName(it.category) }.distinct().sorted()
     val categoryChannels = channels.filter { categoryName(it.category) == activeCategory }
     val currentSet = if (activeCategory.isBlank()) channels else categoryChannels
-    val pageCount = (currentSet.size + 7) / 8
-    val pageChannels = currentSet.drop(groupPage * 8).take(8)
+    val pageCount = (currentSet.size + 9) / 10
+    val pageChannels = currentSet.drop(groupPage * 10).take(10)
 
     MaterialTheme(colorScheme = darkColorScheme(primary = Orange, secondary = Orange, background = Navy, surface = Panel, onBackground = Color.White, onSurface = Color.White)) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Navy).padding(if (fullScreen || multiView || youtubeMode) 0.dp else 12.dp)) {
@@ -259,11 +259,12 @@ private fun EdayazTvApp() {
                         GestureLayer(
                             modifier = Modifier.fillMaxSize(),
                             onCircle = { multiView = true; activeCategory = ""; groupPage = 0; overlayList = false; player.pause() },
+                            onTap = { if (player.isPlaying) player.pause() else player.play() },
                             onDiagonal = { categoryPicker = true; player.pause() }
                         )
                         Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text("EDAYAZ TV", color = Color.White, fontWeight = FontWeight.Black, fontSize = 17.sp)
-                            IconButton(onClick = { fullScreen = false; overlayList = false }) { Icon(Icons.Default.Close, "Tam ekrandan çık", tint = Color.White) }
+                            Row(verticalAlignment = Alignment.CenterVertically) { TextButton(onClick = { overlayList = true }) { Text("KANALLAR", color = Orange) }; IconButton(onClick = { fullScreen = false; overlayList = false }) { Icon(Icons.Default.Close, "Tam ekrandan çık", tint = Color.White) } }
                         }
                         if (overlayList) {
                             Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable { overlayList = false }, contentAlignment = Alignment.Center) {
@@ -272,8 +273,7 @@ private fun EdayazTvApp() {
                                 }
                             }
                         } else {
-                            Box(Modifier.align(Alignment.Center).fillMaxWidth(.72f).fillMaxHeight(.52f).clickable { overlayList = true })
-                            Text("Orta alana dokun: kanallar  •  Daire: 8'li görünüm  •  Çapraz çizgi: kategoriler", color = Color.White, fontSize = 10.sp,
+                            Text("Tek dokunuş: oynat/duraklat  •  Kanallar: üstte  •  Daire: 10'lu görünüm  •  Çapraz çizgi: kategoriler", color = Color.White, fontSize = 10.sp,
                                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x99000000)).padding(10.dp))
                         }
                     }
@@ -321,18 +321,25 @@ private fun EdayazTvApp() {
 }
 
 @Composable
-private fun GestureLayer(modifier: Modifier, onCircle: () -> Unit, onDiagonal: () -> Unit) {
+private fun GestureLayer(modifier: Modifier, onCircle: () -> Unit, onTap: () -> Unit, onDiagonal: () -> Unit) {
     Box(modifier.pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(false)
             val points = mutableListOf(down.position)
             var end = down.position
+            var lastUptime = down.uptimeMillis
             do {
                 val event = awaitPointerEvent()
-                event.changes.forEach { if (it.pressed) { end = it.position; points.add(end) } }
+                event.changes.forEach { if (it.pressed) { end = it.position; points.add(end); lastUptime = it.uptimeMillis } }
             } while (event.changes.any { it.pressed })
-            if (points.size < 4) return@awaitEachGesture
             val start = points.first()
+            val dxTap = end.x - start.x
+            val dyTap = end.y - start.y
+            val tapDistance = hypot(dxTap.toDouble(), dyTap.toDouble())
+            if (points.size < 4) {
+                if (lastUptime - down.uptimeMillis <= 300 && tapDistance < 28f) onTap()
+                return@awaitEachGesture
+            }
             val diagonal = start.x > size.width * .62f && start.y < size.height * .38f &&
                 end.x < size.width * .38f && end.y > size.height * .62f
             val dx = end.x - start.x; val dy = end.y - start.y
@@ -453,8 +460,8 @@ private fun MultiViewScreen(channels: List<TvChannel>, page: Int, pages: Int, on
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            OutlinedButton(onClick = { onPage(-1) }, enabled = page > 1) { Text("← Önceki 8") }
-            OutlinedButton(onClick = { onPage(1) }, enabled = page < pages) { Text("Sonraki 8 →") }
+            OutlinedButton(onClick = { onPage(-1) }, enabled = page > 1) { Text("← Önceki 10") }
+            OutlinedButton(onClick = { onPage(1) }, enabled = page < pages) { Text("Sonraki 10 →") }
         }
     }
 }
