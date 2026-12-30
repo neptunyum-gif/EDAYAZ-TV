@@ -5,6 +5,8 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,18 +39,44 @@ private val Panel = Color(0xFF111B2D)
 private val Cyan = Color(0xFF22D3EE)
 private val Muted = Color(0xFF94A3B8)
 
-private data class TvChannel(val number: Int, val name: String, val category: String)
-
-private val channels = listOf(
-    TvChannel(1, "Kanal 1", "GENEL"),
-    TvChannel(2, "Kanal 2", "HABER"),
-    TvChannel(3, "Kanal 3", "SPOR"),
-    TvChannel(4, "Kanal 4", "SİNEMA"),
-    TvChannel(5, "Kanal 5", "BELGESEL"),
-    TvChannel(6, "Kanal 6", "MÜZİK"),
-    TvChannel(7, "Kanal 7", "ÇOCUK"),
-    TvChannel(8, "Kanal 8", "EĞLENCE")
+private data class TvChannel(
+    val number: Int,
+    val name: String,
+    val category: String,
+    val url: String,
+    val logo: String? = null
 )
+
+private fun parseM3u(text: String): List<TvChannel> {
+    val result = mutableListOf<TvChannel>()
+    var name = ""
+    var group = "GENEL"
+    var logo: String? = null
+    text.lineSequence().forEach { raw ->
+        val line = raw.trim().removePrefix("\uFEFF")
+        when {
+            line.startsWith("#EXTINF", ignoreCase = true) -> {
+                val attrs = Regex("""([\\w-]+)="([^"]*)"""").findAll(line)
+                    .associate { it.groupValues[1].lowercase() to it.groupValues[2] }
+                name = attrs["tvg-name"]?.takeIf { it.isNotBlank() }
+                    ?: line.substringAfterLast(',').trim().ifBlank { "Kanal ${result.size + 1}" }
+                group = attrs["group-title"]?.ifBlank { "GENEL" } ?: "GENEL"
+                logo = attrs["tvg-logo"]
+                if (name.isBlank()) name = "Kanal ${result.size + 1}"
+            }
+            line.startsWith("#EXTGRP:", ignoreCase = true) -> group = line.substringAfter(':').trim().ifBlank { "GENEL" }
+            line.startsWith("#") || line.isBlank() -> Unit
+            line.startsWith("http://", true) || line.startsWith("https://", true) -> {
+                val channelName = name.ifBlank { "Kanal ${result.size + 1}" }
+                result += TvChannel(result.size + 1, channelName, group, line, logo)
+                name = ""
+                group = "GENEL"
+                logo = null
+            }
+        }
+    }
+    return result
+}
 
 class MainActivity : ComponentActivity() {
     @Suppress("DEPRECATION")
@@ -69,11 +97,53 @@ class MainActivity : ComponentActivity() {
 private fun EdayazTvApp() {
     val context = LocalContext.current
     val player = remember { ExoPlayer.Builder(context).build() }
-    var selectedChannel by remember { mutableIntStateOf(0) }
+    var channels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
+    var selectedChannel by remember { mutableIntStateOf(-1) }
     var streamUrl by remember { mutableStateOf("") }
-    var status by remember { mutableStateOf("Bir kanal seçin veya yayın adresi girin") }
+    var status by remember { mutableStateOf("M3U / M3U8 listenizi yükleyin veya yayın adresi girin") }
     var playing by remember { mutableStateOf(false) }
-    var editingName by remember { mutableStateOf("") }
+    var playlistName by remember { mutableStateOf("") }
+
+    fun playUrl(urlValue: String) {
+        val url = urlValue.trim()
+        if (!(url.startsWith("https://", true) || url.startsWith("http://", true))) {
+            status = "Geçerli bir http:// veya https:// yayın adresi girin"
+            return
+        }
+        streamUrl = url
+        player.setMediaItem(MediaItem.fromUri(url))
+        player.prepare()
+        player.playWhenReady = true
+        status = "Yayın yükleniyor…"
+    }
+
+    val playlistPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (_: Exception) { }
+            try {
+                val content = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                    ?: error("Dosya okunamadı")
+                val imported = parseM3u(content)
+                if (imported.isEmpty()) {
+                    status = "Listede oynatılabilir kanal bulunamadı. M3U dosyasını kontrol edin."
+                } else {
+                    channels = imported
+                    selectedChannel = 0
+                    playlistName = uri.lastPathSegment?.substringAfterLast('/') ?: "M3U listesi"
+                    status = "${imported.size} kanal yüklendi • ${playlistName}"
+                    streamUrl = imported.first().url
+                }
+            } catch (e: Exception) {
+                status = "M3U dosyası okunamadı: ${e.localizedMessage ?: "bilinmeyen hata"}"
+            }
+        }
+    }
 
     DisposableEffect(player) {
         val listener = object : Player.Listener {
@@ -97,31 +167,29 @@ private fun EdayazTvApp() {
         }
     }
 
-    fun playCurrent() {
-        val url = streamUrl.trim()
-        if (!(url.startsWith("https://", true) || url.startsWith("http://", true))) {
-            status = "Geçerli bir http:// veya https:// yayın adresi girin"
-            return
-        }
-        player.setMediaItem(MediaItem.fromUri(url))
-        player.prepare()
-        player.playWhenReady = true
-        status = "Yayın yükleniyor…"
+    fun selectChannel(channel: TvChannel) {
+        selectedChannel = channel.number - 1
+        playUrl(channel.url)
+        status = "${channel.name} • yayın yükleniyor…"
     }
 
     MaterialTheme(colorScheme = darkColorScheme(
-        primary = Cyan,
-        background = Navy,
-        surface = Panel,
-        onBackground = Color.White,
-        onSurface = Color.White
+        primary = Cyan, background = Navy, surface = Panel,
+        onBackground = Color.White, onSurface = Color.White
     )) {
-        BoxWithConstraints(
-            modifier = Modifier.fillMaxSize().background(Navy).padding(12.dp)
-        ) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(Navy).padding(12.dp)) {
             val landscapeLayout = maxWidth > maxHeight
             Column(Modifier.fillMaxSize()) {
-                Header()
+                Header(
+                    playlistName = playlistName,
+                    channelCount = channels.size,
+                    onLoadPlaylist = {
+                        playlistPicker.launch(arrayOf(
+                            "audio/x-mpegurl", "application/vnd.apple.mpegurl",
+                            "application/x-mpegURL", "text/plain", "application/octet-stream"
+                        ))
+                    }
+                )
                 Spacer(Modifier.height(10.dp))
                 if (landscapeLayout) {
                     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -129,19 +197,19 @@ private fun EdayazTvApp() {
                             PlayerPanel(player, Modifier.weight(1f).fillMaxWidth())
                             Spacer(Modifier.height(8.dp))
                             PlayerControls(
-                                playing = playing,
-                                status = status,
-                                streamUrl = streamUrl,
+                                playing, status, streamUrl,
                                 onUrlChange = { streamUrl = it },
-                                onPlay = { playCurrent() },
+                                onPlay = { playUrl(streamUrl) },
                                 onPause = { player.pause(); status = "Duraklatıldı" },
-                                onStop = { player.stop(); playing = false; status = "Yayın durduruldu" }
+                                onStop = { player.stop(); playing = false; status = "Yayın durduruldu" },
+                                onLoadPlaylist = { playlistPicker.launch(arrayOf("*/*")) }
                             )
                         }
                         ChannelPanel(
                             modifier = Modifier.weight(0.85f).fillMaxHeight(),
+                            channels = channels,
                             selected = selectedChannel,
-                            onSelect = { selectedChannel = it; status = "${channels[it].name} seçildi • yayın adresini girin" }
+                            onSelect = { selectChannel(it) }
                         )
                     }
                 } else {
@@ -149,21 +217,21 @@ private fun EdayazTvApp() {
                         PlayerPanel(player, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
                         Spacer(Modifier.height(8.dp))
                         PlayerControls(
-                            playing = playing,
-                            status = status,
-                            streamUrl = streamUrl,
+                            playing, status, streamUrl,
                             onUrlChange = { streamUrl = it },
-                            onPlay = { playCurrent() },
+                            onPlay = { playUrl(streamUrl) },
                             onPause = { player.pause(); status = "Duraklatıldı" },
-                            onStop = { player.stop(); playing = false; status = "Yayın durduruldu" }
+                            onStop = { player.stop(); playing = false; status = "Yayın durduruldu" },
+                            onLoadPlaylist = { playlistPicker.launch(arrayOf("*/*")) }
                         )
-                        Spacer(Modifier.height(10.dp))
-                        Text("KANALLAR", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                        Spacer(Modifier.height(8.dp))
+                        Text("KANALLAR  •  ${channels.size}", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                         Spacer(Modifier.height(6.dp))
                         ChannelPanel(
                             modifier = Modifier.weight(1f).fillMaxWidth(),
+                            channels = channels,
                             selected = selectedChannel,
-                            onSelect = { selectedChannel = it; status = "${channels[it].name} seçildi • yayın adresini girin" },
+                            onSelect = { selectChannel(it) },
                             horizontal = true
                         )
                     }
@@ -174,38 +242,40 @@ private fun EdayazTvApp() {
 }
 
 @Composable
-private fun Header() {
+private fun Header(playlistName: String, channelCount: Int, onLoadPlaylist: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("EDAYAZ", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-        Text(" TV", color = Cyan, fontSize = 24.sp, fontWeight = FontWeight.Black)
-        Spacer(Modifier.weight(1f))
-        Text("LIVE PLAYER", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("EDAYAZ", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                Text(" TV", color = Cyan, fontSize = 24.sp, fontWeight = FontWeight.Black)
+            }
+            Text(if (channelCount > 0) "${playlistName} • ${channelCount} kanal" else "M3U / M3U8 OYNATICI", color = Muted, fontSize = 9.sp, maxLines = 1)
+        }
+        Button(onClick = onLoadPlaylist, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), shape = RoundedCornerShape(9.dp)) {
+            Text("＋ LİSTE YÜKLE", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
     }
 }
 
 @Composable
 private fun PlayerPanel(player: ExoPlayer, modifier: Modifier = Modifier) {
-    Box(
-        modifier.clip(RoundedCornerShape(14.dp)).background(Color.Black)
-            .border(1.dp, Color(0xFF24334A), RoundedCornerShape(14.dp))
-    ) {
+    Box(modifier.clip(RoundedCornerShape(14.dp)).background(Color.Black)
+        .border(1.dp, Color(0xFF24334A), RoundedCornerShape(14.dp))) {
         AndroidView(
             factory = { ctx ->
                 PlayerView(ctx).apply {
                     setPlayer(player)
                     useController = true
                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                    layoutParams = ViewGroup.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT
-                    )
+                    layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                 }
             },
             update = { it.setPlayer(player) },
             modifier = Modifier.fillMaxSize()
         )
-        Box(Modifier.align(Alignment.TopStart).padding(10.dp).clip(RoundedCornerShape(5.dp)).background(Color(0xCCB91C1C)).padding(horizontal = 8.dp, vertical = 4.dp)) {
-            Text("●  EDAYAZ TV", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        Box(Modifier.align(Alignment.TopStart).padding(10.dp).clip(RoundedCornerShape(5.dp))
+            .background(Color(0xCCB91C1C)).padding(horizontal = 8.dp, vertical = 4.dp)) {
+            Text("● EDAYAZ TV", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -218,31 +288,29 @@ private fun PlayerControls(
     onUrlChange: (String) -> Unit,
     onPlay: () -> Unit,
     onPause: () -> Unit,
-    onStop: () -> Unit
+    onStop: () -> Unit,
+    onLoadPlaylist: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(status, color = if (playing) Cyan else Muted, fontSize = 11.sp, maxLines = 1)
+        Text(status, color = if (playing) Cyan else Muted, fontSize = 11.sp, maxLines = 2)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedTextField(
-                value = streamUrl,
-                onValueChange = onUrlChange,
-                modifier = Modifier.weight(1f),
-                singleLine = true,
+                value = streamUrl, onValueChange = onUrlChange,
+                modifier = Modifier.weight(1f), singleLine = true,
                 placeholder = { Text("M3U8 / MP4 yayın URL'si", fontSize = 12.sp) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 shape = RoundedCornerShape(10.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
-                    focusedBorderColor = Cyan,
-                    unfocusedBorderColor = Color(0xFF334155)
+                    focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                    focusedBorderColor = Cyan, unfocusedBorderColor = Color(0xFF334155)
                 )
             )
-            Button(onClick = onPlay, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp), shape = RoundedCornerShape(10.dp)) {
-                Text("OYNAT", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Button(onClick = onPlay, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp), shape = RoundedCornerShape(10.dp)) {
+                Text("OYNAT", fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedButton(onClick = onLoadPlaylist, modifier = Modifier.weight(1.25f), contentPadding = PaddingValues(4.dp)) { Text("M3U AÇ", fontSize = 10.sp) }
             OutlinedButton(onClick = onPause, modifier = Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) { Text("DURAKLAT", fontSize = 10.sp) }
             OutlinedButton(onClick = onStop, modifier = Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) { Text("DURDUR", fontSize = 10.sp) }
         }
@@ -252,20 +320,18 @@ private fun PlayerControls(
 @Composable
 private fun ChannelPanel(
     modifier: Modifier = Modifier,
+    channels: List<TvChannel>,
     selected: Int,
-    onSelect: (Int) -> Unit,
+    onSelect: (TvChannel) -> Unit,
     horizontal: Boolean = false
 ) {
     if (horizontal) {
         androidx.compose.foundation.lazy.LazyRow(
-            modifier = modifier,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(bottom = 4.dp)
         ) {
             items(channels) { channel ->
-                ChannelCard(channel, selected == channel.number - 1, Modifier.width(116.dp).fillMaxHeight()) {
-                    onSelect(channel.number - 1)
-                }
+                ChannelCard(channel, selected == channel.number - 1, Modifier.width(128.dp).fillMaxHeight()) { onSelect(channel) }
             }
         }
     } else {
@@ -275,8 +341,12 @@ private fun ChannelPanel(
                 Spacer(Modifier.height(4.dp))
             }
             items(channels) { channel ->
-                ChannelCard(channel, selected == channel.number - 1, Modifier.fillMaxWidth()) {
-                    onSelect(channel.number - 1)
+                ChannelCard(channel, selected == channel.number - 1, Modifier.fillMaxWidth()) { onSelect(channel) }
+            }
+            if (channels.isEmpty()) {
+                item {
+                    Text("Henüz kanal yok. Üstteki LİSTE YÜKLE düğmesinden .m3u veya .m3u8 dosyası seçin.",
+                        color = Muted, fontSize = 12.sp, modifier = Modifier.padding(12.dp))
                 }
             }
         }
@@ -293,13 +363,14 @@ private fun ChannelCard(channel: TvChannel, selected: Boolean, modifier: Modifie
             .padding(horizontal = 10.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(if (selected) Cyan else Color(0xFF26364D)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(30.dp).clip(RoundedCornerShape(8.dp))
+            .background(if (selected) Cyan else Color(0xFF26364D)), contentAlignment = Alignment.Center) {
             Text(channel.number.toString().padStart(2, '0'), color = if (selected) Navy else Color.White, fontWeight = FontWeight.Black, fontSize = 11.sp)
         }
         Spacer(Modifier.width(9.dp))
         Column(Modifier.weight(1f)) {
-            Text(channel.name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            Text(channel.category, color = Muted, fontSize = 9.sp, letterSpacing = 1.sp)
+            Text(channel.name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(channel.category, color = Muted, fontSize = 9.sp, letterSpacing = 1.sp, maxLines = 1)
         }
         if (selected) Text("●", color = Cyan, fontSize = 10.sp)
     }
