@@ -262,6 +262,9 @@ private fun EdayazTvApp() {
     var epgPrograms by remember { mutableStateOf<List<TvProgram>>(emptyList()) }
     var epgLoading by remember { mutableStateOf(false) }
     var epgStatus by remember { mutableStateOf("EPG kaynağı hazır. Rehberi indirmek için Güncelle’ye dokunun.") }
+    var channelManagerMode by remember { mutableStateOf(false) }
+    var channelHealth by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var alternateStreams by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     val scope = rememberCoroutineScope()
     var youtubeQuery by remember { mutableStateOf("") }
     var favorites by remember { mutableStateOf(setOf<String>()) }
@@ -312,6 +315,9 @@ private fun EdayazTvApp() {
         activeProfile = prefs.getString("active_profile", profiles.first())?.takeIf { it in profiles } ?: profiles.first()
         favorites = prefs.getStringSet("favorites_$activeProfile", mutableSetOf<String>())?.toSet() ?: emptySet()
         profileDataLoaded = true
+        alternateStreams = prefs.getStringSet("alternate_streams", emptySet())?.mapNotNull { entry ->
+            val split = entry.split("\\u001F", limit = 2); if (split.size == 2) split[0] to split[1] else null
+        }?.toMap() ?: emptyMap()
         val loaded = withContext(Dispatchers.IO) {
             runCatching {
                 context.assets.open("edayaz-birlesik.m3u.gz.b64").bufferedReader(Charsets.UTF_8).use { it.readText().substringAfter("\\n").trim() }
@@ -328,9 +334,10 @@ private fun EdayazTvApp() {
 
     fun playChannel(channel: TvChannel) {
         selected = channel.number - 1
-        streamUrl = channel.url
+        val targetUrl = alternateStreams[channel.url]?.takeIf { it.isNotBlank() } ?: channel.url
+        streamUrl = targetUrl
         runCatching {
-            player.setMediaItem(MediaItem.fromUri(channel.url))
+            player.setMediaItem(MediaItem.fromUri(targetUrl))
             player.prepare()
             player.playWhenReady = true
             status = "${channel.name} yükleniyor…"
@@ -385,6 +392,46 @@ private fun EdayazTvApp() {
         }
     }
 
+    fun checkChannelHealth(channel: TvChannel) {
+        channelHealth = channelHealth + (channel.url to "Kontrol ediliyor…")
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val connection = (URL(channel.url).openConnection() as HttpURLConnection).apply {
+                        requestMethod = "HEAD"; connectTimeout = 5000; readTimeout = 5000; instanceFollowRedirects = true
+                        setRequestProperty("User-Agent", "EDAYAZ-TV/1.0")
+                    }
+                    try {
+                        val code = connection.responseCode
+                        if (code == 405 || code == 501) {
+                            connection.disconnect()
+                            val retry = (URL(channel.url).openConnection() as HttpURLConnection).apply {
+                                requestMethod = "GET"; connectTimeout = 5000; readTimeout = 5000; instanceFollowRedirects = true
+                                setRequestProperty("Range", "bytes=0-0"); setRequestProperty("User-Agent", "EDAYAZ-TV/1.0")
+                            }
+                            try { retry.responseCode } finally { retry.disconnect() }
+                        } else code
+                    } finally { connection.disconnect() }
+                }
+            }
+            channelHealth = channelHealth + (channel.url to result.fold(
+                onSuccess = { code -> when (code) { in 200..399 -> "Erişilebilir (HTTP $code)"; 401, 403 -> "Erişim kısıtlı (HTTP $code)"; 404, 410 -> "Yayın bulunamadı (HTTP $code)"; else -> "Belirsiz (HTTP $code)" } },
+                onFailure = { "Kontrol edilemedi" }
+            ))
+        }
+    }
+
+    fun saveAlternate(channel: TvChannel, value: String) {
+        val cleaned = value.trim()
+        if (cleaned.isNotEmpty() && !(cleaned.startsWith("http://", true) || cleaned.startsWith("https://", true))) {
+            status = "Alternatif adres http:// veya https:// ile başlamalı"; return
+        }
+        alternateStreams = if (cleaned.isBlank()) alternateStreams - channel.url else alternateStreams + (channel.url to cleaned)
+        context.getSharedPreferences("edayaz_user_data", 0).edit()
+            .putStringSet("alternate_streams", alternateStreams.map { (key, url) -> key + "\\u001F" + url }.toSet()).apply()
+        status = if (cleaned.isBlank()) "Alternatif yayın adresi kaldırıldı" else "Alternatif yayın adresi kaydedildi"
+    }
+
     fun playUrl() {
         val u = streamUrl.trim()
         if (!(u.startsWith("http://", true) || u.startsWith("https://", true))) { status = "Geçerli bir http/https yayın adresi girin"; return }
@@ -433,13 +480,18 @@ private fun EdayazTvApp() {
     MaterialTheme(colorScheme = darkColorScheme(primary = Orange, secondary = Orange, background = Navy, surface = Panel, onBackground = Color.White, onSurface = Color.White)) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Navy).padding(if (fullScreen || multiView || youtubeMode) 0.dp else 12.dp)) {
             val landscape = maxWidth > maxHeight
-            LaunchedEffect(landscape, youtubeMode, countryMode, epgMode) {
-                if (!youtubeMode && !countryMode && !epgMode) {
+            LaunchedEffect(landscape, youtubeMode, countryMode, epgMode, channelManagerMode) {
+                if (!youtubeMode && !countryMode && !epgMode && !channelManagerMode) {
                     fullScreen = landscape
                     overlayList = false
                 }
             }
             when {
+                channelManagerMode -> ChannelManagerScreen(
+                    channels = channels, health = channelHealth, alternates = alternateStreams,
+                    onCheck = { checkChannelHealth(it) }, onSaveAlternate = { channel, url -> saveAlternate(channel, url) },
+                    onBack = { channelManagerMode = false }, onPlay = { channel -> channelManagerMode = false; playChannel(channel) }
+                )
                 countryMode -> CountryMapScreen(
                     onBack = { countryMode = false },
                     onCountrySelected = { code, name ->
@@ -589,6 +641,7 @@ private fun EdayazTvApp() {
                             IconButton(onClick = { startVoiceSearch() }) { Icon(Icons.Default.Mic, "Sesli kanal ara", tint = Orange) }
                             TextButton(onClick = { countryMode = true; fullScreen = false }) { Text("🌍 Dünya", color = Orange, fontWeight = FontWeight.Bold) }
                             TextButton(onClick = { epgMode = true; fullScreen = false }) { Text("📅 Rehber", color = Orange, fontWeight = FontWeight.Bold) }
+                            TextButton(onClick = { channelManagerMode = true; fullScreen = false }) { Text("⚙ Kanallar", color = Orange, fontWeight = FontWeight.Bold) }
                             TextButton(onClick = { youtubeMode = true }) { Text("▶ YouTube", color = Orange, fontWeight = FontWeight.Bold) }
                             Button(onClick = { picker.launch(arrayOf("*/*")) }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) { Text("Liste yükle", fontSize = 11.sp) }
                         }
@@ -651,6 +704,96 @@ private fun EdayazTvApp() {
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun ChannelManagerScreen(
+    channels: List<TvChannel>, health: Map<String, String>, alternates: Map<String, String>,
+    onCheck: (TvChannel) -> Unit, onSaveAlternate: (TvChannel, String) -> Unit,
+    onBack: () -> Unit, onPlay: (TvChannel) -> Unit
+) {
+    var query by remember { mutableStateOf("") }
+    var quality by remember { mutableStateOf("Tümü") }
+    var hideDuplicates by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<TvChannel?>(null) }
+    var alternateText by remember { mutableStateOf("") }
+    val duplicateKeys = remember(channels) { channels.groupBy { normalizeEpgName(it.name) }.filterValues { it.size > 1 }.keys }
+    val seen = remember(channels, hideDuplicates) { mutableSetOf<String>() }
+    val filtered = channels.filter { channel ->
+        val q = query.trim().lowercase(Locale.ROOT)
+        val nameMatches = q.isBlank() || channel.name.lowercase(Locale.ROOT).contains(q) || channel.category.lowercase(Locale.ROOT).contains(q)
+        val text = (channel.name + " " + channel.category).uppercase(Locale.ROOT)
+        val qualityMatches = when (quality) {
+            "4K" -> Regex("(^|[^A-Z0-9])4K([^A-Z0-9]|$)|UHD").containsMatchIn(text)
+            "FHD" -> Regex("FHD|1080P").containsMatchIn(text)
+            "HD" -> Regex("(^|[^A-Z0-9])HD([^A-Z0-9]|$)|720P").containsMatchIn(text)
+            "SD" -> !Regex("4K|UHD|FHD|1080P|(^|[^A-Z0-9])HD([^A-Z0-9]|$)|720P").containsMatchIn(text)
+            else -> true
+        }
+        val unique = !hideDuplicates || seen.add(normalizeEpgName(channel.name))
+        nameMatches && qualityMatches && unique
+    }
+    Column(Modifier.fillMaxSize().background(Navy).padding(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Geri", tint = Orange) }
+            Column(Modifier.weight(1f)) {
+                Text("AKILLI KANAL YÖNETİMİ", color = Color.White, fontWeight = FontWeight.Black, fontSize = 18.sp)
+                Text("${channels.size} kanal • ${duplicateKeys.size} yinelenen ad grubu", color = Muted, fontSize = 11.sp)
+            }
+        }
+        OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Kanal veya kategori ara") })
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
+            listOf("Tümü", "4K", "FHD", "HD", "SD").forEach { item ->
+                FilterChip(selected = quality == item, onClick = { quality = item }, label = { Text(item) })
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = hideDuplicates, onCheckedChange = { hideDuplicates = it })
+            Text("Aynı isimli kanalları grupla (yalnızca ilkini göster)", color = Muted, fontSize = 11.sp)
+        }
+        Text("${filtered.size} kanal gösteriliyor • Kalite etikete göre tahmin edilir; gerçek çözünürlük garantisi değildir.", color = Muted, fontSize = 10.sp)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(7.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+            items(filtered, key = { it.url }) { channel ->
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(12.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(channel.name, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text(channel.category + if (normalizeEpgName(channel.name) in duplicateKeys) " • yinelenen ad" else "", color = Muted, fontSize = 10.sp)
+                            }
+                            TextButton(onClick = { onPlay(channel) }) { Text("İZLE", color = Orange) }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(health[channel.url] ?: "Bağlantı henüz test edilmedi", color = when {
+                                health[channel.url]?.startsWith("Erişilebilir") == true -> Color(0xFF71D59A)
+                                health[channel.url]?.contains("bulunamadı") == true -> Color(0xFFFF7777)
+                                else -> Muted
+                            }, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { onCheck(channel) }) { Text("Bağlantıyı test et", fontSize = 10.sp) }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(if (alternates[channel.url].isNullOrBlank()) "Alternatif yayın yok" else "Alternatif yayın kayıtlı", color = Muted, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { editing = channel; alternateText = alternates[channel.url].orEmpty() }) { Text("Alternatif adres", fontSize = 10.sp) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (editing != null) {
+        AlertDialog(
+            onDismissRequest = { editing = null },
+            title = { Text("Alternatif yayın adresi") },
+            text = { Column {
+                Text(editing?.name.orEmpty(), color = Muted, fontSize = 12.sp)
+                OutlinedTextField(value = alternateText, onValueChange = { alternateText = it }, singleLine = true, label = { Text("HTTP / HTTPS adresi") })
+                Text("Boş bırakarak kayıtlı alternatif adresi silebilirsiniz.", color = Muted, fontSize = 10.sp)
+            } },
+            confirmButton = { TextButton(onClick = { editing?.let { onSaveAlternate(it, alternateText) }; editing = null }) { Text("Kaydet") } },
+            dismissButton = { TextButton(onClick = { editing = null }) { Text("İptal") } }
+        )
     }
 }
 
