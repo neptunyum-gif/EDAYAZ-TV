@@ -48,6 +48,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -311,10 +315,14 @@ private fun EdayazTvApp() {
                 }
             }
             if (showGestureGuide) {
+                val guideTransition = rememberInfiniteTransition(label = "gestureGuide")
+                val guideShift by guideTransition.animateFloat(initialValue = -8f, targetValue = 8f,
+                    animationSpec = infiniteRepeatable(animation = tween(650), repeatMode = RepeatMode.Reverse), label = "gestureShift")
                 AlertDialog(
                     onDismissRequest = { showGestureGuide = false; context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).edit().putBoolean("gesture_guide_seen", true).apply() },
                     title = { Text("TV dokunmatik kontrolleri") },
                     text = { Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text("↕", fontSize = 30.sp, modifier = Modifier.offset(y = guideShift.dp))
                         Text("Çift dokunma: yukarıdan açılan dikey logolu kanal listesi")
                         Text("2 saniye basılı tutma: yatay logolu kanal şeridi")
                         Text("Sağ kenardan sola çekme: sesli kanal çağırma")
