@@ -78,6 +78,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
 import java.io.ByteArrayInputStream
 import java.net.URI
 import java.net.URL
@@ -430,7 +432,8 @@ private fun EdayazTvApp() {
                         if (!overlayList) GestureLayer(
                             modifier = Modifier.fillMaxSize(),
                             onCircle = { multiView = true; activeCategory = ""; groupPage = 0; overlayList = false; player.pause() },
-                            onTap = { },
+                            onTap = { playbackControlsVisible = true },
+                            onTripleTap = { categoryPicker = true; player.pause() },
                             onLongPress = { overlayList = true; verticalOverlay = false },
                             onSwipe = { direction ->
                                 if (channels.isNotEmpty()) {
@@ -438,7 +441,7 @@ private fun EdayazTvApp() {
                                     channels.getOrNull(target)?.let { playChannel(it) }
                                 }
                             },
-                            onDiagonal = { categoryPicker = true; player.pause() },
+                            onDiagonal = { },
                             onVoice = { startVoiceSearch() },
                             onVolume = { delta ->
                                 val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -670,57 +673,48 @@ private fun EdayazTvApp() {
 
 @Composable
 private fun GestureLayer(
-    modifier: Modifier,
-    onCircle: () -> Unit,
-    onTap: () -> Unit,
-    onLongPress: () -> Unit,
-    onSwipe: (Int) -> Unit,
-    onDiagonal: () -> Unit,
-    onVoice: () -> Unit,
-    onVolume: (Float) -> Unit,
-    onBrightness: (Float) -> Unit,
-    onDoubleTap: () -> Unit
+    modifier: Modifier, onCircle: () -> Unit, onTap: () -> Unit, onLongPress: () -> Unit,
+    onSwipe: (Int) -> Unit, onDiagonal: () -> Unit, onVoice: () -> Unit,
+    onVolume: (Float) -> Unit, onBrightness: (Float) -> Unit, onDoubleTap: () -> Unit, onTripleTap: () -> Unit
 ) {
-    var lastTapAt by remember { mutableLongStateOf(0L) }
+    val scope = rememberCoroutineScope()
+    var tapCount by remember { mutableIntStateOf(0) }
+    var tapJob by remember { mutableStateOf<Job?>(null) }
     Box(modifier.pointerInput(Unit) {
         awaitEachGesture {
             val down = awaitFirstDown(false)
-            var end = down.position
+            var last = down.position
             var released = false
             var moved = false
-            val timedOut = withTimeoutOrNull(2000L) {
-                while (!released && !moved) {
-                    val event = awaitPointerEvent()
-                    event.changes.forEach { change ->
-                        end = change.position
-                        if (!change.pressed) released = true
-                        if (hypot((end.x-down.position.x).toDouble(), (end.y-down.position.y).toDouble()) > 30.0) moved = true
-                    }
-                }
-                false
-            } == null
-            if (timedOut && !released && !moved) {
-                onLongPress()
-                while (!released) released = awaitPointerEvent().changes.none { it.pressed }
-                return@awaitEachGesture
-            }
+            var pathLength = 0f
+            var minX = last.x; var maxX = last.x; var minY = last.y; var maxY = last.y
             while (!released) {
                 val event = awaitPointerEvent()
-                event.changes.forEach { end = it.position; if (!it.pressed) released = true }
+                event.changes.forEach { change ->
+                    val p = change.position
+                    pathLength += hypot((p.x-last.x).toDouble(),(p.y-last.y).toDouble()).toFloat()
+                    minX = minOf(minX,p.x); maxX = maxOf(maxX,p.x); minY = minOf(minY,p.y); maxY = maxOf(maxY,p.y)
+                    if (hypot((p.x-down.position.x).toDouble(),(p.y-down.position.y).toDouble()) > 22.0) moved = true
+                    last = p
+                    if (!change.pressed) released = true
+                }
             }
-            val dx = end.x-down.position.x
-            val dy = end.y-down.position.y
-            if (hypot(dx.toDouble(),dy.toDouble()) < 28.0) {
-                val now = down.uptimeMillis
-                if (now-lastTapAt < 350L) { lastTapAt = 0L; onDoubleTap() }
-                else { lastTapAt = now; onTap() }
+            val dx = last.x-down.position.x; val dy = last.y-down.position.y
+            if (!moved) {
+                tapCount = (tapCount+1).coerceAtMost(3)
+                val count = tapCount
+                tapJob?.cancel()
+                tapJob = scope.launch { delay(360); when(count) { 1 -> onTap(); 2 -> onDoubleTap(); else -> onTripleTap() }; tapCount = 0 }
                 return@awaitEachGesture
             }
+            tapJob?.cancel(); tapCount = 0
+            val w = maxX-minX; val h = maxY-minY
+            val closed = hypot((last.x-down.position.x).toDouble(),(last.y-down.position.y).toDouble()) < max(w,h)*.30
+            val circle = w > 70.dp.toPx() && h > 70.dp.toPx() && w/h.coerceAtLeast(1f) in .55f..1.8f && pathLength > (w+h)*1.05f
+            if (closed && circle) { onCircle(); return@awaitEachGesture }
             when {
                 down.position.x > size.width*.78f && dx < -size.width*.12f && abs(dy)<abs(dx)*1.4f -> onVoice()
-                abs(dy)>size.height*.12f && abs(dy)>abs(dx)*1.2f -> {
-                    if (down.position.x > size.width*.5f) onVolume(dy) else onBrightness(dy)
-                }
+                abs(dy)>size.height*.12f && abs(dy)>abs(dx)*1.2f -> if(down.position.x>size.width*.5f) onVolume(dy) else onBrightness(dy)
                 abs(dx)>size.width*.18f && abs(dx)>abs(dy)*1.25f -> onSwipe(if(dx<0f) 1 else -1)
                 else -> onDiagonal()
             }
