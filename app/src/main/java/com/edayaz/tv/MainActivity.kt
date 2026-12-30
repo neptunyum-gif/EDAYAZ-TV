@@ -215,6 +215,12 @@ private fun parseXmltv(input: java.io.InputStream, compressed: Boolean, channels
     return result.sortedBy { it.start }
 }
 
+private fun isChildSafe(channel: TvChannel): Boolean {
+    val text = (channel.name + " " + channel.category).lowercase(Locale.ROOT)
+    val blocked = listOf("adult", "xxx", "porn", "erotic", "erotica", "18+", "+18", "sex", "nude", "hot")
+    return blocked.none { text.contains(it) }
+}
+
 private fun categoryName(raw: String): String {
     val s = raw.lowercase()
     return when {
@@ -309,6 +315,11 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
     var activeProfile by remember { mutableStateOf("Ana Profil") }
     var profileMenuExpanded by remember { mutableStateOf(false) }
     var showNewProfileDialog by remember { mutableStateOf(false) }
+    var childMode by remember { mutableStateOf(false) }
+    var childPin by remember { mutableStateOf("") }
+    var showChildPinDialog by remember { mutableStateOf(false) }
+    var childPinPurpose by remember { mutableStateOf("setup") }
+    var childPinInput by remember { mutableStateOf("") }
     var newProfileName by remember { mutableStateOf("") }
     var voiceQuery by remember { mutableStateOf("") }
 
@@ -350,6 +361,8 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
         activeProfile = prefs.getString("active_profile", profiles.first())?.takeIf { it in profiles } ?: profiles.first()
         favorites = prefs.getStringSet("favorites_$activeProfile", mutableSetOf<String>())?.toSet() ?: emptySet()
         profileDataLoaded = true
+        childMode = prefs.getBoolean("child_mode_$activeProfile", false)
+        childPin = prefs.getString("child_mode_pin", "").orEmpty()
         reverseSwipe = prefs.getBoolean("gesture_reverse_swipe", false)
         tapToMute = prefs.getBoolean("gesture_tap_mute", false)
         longPressFavorites = prefs.getBoolean("gesture_long_favorites", false)
@@ -390,14 +403,16 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
         val prefs = context.getSharedPreferences("edayaz_user_data", 0)
         activeProfile = name
         favorites = prefs.getStringSet("favorites_$name", mutableSetOf<String>())?.toSet() ?: emptySet()
+        childMode = prefs.getBoolean("child_mode_$name", false)
         favoritesOnly = false
         prefs.edit().putString("active_profile", name).apply()
     }
-    LaunchedEffect(activeProfile, favorites, profileDataLoaded) {
+    LaunchedEffect(activeProfile, favorites, profileDataLoaded, childMode) {
         if (profileDataLoaded) context.getSharedPreferences("edayaz_user_data", 0).edit()
             .putStringSet("profiles", HashSet(profiles))
             .putString("active_profile", activeProfile)
             .putStringSet("favorites_$activeProfile", HashSet(favorites))
+            .putBoolean("child_mode_$activeProfile", childMode)
             .apply()
     }
 
@@ -508,11 +523,12 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
     }
 
     val normalizedVoiceQuery = voiceQuery.lowercase(java.util.Locale("tr", "TR"))
-    val visibleChannels = if (normalizedVoiceQuery.isBlank()) channels else channels.filter { it.name.lowercase(java.util.Locale("tr", "TR")).contains(normalizedVoiceQuery) || it.category.lowercase(java.util.Locale("tr", "TR")).contains(normalizedVoiceQuery) }
+    val childFilteredChannels = if (childMode) channels.filter(::isChildSafe) else channels
+    val visibleChannels = if (normalizedVoiceQuery.isBlank()) childFilteredChannels else childFilteredChannels.filter { it.name.lowercase(java.util.Locale("tr", "TR")).contains(normalizedVoiceQuery) || it.category.lowercase(java.util.Locale("tr", "TR")).contains(normalizedVoiceQuery) }
     val personalChannels = visibleChannels.filter { !favoritesOnly || ("channel:" + it.url) in favorites }
-    val categories = channels.map { categoryName(it.category) }.distinct().sorted()
-    val categoryChannels = channels.filter { categoryName(it.category) == activeCategory }
-    val currentSet = if (activeCategory.isBlank()) channels else categoryChannels
+    val categories = childFilteredChannels.map { categoryName(it.category) }.distinct().sorted()
+    val categoryChannels = childFilteredChannels.filter { categoryName(it.category) == activeCategory }
+    val currentSet = if (activeCategory.isBlank()) childFilteredChannels else categoryChannels
     val pageCount = (currentSet.size + multiViewCount - 1) / multiViewCount
     val pageChannels = currentSet.drop(groupPage * multiViewCount).take(multiViewCount)
 
@@ -716,7 +732,42 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
                                 }
                             }
                             FilterChip(selected = favoritesOnly, onClick = { favoritesOnly = !favoritesOnly }, label = { Text(if (favoritesOnly) "★ Favorilerim" else "☆ Tümü") })
+                            FilterChip(selected = childMode, onClick = {
+                                childPinPurpose = if (childMode) "disable" else if (childPin.isBlank()) "setup" else "enable"
+                                childPinInput = ""; showChildPinDialog = true
+                            }, label = { Text(if (childMode) "🧒 Çocuk modu" else "Çocuk modu") })
                             Text("Kişisel TV alanı", color = Muted, fontSize = 10.sp, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                        }
+                        if (showChildPinDialog) {
+                            AlertDialog(
+                                onDismissRequest = { showChildPinDialog = false },
+                                title = { Text(when (childPinPurpose) { "setup" -> "Çocuk modu PIN'i oluştur"; "enable" -> "Çocuk modunu aç"; else -> "Çocuk modunu kapat" }) },
+                                text = {
+                                    Column {
+                                        Text("4–8 haneli PIN kullanın. Çocuk modunda yetişkin etiketi taşıyan kanal adları ve kategorileri gizlenir.", color = Muted, fontSize = 12.sp)
+                                        OutlinedTextField(value = childPinInput, onValueChange = { childPinInput = it.filter(Char::isDigit).take(8) }, singleLine = true, label = { Text(if (childPinPurpose == "setup") "Yeni PIN" else "PIN") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword))
+                                    }
+                                },
+                                confirmButton = {
+                                    TextButton(onClick = {
+                                        when (childPinPurpose) {
+                                            "setup" -> if (childPinInput.length in 4..8) {
+                                                childPin = childPinInput
+                                                childMode = true
+                                                context.getSharedPreferences("edayaz_user_data", 0).edit().putString("child_mode_pin", childPin).apply()
+                                            }
+                                            "enable" -> if (childPinInput == childPin) childMode = true
+                                            "disable" -> if (childPinInput == childPin) childMode = false
+                                        }
+                                        if (childPinPurpose == "disable" && childPinInput != childPin) status = "PIN yanlış"
+                                        if (childPinPurpose == "enable" && childPinInput != childPin) status = "PIN yanlış"
+                                        if (childPinPurpose == "setup" && childPinInput.length !in 4..8) status = "PIN en az 4 haneli olmalı"
+                                        if (childMode && selected in channels.indices && !isChildSafe(channels[selected])) childFilteredChannels.firstOrNull()?.let { playChannel(it) }
+                                        showChildPinDialog = false
+                                    }) { Text("Onayla") }
+                                },
+                                dismissButton = { TextButton(onClick = { showChildPinDialog = false }) { Text("İptal") } }
+                            )
                         }
                         if (showNewProfileDialog) {
                             AlertDialog(
