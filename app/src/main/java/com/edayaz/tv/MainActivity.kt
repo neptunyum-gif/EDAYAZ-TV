@@ -296,6 +296,45 @@ private fun EdayazTvApp() {
                     overlayList = false
                 }
             }
+            if (showGestureGuide) {
+                AlertDialog(
+                    onDismissRequest = { showGestureGuide = false; context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).edit().putBoolean("gesture_guide_seen", true).apply() },
+                    title = { Text("TV dokunmatik kontrolleri") },
+                    text = { Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text("Çift dokunma: yukarıdan açılan dikey logolu kanal listesi")
+                        Text("2 saniye basılı tutma: yatay logolu kanal şeridi")
+                        Text("Sağ kenardan sola çekme: sesli kanal çağırma")
+                        Text("Sağ tarafta yukarı/aşağı: ses artırma/azaltma")
+                        Text("Sol tarafta yukarı/aşağı: parlaklık artırma/azaltma")
+                        Text("Kanal satırına 2 saniye bas: sıralamayı düzenle")
+                    } },
+                    confirmButton = { TextButton(onClick = { showGestureGuide = false; context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).edit().putBoolean("gesture_guide_seen", true).apply() }) { Text("Başla") } }
+                )
+            }
+            editChannel?.let { target ->
+                AlertDialog(
+                    onDismissRequest = { editChannel = null },
+                    title = { Text("Kanal sırasını düzenle") },
+                    text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(target.name, color = Orange)
+                        OutlinedTextField(value = editOrder, onValueChange = { editOrder = it.filter(Char::isDigit) }, label = { Text("Yeni sıra numarası") }, singleLine = true)
+                        Text("Yeni sıra numarasını elle girin. Düzenleme tüm kanal görünümlerine uygulanır.", color = Muted, fontSize = 11.sp)
+                    } },
+                    confirmButton = { TextButton(onClick = {
+                        val from = channels.indexOfFirst { it.url == target.url }
+                        val to = (editOrder.toIntOrNull()?.minus(1) ?: from).coerceIn(0, (channels.size - 1).coerceAtLeast(0))
+                        if (from >= 0 && channels.isNotEmpty()) {
+                            val reordered = channels.toMutableList()
+                            val moved = reordered.removeAt(from)
+                            reordered.add(to.coerceAtMost(reordered.size), moved)
+                            channels = reordered.mapIndexed { index, channel -> channel.copy(number = index + 1) }
+                            selected = channels.indexOfFirst { it.url == target.url }
+                        }
+                        editChannel = null
+                    }) { Text("Uygula") } },
+                    dismissButton = { TextButton(onClick = { editChannel = null }) { Text("İptal") } }
+                )
+            }
             when {
                 countryMode -> CountryMapScreen(
                     onBack = { countryMode = false },
