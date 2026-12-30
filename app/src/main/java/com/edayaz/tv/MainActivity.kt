@@ -1,6 +1,9 @@
 package com.edayaz.tv
 
 import android.os.Bundle
+import android.util.Base64
+import java.io.ByteArrayInputStream
+import java.util.zip.GZIPInputStream
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
@@ -108,7 +111,11 @@ private fun EdayazTvApp() {
     // APK içine gömülü varsayılan liste: uygulama ilk açılışta kanalları otomatik yükler.
     LaunchedEffect(Unit) {
         runCatching {
-            context.assets.open("edayaz-birlesik.m3u").bufferedReader(Charsets.UTF_8).use { it.readText() }
+            context.assets.open("edayaz-birlesik.m3u.gz.b64").bufferedReader(Charsets.UTF_8).use { reader ->
+                val encoded = reader.readText().substringAfter("\\n").trim()
+                GZIPInputStream(ByteArrayInputStream(Base64.decode(encoded, Base64.DEFAULT)))
+                    .bufferedReader(Charsets.UTF_8).use { it.readText() }
+            }
         }.onSuccess { bundled ->
             val preloaded = parseM3u(bundled)
             if (preloaded.isNotEmpty()) {
