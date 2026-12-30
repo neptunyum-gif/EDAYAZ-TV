@@ -185,6 +185,8 @@ private fun EdayazTvApp() {
     var groupPage by remember { mutableIntStateOf(0) }
     var youtubeMode by remember { mutableStateOf(false) }
     var countryMode by remember { mutableStateOf(false) }
+    var countryChannelsMode by remember { mutableStateOf(false) }
+    var currentCountryName by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     var youtubeQuery by remember { mutableStateOf("") }
     var favorites by remember { mutableStateOf(setOf<String>()) }
@@ -408,6 +410,8 @@ private fun EdayazTvApp() {
                                     activeCategory = ""
                                     groupPage = 0
                                     countryMode = false
+                                    countryChannelsMode = true
+                                    currentCountryName = name
                                     playChannel(imported.first())
                                     status = name + ": " + imported.size + " kanal yüklendi"
                                 }
@@ -415,6 +419,15 @@ private fun EdayazTvApp() {
                         }
                     }
                 )
+                countryChannelsMode -> Column(Modifier.fillMaxSize().background(Navy).padding(14.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { countryChannelsMode = false; countryMode = true }) {
+                            Icon(Icons.Default.ArrowBack, "Ülke seçimine dön", tint = Color.White)
+                        }
+                        Text(currentCountryName + " • TV KANALLARI", color = Color.White, fontWeight = FontWeight.Black)
+                    }
+                    ChannelList(channels, selected, Modifier.weight(1f), { playChannel(it) }, { editChannel = it; editOrder = it.number.toString() })
+                }
                 youtubeMode -> YoutubeSection(
                     query = youtubeQuery, onQuery = { youtubeQuery = it }, favorites = favorites,
                     onFavorite = { handle -> favorites = if (handle in favorites) favorites - handle else favorites + handle },
@@ -670,7 +683,7 @@ private fun EdayazTvApp() {
                                 }
                                 HorizontalDivider(color = Color(0xFF334155))
                                 NavigationDrawerItem(label = { Text("Sesli kanal ara") }, selected = false, onClick = { drawerOpen = false; startVoiceSearch() }, icon = { Icon(Icons.Default.Mic, null) })
-                                NavigationDrawerItem(label = { Text("Dünya kanalları") }, selected = false, onClick = { drawerOpen = false; countryMode = true; fullScreen = false }, icon = { Text("🌍") })
+                                NavigationDrawerItem(label = { Text("Dünya kanalları") }, selected = false, onClick = { drawerOpen = false; countryChannelsMode = false; countryMode = true; fullScreen = false }, icon = { Text("🌍") })
                                 NavigationDrawerItem(label = { Text("YouTube") }, selected = false, onClick = { drawerOpen = false; youtubeMode = true }, icon = { Text("▶") })
                                 NavigationDrawerItem(label = { Text("Liste yükle") }, selected = false, onClick = { drawerOpen = false; picker.launch(arrayOf("*/*")) }, icon = { Icon(Icons.Default.Search, null) })
                                 Text("YAYIN ADRESİ", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
