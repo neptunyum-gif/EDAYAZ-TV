@@ -331,7 +331,7 @@ private fun GestureLayer(modifier: Modifier, onCircle: () -> Unit, onDiagonal: (
                 end.x < size.width * .38f && end.y > size.height * .62f
             val dx = end.x - start.x; val dy = end.y - start.y
             val path = points.zipWithNext().sumOf { (a,b) -> hypot((b.x-a.x).toDouble(), (b.y-a.y).toDouble()) }
-            val closed = hypot(dx.toDouble(), dy.toDouble()) < size.minDimension * .22 && path > size.minDimension * 1.0
+            val closed = hypot(dx.toDouble(), dy.toDouble()) < minOf(size.width, size.height).toFloat() * .22 && path > minOf(size.width, size.height).toFloat() * 1.0
             when { diagonal -> onDiagonal(); closed -> onCircle() }
         }
     })
