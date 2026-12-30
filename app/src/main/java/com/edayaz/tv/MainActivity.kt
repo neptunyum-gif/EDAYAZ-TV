@@ -1314,17 +1314,14 @@ private fun PlayerSurface(
 
 @Composable
 private fun CastControlRow(onCast: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AndroidView(factory = { ctx ->
-            // Use a dedicated theme with an explicitly opaque colorBackground.
-            // Android 16 on some OEM devices resolves the app/window background to #00000000;
-            // MediaRouterThemeHelper rejects that value while constructing MediaRouteButton.
-            val castContext = ContextThemeWrapper(ctx, R.style.CastButtonTheme)
-            MediaRouteButton(castContext).also { button ->
-                CastButtonFactory.setUpMediaRouteButton(castContext, button)
-            }
-        }, modifier = Modifier.size(42.dp))
-        Button(onClick = onCast, modifier = Modifier.weight(1f)) { Text("Chromecast'e aktar") }
+    // Do not construct MediaRouteButton during Compose startup.
+    // Android 16 on affected OEM themes can pass a transparent background into
+    // MediaRouterThemeHelper before our themed wrapper is applied, crashing the app.
+    // Keep the explicit cast action available while avoiding the unsafe View constructor.
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Button(onClick = onCast, modifier = Modifier.fillMaxWidth()) {
+            Text("Chromecast'e aktar")
+        }
     }
 }
 
