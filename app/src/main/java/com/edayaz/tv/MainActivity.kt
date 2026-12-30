@@ -320,6 +320,7 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
     var epgStatus by remember { mutableStateOf("EPG kaynağı hazır. Rehberi indirmek için Güncelle’ye dokunun.") }
     var channelManagerMode by remember { mutableStateOf(false) }
     var gestureSettingsMode by remember { mutableStateOf(false) }
+    var mediaLibraryMode by remember { mutableStateOf(false) }
     var reverseSwipe by remember { mutableStateOf(false) }
     var tapToMute by remember { mutableStateOf(false) }
     var longPressFavorites by remember { mutableStateOf(false) }
@@ -577,14 +578,19 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
     MaterialTheme(colorScheme = darkColorScheme(primary = Orange, secondary = Orange, background = Navy, surface = Panel, onBackground = Color.White, onSurface = Color.White)) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Navy).padding(if (fullScreen || multiView || youtubeMode) 0.dp else 12.dp)) {
             val landscape = maxWidth > maxHeight
-            LaunchedEffect(landscape, youtubeMode, countryMode, epgMode, channelManagerMode, gestureSettingsMode) {
-                if (!youtubeMode && !countryMode && !epgMode && !channelManagerMode && !gestureSettingsMode) {
+            LaunchedEffect(landscape, youtubeMode, countryMode, epgMode, channelManagerMode, gestureSettingsMode, mediaLibraryMode) {
+                if (!youtubeMode && !countryMode && !epgMode && !channelManagerMode && !gestureSettingsMode && !mediaLibraryMode) {
                     fullScreen = landscape
                     overlayList = false
                 }
             }
             when {
                 isInPip -> PlayerSurface(player, Modifier.fillMaxSize())
+                mediaLibraryMode -> MediaLibraryScreen(
+                    channels = childFilteredChannels, favorites = favorites,
+                    onPlay = { channel -> mediaLibraryMode = false; playChannel(channel) },
+                    onFavorite = { toggleChannelFavorite(it) }, onBack = { mediaLibraryMode = false }
+                )
                 gestureSettingsMode -> GestureSettingsScreen(
                     reverseSwipe = reverseSwipe, onReverseSwipe = { reverseSwipe = it; context.getSharedPreferences("edayaz_user_data", 0).edit().putBoolean("gesture_reverse_swipe", it).apply() },
                     tapToMute = tapToMute, onTapToMute = { tapToMute = it; context.getSharedPreferences("edayaz_user_data", 0).edit().putBoolean("gesture_tap_mute", it).apply() },
@@ -760,6 +766,7 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
                             TextButton(onClick = { epgMode = true; fullScreen = false }) { Text("📅 Rehber", color = Orange, fontWeight = FontWeight.Bold) }
                             TextButton(onClick = { channelManagerMode = true; fullScreen = false }) { Text("⚙ Kanallar", color = Orange, fontWeight = FontWeight.Bold) }
                             TextButton(onClick = { gestureSettingsMode = true; fullScreen = false }) { Text("👆 Jestler", color = Orange, fontWeight = FontWeight.Bold) }
+                            TextButton(onClick = { mediaLibraryMode = true; fullScreen = false }) { Text("🎬 Filmler", color = Orange, fontWeight = FontWeight.Bold) }
                             TextButton(onClick = { youtubeMode = true }) { Text("▶ YouTube", color = Orange, fontWeight = FontWeight.Bold) }
                             Button(onClick = { picker.launch(arrayOf("*/*")) }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) { Text("Liste yükle", fontSize = 11.sp) }
                         }
@@ -856,6 +863,68 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
                                 if (voiceQuery.isNotBlank()) TextButton(onClick = { voiceQuery = "" }) { Text("Temizle", color = Orange) }
                             }
                             ChannelList(personalChannels, selected, favorites, Modifier.weight(1f), { playChannel(it) }, { toggleChannelFavorite(it) })
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun MediaLibraryScreen(
+    channels: List<TvChannel>, favorites: Set<String>,
+    onPlay: (TvChannel) -> Unit, onFavorite: (TvChannel) -> Unit, onBack: () -> Unit
+) {
+    var tab by remember { mutableStateOf("Filmler") }
+    var query by remember { mutableStateOf("") }
+    val vod = channels.filter { channel ->
+        val group = channel.category.lowercase(Locale.ROOT)
+        group.contains("vod") || group.contains("movie") || group.contains("film") ||
+            group.contains("sinema") || group.contains("series") || group.contains("dizi")
+    }
+    val itemsForTab = vod.filter { channel ->
+        val group = channel.category.lowercase(Locale.ROOT)
+        val series = group.contains("series") || group.contains("dizi") ||
+            Regex("s\\d{1,2}e\\d{1,2}|season|sezon|episode|bölüm").containsMatchIn(channel.name.lowercase(Locale.ROOT))
+        val matchesTab = if (tab == "Diziler") series else !series
+        matchesTab && (query.isBlank() || channel.name.contains(query, true) || channel.category.contains(query, true))
+    }
+    Column(Modifier.fillMaxSize().background(Navy).padding(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Geri", tint = Orange) }
+            Column(Modifier.weight(1f)) {
+                Text("FİLM VE DİZİ MERKEZİ", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                Text("${vod.size} VOD kaydı • mevcut M3U listelerinden", color = Muted, fontSize = 10.sp)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = tab == "Filmler", onClick = { tab = "Filmler" }, label = { Text("Filmler") })
+            FilterChip(selected = tab == "Diziler", onClick = { tab = "Diziler" }, label = { Text("Diziler") })
+        }
+        OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("İçerik ara") })
+        if (vod.isEmpty()) {
+            Text("Bu kanal listesinde VOD/film/dizi kategorisi bulunamadı. Film ve dizi M3U listenizi 'Liste yükle' ile içe aktarın.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(16.dp))
+        } else if (itemsForTab.isEmpty()) {
+            Text("Bu sekmede içerik bulunamadı.", color = Muted, modifier = Modifier.padding(16.dp))
+        } else {
+            LazyVerticalGrid(columns = GridCells.Fixed(2), modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(itemsForTab, key = { it.url }) { channel ->
+                    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(12.dp)) {
+                        Column(Modifier.fillMaxWidth().clickable { onPlay(channel) }.padding(9.dp)) {
+                            if (!channel.logo.isNullOrBlank()) AsyncImage(model = channel.logo, contentDescription = channel.name, modifier = Modifier.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(8.dp)))
+                            else Box(Modifier.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF26364D)), contentAlignment = Alignment.Center) {
+                                Text(if (tab == "Diziler") "SERİ" else "FİLM", color = Orange, fontWeight = FontWeight.Black)
+                            }
+                            Text(channel.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 2, modifier = Modifier.padding(top = 7.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(channel.category, color = Muted, fontSize = 9.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                                IconButton(onClick = { onFavorite(channel) }, modifier = Modifier.size(30.dp)) {
+                                    Icon(if (("channel:" + channel.url) in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "Favori", tint = Orange, modifier = Modifier.size(17.dp))
+                                }
+                            }
+                            Button(onClick = { onPlay(channel) }, modifier = Modifier.fillMaxWidth()) { Text("Oynat") }
                         }
                     }
                 }
