@@ -15,6 +15,7 @@ import android.util.Base64
 import android.util.Xml
 import org.xmlpull.v1.XmlPullParser
 import android.view.View
+import android.view.ContextThemeWrapper
 import android.view.ViewGroup
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -1314,7 +1315,14 @@ private fun PlayerSurface(
 @Composable
 private fun CastControlRow(onCast: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AndroidView(factory = { ctx -> MediaRouteButton(ctx).also { button -> runCatching { CastButtonFactory.setUpMediaRouteButton(ctx, button) } } }, modifier = Modifier.size(42.dp))
+        AndroidView(factory = { ctx ->
+            // MediaRouter contrast checks require an opaque colorBackground. The host theme on
+            // some Android 16 devices resolves it to transparent (#00000000), crashing startup.
+            val castContext = ContextThemeWrapper(ctx, android.R.style.Theme_Material_NoActionBar)
+            MediaRouteButton(castContext).also { button ->
+                runCatching { CastButtonFactory.setUpMediaRouteButton(castContext, button) }
+            }
+        }, modifier = Modifier.size(42.dp))
         Button(onClick = onCast, modifier = Modifier.weight(1f)) { Text("Chromecast'e aktar") }
     }
 }
