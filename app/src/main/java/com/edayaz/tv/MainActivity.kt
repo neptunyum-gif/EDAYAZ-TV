@@ -294,8 +294,15 @@ private fun EdayazTvApp() {
                             status = name + " kanal listesi indiriliyor…"
                             val result = withContext(Dispatchers.IO) {
                                 runCatching {
-                                    parseM3u(URL("https://iptv-org.github.io/iptv/countries/" + code.lowercase(java.util.Locale.ROOT) + ".m3u")
-                                        .openConnection().getInputStream().bufferedReader(Charsets.UTF_8).use { it.readText() })
+                                    val countryCode = code.lowercase(java.util.Locale.ROOT)
+                                    val primary = runCatching {
+                                        parseM3u(URL("https://iptv-org.github.io/iptv/countries/" + countryCode + ".m3u")
+                                            .openConnection().getInputStream().bufferedReader(Charsets.UTF_8).use { it.readText() })
+                                    }.getOrDefault(emptyList())
+                                    if (primary.isNotEmpty()) primary else {
+                                        parseM3u(URL("https://nexonic-technologies.github.io/nexonic-iptv/playlists/countries/" + countryCode + ".m3u")
+                                            .openConnection().getInputStream().bufferedReader(Charsets.UTF_8).use { it.readText() })
+                                    }
                                 }
                             }
                             result.onSuccess { imported ->
