@@ -68,6 +68,7 @@ import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.launch
 import java.io.ByteArrayInputStream
 import java.net.URI
 import java.util.zip.GZIPInputStream
@@ -169,6 +170,8 @@ private fun EdayazTvApp() {
     var activeCategory by remember { mutableStateOf("") }
     var groupPage by remember { mutableIntStateOf(0) }
     var youtubeMode by remember { mutableStateOf(false) }
+    var countryMode by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     var youtubeQuery by remember { mutableStateOf("") }
     var favorites by remember { mutableStateOf(setOf<String>()) }
     var voiceQuery by remember { mutableStateOf("") }
@@ -276,13 +279,41 @@ private fun EdayazTvApp() {
     MaterialTheme(colorScheme = darkColorScheme(primary = Orange, secondary = Orange, background = Navy, surface = Panel, onBackground = Color.White, onSurface = Color.White)) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Navy).padding(if (fullScreen || multiView || youtubeMode) 0.dp else 12.dp)) {
             val landscape = maxWidth > maxHeight
-            LaunchedEffect(landscape, youtubeMode) {
-                if (!youtubeMode) {
+            LaunchedEffect(landscape, youtubeMode, countryMode) {
+                if (!youtubeMode && !countryMode) {
                     fullScreen = landscape
                     overlayList = false
                 }
             }
             when {
+                countryMode -> CountryMapScreen(
+                    onBack = { countryMode = false },
+                    onCountrySelected = { code, name ->
+                        scope.launch {
+                            status = name + " kanal listesi indiriliyor…"
+                            val result = withContext(Dispatchers.IO) {
+                                runCatching {
+                                    parseM3u(URL("https://iptv-org.github.io/iptv/countries/" + code.lowercase(java.util.Locale.ROOT) + ".m3u")
+                                        .openConnection().getInputStream().bufferedReader(Charsets.UTF_8).use { it.readText() })
+                                }
+                            }
+                            result.onSuccess { imported ->
+                                if (imported.isEmpty()) status = name + " listesinde kanal bulunamadı"
+                                else {
+                                    channels = imported
+                                    selected = 0
+                                    playlistName = name + " • iptv-org"
+                                    voiceQuery = ""
+                                    activeCategory = ""
+                                    groupPage = 0
+                                    countryMode = false
+                                    playChannel(imported.first())
+                                    status = name + ": " + imported.size + " kanal yüklendi"
+                                }
+                            }.onFailure { status = name + " listesi alınamadı: " + (it.localizedMessage ?: "bağlantı hatası") }
+                        }
+                    }
+                )
                 youtubeMode -> YoutubeSection(
                     query = youtubeQuery, onQuery = { youtubeQuery = it }, favorites = favorites,
                     onFavorite = { handle -> favorites = if (handle in favorites) favorites - handle else favorites + handle },
@@ -370,6 +401,7 @@ private fun EdayazTvApp() {
                                 Text("${channels.size} kanal • ${playlistName}", color = Muted, fontSize = 10.sp, maxLines = 1)
                             }
                             IconButton(onClick = { startVoiceSearch() }) { Icon(Icons.Default.Mic, "Sesli kanal ara", tint = Orange) }
+                            TextButton(onClick = { countryMode = true; fullScreen = false }) { Text("🌍 Dünya", color = Orange, fontWeight = FontWeight.Bold) }
                             TextButton(onClick = { youtubeMode = true }) { Text("▶ YouTube", color = Orange, fontWeight = FontWeight.Bold) }
                             Button(onClick = { picker.launch(arrayOf("*/*")) }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) { Text("Liste yükle", fontSize = 11.sp) }
                         }
