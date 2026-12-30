@@ -86,6 +86,7 @@ import java.net.URL
 import java.util.zip.GZIPInputStream
 import kotlin.math.hypot
 import kotlin.math.abs
+import kotlin.math.max
 
 private val Navy = Color(0xFF080D18)
 private val Panel = Color(0xFF111B2D)
@@ -534,7 +535,7 @@ private fun EdayazTvApp() {
                                                             val event = awaitPointerEvent()
                                                             event.changes.forEach { change ->
                                                                 end = change.position
-                                                                if (!change.pressed) released = true
+                                                                if (!change.pressed) { released = true; releasedAt = change.uptimeMillis }
                                                                 if (hypot((end.x-down.position.x).toDouble(), (end.y-down.position.y).toDouble()) > 24.0) moved = true
                                                             }
                                                         }
@@ -699,6 +700,7 @@ private fun GestureLayer(
             var released = false
             var moved = false
             var pathLength = 0f
+            var releasedAt = down.uptimeMillis
             var minX = last.x; var maxX = last.x; var minY = last.y; var maxY = last.y
             while (!released) {
                 val event = awaitPointerEvent()
@@ -712,6 +714,7 @@ private fun GestureLayer(
                 }
             }
             val dx = last.x-down.position.x; val dy = last.y-down.position.y
+            if (!moved && releasedAt - down.uptimeMillis >= 2000L) { tapJob?.cancel(); tapCount = 0; onLongPress(); return@awaitEachGesture }
             if (!moved) {
                 tapCount = (tapCount+1).coerceAtMost(3)
                 val count = tapCount
