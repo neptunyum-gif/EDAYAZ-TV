@@ -276,6 +276,69 @@ class MainActivity : ComponentActivity() {
     @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Persist the first fatal exception so it can be read on the next launch.
+        val crashFile = java.io.File(filesDir, "edayaz_startup_crash.txt")
+        val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            runCatching {
+                crashFile.writeText(
+                    "EDAYAZ TV STARTUP CRASH\\n" +
+                    "Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})\\n" +
+                    "Device: ${Build.MANUFACTURER} ${Build.MODEL}\\n\\n" +
+                    android.util.Log.getStackTraceString(error)
+                )
+            }
+            previousHandler?.uncaughtException(thread, error)
+        }
+
+        if (crashFile.exists()) {
+            val root = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
+                setPadding(24, 24, 24, 24)
+                setBackgroundColor(android.graphics.Color.rgb(8, 13, 24))
+            }
+            val heading = android.widget.TextView(this).apply {
+                text = "EDAYAZ TV – HATA RAPORU"
+                textSize = 20f
+                setTextColor(android.graphics.Color.WHITE)
+            }
+            val details = android.widget.TextView(this).apply {
+                text = runCatching { crashFile.readText() }.getOrDefault("Hata raporu okunamadı.")
+                textSize = 12f
+                setTextColor(android.graphics.Color.LTGRAY)
+                setTextIsSelectable(true)
+                setPadding(0, 18, 0, 18)
+            }
+            val scroll = android.widget.ScrollView(this).apply {
+                addView(details)
+                layoutParams = android.widget.LinearLayout.LayoutParams(
+                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+                )
+            }
+            val copy = android.widget.Button(this).apply {
+                text = "Hata raporunu kopyala"
+                setOnClickListener {
+                    val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("EDAYAZ TV crash", details.text))
+                    android.widget.Toast.makeText(this@MainActivity, "Hata raporu kopyalandı. Sohbete yapıştırabilirsin.", android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
+            val clear = android.widget.Button(this).apply {
+                text = "Raporu sil ve yeniden dene"
+                setOnClickListener {
+                    crashFile.delete()
+                    recreate()
+                }
+            }
+            root.addView(heading)
+            root.addView(scroll)
+            root.addView(copy)
+            root.addView(clear)
+            setContentView(root)
+            return
+        }
+
         window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
             View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
             View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
