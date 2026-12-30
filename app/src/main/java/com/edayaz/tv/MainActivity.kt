@@ -535,8 +535,8 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
     MaterialTheme(colorScheme = darkColorScheme(primary = Orange, secondary = Orange, background = Navy, surface = Panel, onBackground = Color.White, onSurface = Color.White)) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Navy).padding(if (fullScreen || multiView || youtubeMode) 0.dp else 12.dp)) {
             val landscape = maxWidth > maxHeight
-            LaunchedEffect(landscape, youtubeMode, countryMode, epgMode, channelManagerMode) {
-                if (!youtubeMode && !countryMode && !epgMode && !channelManagerMode) {
+            LaunchedEffect(landscape, youtubeMode, countryMode, epgMode, channelManagerMode, gestureSettingsMode) {
+                if (!youtubeMode && !countryMode && !epgMode && !channelManagerMode && !gestureSettingsMode) {
                     fullScreen = landscape
                     overlayList = false
                 }
@@ -551,7 +551,7 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
                     onBack = { gestureSettingsMode = false }
                 )
                 channelManagerMode -> ChannelManagerScreen(
-                    channels = channels, health = channelHealth, alternates = alternateStreams,
+                    channels = childFilteredChannels, health = channelHealth, alternates = alternateStreams,
                     onCheck = { checkChannelHealth(it) }, onSaveAlternate = { channel, url -> saveAlternate(channel, url) },
                     onBack = { channelManagerMode = false }, onPlay = { channel -> channelManagerMode = false; playChannel(channel) }
                 )
@@ -591,7 +591,7 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
                     }
                 )
                 epgMode -> EpgScreen(
-                    channels = channels, programs = epgPrograms, sourceUrl = epgUrl,
+                    channels = childFilteredChannels, programs = epgPrograms.filter { program -> childFilteredChannels.any { it.url == program.channelUrl } }, sourceUrl = epgUrl,
                     onSourceUrl = { epgUrl = it }, loading = epgLoading, status = epgStatus,
                     onLoad = { loadEpg() }, onBack = { epgMode = false },
                     onSelect = { channel -> epgMode = false; playChannel(channel) }
@@ -672,7 +672,7 @@ private fun EdayazTvApp(isInPip: Boolean = false, onPlaybackState: (Boolean) -> 
                                         Text("ÜLKE", color = Orange, fontSize = 10.sp, fontWeight = FontWeight.Black)
                                     }
                                 }
-                                items(if (favoritesOnly) personalChannels else if (voiceQuery.isBlank()) channels else visibleChannels) { ch ->
+                                items(if (favoritesOnly) personalChannels else visibleChannels) { ch ->
                                     Column(
                                         Modifier.width(66.dp).fillMaxHeight()
                                             .clip(RoundedCornerShape(9.dp))
