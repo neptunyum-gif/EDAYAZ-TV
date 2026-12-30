@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -104,6 +105,26 @@ private fun EdayazTvApp() {
     var playing by remember { mutableStateOf(false) }
     var playlistName by remember { mutableStateOf("") }
 
+    // APK içine gömülü varsayılan liste: uygulama ilk açılışta kanalları otomatik yükler.
+    LaunchedEffect(Unit) {
+        runCatching {
+            context.assets.open("edayaz-birlesik.m3u").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        }.onSuccess { bundled ->
+            val preloaded = parseM3u(bundled)
+            if (preloaded.isNotEmpty()) {
+                channels = preloaded
+                selectedChannel = 0
+                playlistName = "EDAYAZ Birleşik Liste"
+                streamUrl = preloaded.first().url
+                status = "${preloaded.size} kanal hazır • EDAYAZ Birleşik Liste"
+            } else {
+                status = "Dahili kanal listesi boş veya okunamadı"
+            }
+        }.onFailure {
+            status = "Dahili kanal listesi bulunamadı: ${it.localizedMessage ?: "dosya hatası"}"
+        }
+    }
+
     fun playUrl(urlValue: String) {
         val url = urlValue.trim()
         if (!(url.startsWith("https://", true) || url.startsWith("http://", true))) {
@@ -184,10 +205,7 @@ private fun EdayazTvApp() {
                     playlistName = playlistName,
                     channelCount = channels.size,
                     onLoadPlaylist = {
-                        playlistPicker.launch(arrayOf(
-                            "audio/x-mpegurl", "application/vnd.apple.mpegurl",
-                            "application/x-mpegURL", "text/plain", "application/octet-stream"
-                        ))
+                        playlistPicker.launch(arrayOf("*/*"))
                     }
                 )
                 Spacer(Modifier.height(10.dp))
