@@ -1316,11 +1316,12 @@ private fun PlayerSurface(
 private fun CastControlRow(onCast: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AndroidView(factory = { ctx ->
-            // MediaRouter contrast checks require an opaque colorBackground. The host theme on
-            // some Android 16 devices resolves it to transparent (#00000000), crashing startup.
-            val castContext = ContextThemeWrapper(ctx, android.R.style.Theme_Material_NoActionBar)
+            // Use a dedicated theme with an explicitly opaque colorBackground.
+            // Android 16 on some OEM devices resolves the app/window background to #00000000;
+            // MediaRouterThemeHelper rejects that value while constructing MediaRouteButton.
+            val castContext = ContextThemeWrapper(ctx, R.style.CastButtonTheme)
             MediaRouteButton(castContext).also { button ->
-                runCatching { CastButtonFactory.setUpMediaRouteButton(castContext, button) }
+                CastButtonFactory.setUpMediaRouteButton(castContext, button)
             }
         }, modifier = Modifier.size(42.dp))
         Button(onClick = onCast, modifier = Modifier.weight(1f)) { Text("Chromecast'e aktar") }
