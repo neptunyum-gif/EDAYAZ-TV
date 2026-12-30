@@ -1,11 +1,14 @@
 package com.edayaz.tv
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.util.Base64
-import java.io.ByteArrayInputStream
-import java.util.zip.GZIPInputStream
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -13,18 +16,34 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -37,61 +56,87 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import coil.compose.AsyncImage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayInputStream
+import java.net.URI
+import java.util.zip.GZIPInputStream
+import kotlin.math.hypot
 
 private val Navy = Color(0xFF080D18)
 private val Panel = Color(0xFF111B2D)
-private val Cyan = Color(0xFF22D3EE)
-private val Muted = Color(0xFF94A3B8)
+private val Orange = Color(0xFFFF8A24)
+private val Muted = Color(0xFF9AA8BC)
 
-private data class TvChannel(
-    val number: Int,
-    val name: String,
-    val category: String,
-    val url: String,
-    val logo: String? = null
+private data class TvChannel(val number: Int, val name: String, val category: String, val url: String, val logo: String? = null)
+private data class YoutubeChannel(val name: String, val category: String, val handle: String)
+
+private val youtubeChannels = listOf(
+    YoutubeChannel("TRT Haber", "Haber", "@trthaber"),
+    YoutubeChannel("CNN TÜRK", "Haber", "@cnnturk"),
+    YoutubeChannel("NTV", "Haber", "@ntv"),
+    YoutubeChannel("Habertürk", "Haber", "@HaberturkTV"),
+    YoutubeChannel("TRT World", "Dünya", "@trtworld"),
+    YoutubeChannel("Al Jazeera English", "Dünya", "@aljazeeraenglish"),
+    YoutubeChannel("DW News", "Dünya", "@dwnews"),
+    YoutubeChannel("FRANCE 24 English", "Dünya", "@FRANCE24")
 )
 
 private fun parseM3u(text: String): List<TvChannel> {
+    require(text.length <= 12_000_000) { "Playlist dosyası çok büyük." }
     val result = mutableListOf<TvChannel>()
     var name = ""
     var group = "GENEL"
     var logo: String? = null
-    text.lineSequence().forEach { raw ->
+    text.lineSequence().take(300_000).forEach { raw ->
         val line = raw.trim().removePrefix("\uFEFF")
         when {
-            line.startsWith("#EXTINF", ignoreCase = true) -> {
-                val attrs = Regex("""([\w-]+)="([^"]*)""").findAll(line)
+            line.startsWith("#EXTINF", true) -> {
+                val attrs = Regex("""([\w-]+)="([^"]*)"""").findAll(line)
                     .associate { it.groupValues[1].lowercase() to it.groupValues[2] }
                 name = attrs["tvg-name"]?.takeIf { it.isNotBlank() }
                     ?: line.substringAfterLast(',').trim().ifBlank { "Kanal ${result.size + 1}" }
                 group = attrs["group-title"]?.ifBlank { "GENEL" } ?: "GENEL"
-                logo = attrs["tvg-logo"]
-                if (name.isBlank()) name = "Kanal ${result.size + 1}"
+                logo = attrs["tvg-logo"]?.takeIf { it.startsWith("http", true) }
             }
-            line.startsWith("#EXTGRP:", ignoreCase = true) -> group = line.substringAfter(':').trim().ifBlank { "GENEL" }
-            line.startsWith("#") || line.isBlank() -> Unit
+            line.startsWith("#EXTGRP:", true) -> group = line.substringAfter(':').trim().ifBlank { "GENEL" }
+            line.isBlank() || line.startsWith("#") -> Unit
             line.startsWith("http://", true) || line.startsWith("https://", true) -> {
-                val channelName = name.ifBlank { "Kanal ${result.size + 1}" }
-                result += TvChannel(result.size + 1, channelName, group, line, logo)
-                name = ""
-                group = "GENEL"
-                logo = null
+                val safeUrl = runCatching { URI(line).takeIf { it.scheme in listOf("http", "https") && it.host != null }?.toASCIIString() }.getOrNull()
+                if (safeUrl != null && safeUrl.length <= 8192) {
+                    result += TvChannel(result.size + 1, name.ifBlank { "Kanal ${result.size + 1}" }, group, safeUrl, logo)
+                }
+                name = ""; group = "GENEL"; logo = null
             }
         }
     }
     return result
 }
 
+private fun categoryName(raw: String): String {
+    val s = raw.lowercase()
+    return when {
+        listOf("haber", "news", "cnn", "ntv").any(s::contains) -> "Haber"
+        listOf("belgesel", "documentary", "history", "nat geo", "discovery").any(s::contains) -> "Belgesel"
+        listOf("spor", "sport", "football", "futbol").any(s::contains) -> "Spor"
+        listOf("film", "sinema", "movie", "cinema").any(s::contains) -> "Sinema"
+        listOf("music", "müzik", "radyo").any(s::contains) -> "Müzik"
+        listOf("çocuk", "cocuk", "kids", "cartoon").any(s::contains) -> "Çocuk"
+        listOf("science", "bilim", "space", "uzay").any(s::contains) -> "Bilim & Uzay"
+        listOf("nature", "doğa", "doga", "animal").any(s::contains) -> "Doğa"
+        listOf("world", "dünya", "dunya", "international").any(s::contains) -> "Dünya"
+        else -> "Diğer"
+    }
+}
+
 class MainActivity : ComponentActivity() {
     @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN
-            or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-            or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-            or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-            or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-            or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
+        window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContent { EdayazTvApp() }
     }
@@ -100,165 +145,168 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun EdayazTvApp() {
     val context = LocalContext.current
-    val player = remember { ExoPlayer.Builder(context).build() }
+    val player = remember(context) { ExoPlayer.Builder(context.applicationContext).build() }
     var channels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
-    var selectedChannel by remember { mutableIntStateOf(-1) }
+    var selected by remember { mutableIntStateOf(-1) }
     var streamUrl by remember { mutableStateOf("") }
-    var status by remember { mutableStateOf("M3U / M3U8 listenizi yükleyin veya yayın adresi girin") }
-    var playing by remember { mutableStateOf(false) }
-    var playlistName by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("Kanallar hazırlanıyor…") }
+    var isPlaying by remember { mutableStateOf(false) }
+    var playlistName by remember { mutableStateOf("EDAYAZ Birleşik Liste") }
+    var fullScreen by remember { mutableStateOf(false) }
+    var overlayList by remember { mutableStateOf(false) }
+    var multiView by remember { mutableStateOf(false) }
+    var categoryPicker by remember { mutableStateOf(false) }
+    var activeCategory by remember { mutableStateOf("") }
+    var groupPage by remember { mutableIntStateOf(0) }
+    var youtubeMode by remember { mutableStateOf(false) }
+    var youtubeQuery by remember { mutableStateOf("") }
+    var favorites by remember { mutableStateOf(setOf<String>()) }
 
-    // APK içine gömülü varsayılan liste: uygulama ilk açılışta kanalları otomatik yükler.
     LaunchedEffect(Unit) {
+        val loaded = withContext(Dispatchers.IO) {
+            runCatching {
+                context.assets.open("edayaz-birlesik.m3u.gz.b64").bufferedReader(Charsets.UTF_8).use { it.readText().substringAfter("\\n").trim() }
+                    .let { encoded -> GZIPInputStream(ByteArrayInputStream(Base64.decode(encoded, Base64.DEFAULT))).bufferedReader(Charsets.UTF_8).use { it.readText() } }
+            }
+        }
+        loaded.onSuccess { data ->
+            val list = runCatching { parseM3u(data) }.getOrDefault(emptyList())
+            channels = list
+            if (list.isNotEmpty()) { selected = 0; streamUrl = list.first().url; status = "${list.size} kanal hazır" }
+            else status = "Dahili kanal listesi boş veya okunamadı"
+        }.onFailure { status = "Kanal listesi yüklenemedi: ${it.localizedMessage ?: "dosya hatası"}" }
+    }
+
+    fun playChannel(channel: TvChannel) {
+        selected = channel.number - 1
+        streamUrl = channel.url
         runCatching {
-            context.assets.open("edayaz-birlesik.m3u.gz.b64").bufferedReader(Charsets.UTF_8).use { reader ->
-                val encoded = reader.readText().substringAfter("\\n").trim()
-                GZIPInputStream(ByteArrayInputStream(Base64.decode(encoded, Base64.DEFAULT)))
-                    .bufferedReader(Charsets.UTF_8).use { it.readText() }
-            }
-        }.onSuccess { bundled ->
-            val preloaded = parseM3u(bundled)
-            if (preloaded.isNotEmpty()) {
-                channels = preloaded
-                selectedChannel = 0
-                playlistName = "EDAYAZ Birleşik Liste"
-                streamUrl = preloaded.first().url
-                status = "${preloaded.size} kanal hazır • EDAYAZ Birleşik Liste"
-            } else {
-                status = "Dahili kanal listesi boş veya okunamadı"
-            }
-        }.onFailure {
-            status = "Dahili kanal listesi bulunamadı: ${it.localizedMessage ?: "dosya hatası"}"
-        }
+            player.setMediaItem(MediaItem.fromUri(channel.url))
+            player.prepare()
+            player.playWhenReady = true
+            status = "${channel.name} yükleniyor…"
+        }.onFailure { status = "Yayın başlatılamadı: ${it.localizedMessage ?: "adres hatası"}" }
+    }
+    fun playUrl() {
+        val u = streamUrl.trim()
+        if (!(u.startsWith("http://", true) || u.startsWith("https://", true))) { status = "Geçerli bir http/https yayın adresi girin"; return }
+        runCatching { player.setMediaItem(MediaItem.fromUri(u)); player.prepare(); player.playWhenReady = true; status = "Yayın yükleniyor…" }
+            .onFailure { status = "Yayın başlatılamadı: ${it.localizedMessage ?: "adres hatası"}" }
     }
 
-    fun playUrl(urlValue: String) {
-        val url = urlValue.trim()
-        if (!(url.startsWith("https://", true) || url.startsWith("http://", true))) {
-            status = "Geçerli bir http:// veya https:// yayın adresi girin"
-            return
-        }
-        streamUrl = url
-        player.setMediaItem(MediaItem.fromUri(url))
-        player.prepare()
-        player.playWhenReady = true
-        status = "Yayın yükleniyor…"
-    }
-
-    val playlistPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            try {
-                context.contentResolver.takePersistableUriPermission(
-                    uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            } catch (_: Exception) { }
-            try {
-                val content = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                    ?: error("Dosya okunamadı")
-                val imported = parseM3u(content)
-                if (imported.isEmpty()) {
-                    status = "Listede oynatılabilir kanal bulunamadı. M3U dosyasını kontrol edin."
-                } else {
-                    channels = imported
-                    selectedChannel = 0
-                    playlistName = uri.lastPathSegment?.substringAfterLast('/') ?: "M3U listesi"
-                    status = "${imported.size} kanal yüklendi • ${playlistName}"
-                    streamUrl = imported.first().url
-                }
-            } catch (e: Exception) {
-                status = "M3U dosyası okunamadı: ${e.localizedMessage ?: "bilinmeyen hata"}"
-            }
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("Dosya okunamadı")
+            }.onSuccess { text ->
+                runCatching { parseM3u(text) }.onSuccess { imported ->
+                    if (imported.isEmpty()) status = "Listede geçerli kanal bulunamadı"
+                    else { channels = imported; selected = 0; playlistName = uri.lastPathSegment?.substringAfterLast('/') ?: "M3U listesi"; status = "${imported.size} kanal yüklendi" }
+                }.onFailure { status = "Playlist hatası: ${it.localizedMessage}" }
+            }.onFailure { status = "Dosya okunamadı: ${it.localizedMessage}" }
         }
     }
 
     DisposableEffect(player) {
         val listener = object : Player.Listener {
-            override fun onIsPlayingChanged(isPlaying: Boolean) {
-                playing = isPlaying
-                if (isPlaying) status = "CANLI YAYIN"
-            }
+            override fun onIsPlayingChanged(value: Boolean) { isPlaying = value; if (value) status = "CANLI YAYIN" }
             override fun onPlayerError(error: PlaybackException) {
-                playing = false
-                status = "Yayın açılamadı: bağlantıyı veya adresi kontrol edin"
+                isPlaying = false
+                status = "Yayın hatası (${error.errorCodeName}): bağlantıyı veya kanal adresini kontrol edin"
             }
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_BUFFERING) status = "Yayın yükleniyor…"
-                if (playbackState == Player.STATE_ENDED) status = "Yayın sona erdi"
+            override fun onPlaybackStateChanged(state: Int) {
+                if (state == Player.STATE_BUFFERING) status = "Yayın yükleniyor…"
+                if (state == Player.STATE_ENDED) status = "Yayın sona erdi"
             }
         }
         player.addListener(listener)
-        onDispose {
-            player.removeListener(listener)
-            player.release()
-        }
+        onDispose { player.removeListener(listener); player.release() }
     }
 
-    fun selectChannel(channel: TvChannel) {
-        selectedChannel = channel.number - 1
-        playUrl(channel.url)
-        status = "${channel.name} • yayın yükleniyor…"
-    }
+    val categories = channels.map { categoryName(it.category) }.distinct().sorted()
+    val categoryChannels = channels.filter { categoryName(it.category) == activeCategory }
+    val currentSet = if (activeCategory.isBlank()) channels else categoryChannels
+    val pageCount = (currentSet.size + 7) / 8
+    val pageChannels = currentSet.drop(groupPage * 8).take(8)
 
-    MaterialTheme(colorScheme = darkColorScheme(
-        primary = Cyan, background = Navy, surface = Panel,
-        onBackground = Color.White, onSurface = Color.White
-    )) {
-        BoxWithConstraints(Modifier.fillMaxSize().background(Navy).padding(12.dp)) {
-            val landscapeLayout = maxWidth > maxHeight
-            Column(Modifier.fillMaxSize()) {
-                Header(
-                    playlistName = playlistName,
-                    channelCount = channels.size,
-                    onLoadPlaylist = {
-                        playlistPicker.launch(arrayOf("*/*"))
-                    }
+    MaterialTheme(colorScheme = darkColorScheme(primary = Orange, secondary = Orange, background = Navy, surface = Panel, onBackground = Color.White, onSurface = Color.White)) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(Navy).padding(if (fullScreen || multiView || youtubeMode) 0.dp else 12.dp)) {
+            val landscape = maxWidth > maxHeight
+            when {
+                youtubeMode -> YoutubeSection(
+                    query = youtubeQuery, onQuery = { youtubeQuery = it }, favorites = favorites,
+                    onFavorite = { handle -> favorites = if (handle in favorites) favorites - handle else favorites + handle },
+                    onBack = { youtubeMode = false }
                 )
-                Spacer(Modifier.height(10.dp))
-                if (landscapeLayout) {
-                    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Column(Modifier.weight(1.7f).fillMaxHeight()) {
-                            PlayerPanel(player, Modifier.weight(1f).fillMaxWidth())
-                            Spacer(Modifier.height(8.dp))
-                            PlayerControls(
-                                playing, status, streamUrl,
-                                onUrlChange = { streamUrl = it },
-                                onPlay = { playUrl(streamUrl) },
-                                onPause = { player.pause(); status = "Duraklatıldı" },
-                                onStop = { player.stop(); playing = false; status = "Yayın durduruldu" },
-                                onLoadPlaylist = { playlistPicker.launch(arrayOf("*/*")) }
-                            )
+                multiView -> MultiViewScreen(
+                    channels = pageChannels,
+                    page = groupPage + 1,
+                    pages = pageCount.coerceAtLeast(1),
+                    onPage = { delta -> groupPage = (groupPage + delta).coerceIn(0, (pageCount - 1).coerceAtLeast(0)) },
+                    onSelect = { ch -> multiView = false; categoryPicker = false; fullScreen = true; playChannel(ch) },
+                    onClose = { multiView = false; categoryPicker = false; player.playWhenReady = true }
+                )
+                categoryPicker -> CategoryScreen(categories, onSelect = { cat -> activeCategory = cat; groupPage = 0; categoryPicker = false; multiView = true; player.pause() }, onClose = { categoryPicker = false })
+                fullScreen -> {
+                    Box(Modifier.fillMaxSize().background(Color.Black)) {
+                        PlayerSurface(player, Modifier.fillMaxSize())
+                        GestureLayer(
+                            modifier = Modifier.fillMaxSize(),
+                            onCircle = { multiView = true; activeCategory = ""; groupPage = 0; overlayList = false; player.pause() },
+                            onDiagonal = { categoryPicker = true; player.pause() }
+                        )
+                        Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("EDAYAZ TV", color = Color.White, fontWeight = FontWeight.Black, fontSize = 17.sp)
+                            IconButton(onClick = { fullScreen = false; overlayList = false }) { Icon(Icons.Default.Close, "Tam ekrandan çık", tint = Color.White) }
                         }
-                        ChannelPanel(
-                            modifier = Modifier.weight(0.85f).fillMaxHeight(),
-                            channels = channels,
-                            selected = selectedChannel,
-                            onSelect = { selectChannel(it) }
-                        )
+                        if (overlayList) {
+                            Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable { overlayList = false }, contentAlignment = Alignment.Center) {
+                                LazyColumn(Modifier.fillMaxWidth(.88f).fillMaxHeight(.72f).clip(RoundedCornerShape(18.dp)).background(Panel).clickable(enabled = false) {}, contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    items(channels) { ch -> ChannelRow(ch, selected == ch.number - 1, Modifier.fillMaxWidth()) { overlayList = false; playChannel(ch) } }
+                                }
+                            }
+                        } else {
+                            Box(Modifier.align(Alignment.Center).fillMaxWidth(.72f).fillMaxHeight(.52f).clickable { overlayList = true })
+                            Text("Orta alana dokun: kanallar  •  Daire: 8'li görünüm  •  Çapraz çizgi: kategoriler", color = Color.White, fontSize = 10.sp,
+                                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x99000000)).padding(10.dp))
+                        }
                     }
-                } else {
+                }
+                else -> {
                     Column(Modifier.fillMaxSize()) {
-                        PlayerPanel(player, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
-                        Spacer(Modifier.height(8.dp))
-                        PlayerControls(
-                            playing, status, streamUrl,
-                            onUrlChange = { streamUrl = it },
-                            onPlay = { playUrl(streamUrl) },
-                            onPause = { player.pause(); status = "Duraklatıldı" },
-                            onStop = { player.stop(); playing = false; status = "Yayın durduruldu" },
-                            onLoadPlaylist = { playlistPicker.launch(arrayOf("*/*")) }
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text("KANALLAR  •  ${channels.size}", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                        Spacer(Modifier.height(6.dp))
-                        ChannelPanel(
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                            channels = channels,
-                            selected = selectedChannel,
-                            onSelect = { selectChannel(it) },
-                            horizontal = true
-                        )
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("EDAYAZ", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black)
+                                    Text(" TV", color = Orange, fontSize = 23.sp, fontWeight = FontWeight.Black)
+                                }
+                                Text("${channels.size} kanal • ${playlistName}", color = Muted, fontSize = 10.sp, maxLines = 1)
+                            }
+                            TextButton(onClick = { youtubeMode = true }) { Text("▶ YouTube", color = Orange, fontWeight = FontWeight.Bold) }
+                            Button(onClick = { picker.launch(arrayOf("*/*")) }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) { Text("Liste yükle", fontSize = 11.sp) }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        if (landscape) {
+                            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Column(Modifier.weight(1.35f)) {
+                                    PlayerSurface(player, Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(14.dp)))
+                                    Text(status, color = if (isPlaying) Orange else Muted, fontSize = 11.sp, modifier = Modifier.padding(vertical = 5.dp))
+                                    UrlControls(streamUrl, { streamUrl = it }, { playUrl() }, { player.pause() })
+                                    Button(onClick = { fullScreen = true }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.Fullscreen, null); Text(" Tam ekran") }
+                                }
+                                ChannelList(channels, selected, Modifier.weight(1f), { playChannel(it) })
+                            }
+                        } else {
+                            PlayerSurface(player, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)))
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(status, color = if (isPlaying) Orange else Muted, fontSize = 10.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                                IconButton(onClick = { fullScreen = true }) { Icon(Icons.Default.Fullscreen, "Tam ekran", tint = Orange) }
+                            }
+                            UrlControls(streamUrl, { streamUrl = it }, { playUrl() }, { player.pause() })
+                            Spacer(Modifier.height(7.dp))
+                            Text("KANALLAR • ${channels.size}", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            ChannelList(channels, selected, Modifier.weight(1f), { playChannel(it) })
+                        }
                     }
                 }
             }
@@ -267,136 +315,182 @@ private fun EdayazTvApp() {
 }
 
 @Composable
-private fun Header(playlistName: String, channelCount: Int, onLoadPlaylist: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("EDAYAZ", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                Text(" TV", color = Cyan, fontSize = 24.sp, fontWeight = FontWeight.Black)
-            }
-            Text(if (channelCount > 0) "${playlistName} • ${channelCount} kanal" else "M3U / M3U8 OYNATICI", color = Muted, fontSize = 9.sp, maxLines = 1)
+private fun GestureLayer(modifier: Modifier, onCircle: () -> Unit, onDiagonal: () -> Unit) {
+    Box(modifier.pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(false)
+            val points = mutableListOf(down.position)
+            var end = down.position
+            do {
+                val event = awaitPointerEvent()
+                event.changes.forEach { if (it.pressed) { end = it.position; points.add(end) } }
+            } while (event.changes.any { it.pressed })
+            if (points.size < 4) return@awaitEachGesture
+            val start = points.first()
+            val diagonal = start.x > size.width * .62f && start.y < size.height * .38f &&
+                end.x < size.width * .38f && end.y > size.height * .62f
+            val dx = end.x - start.x; val dy = end.y - start.y
+            val path = points.zipWithNext().sumOf { (a,b) -> hypot((b.x-a.x).toDouble(), (b.y-a.y).toDouble()) }
+            val closed = hypot(dx.toDouble(), dy.toDouble()) < size.minDimension * .22 && path > size.minDimension * 1.0
+            when { diagonal -> onDiagonal(); closed -> onCircle() }
         }
-        Button(onClick = onLoadPlaylist, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), shape = RoundedCornerShape(9.dp)) {
-            Text("＋ LİSTE YÜKLE", fontSize = 10.sp, fontWeight = FontWeight.Bold)
-        }
+    })
+}
+
+@Composable
+private fun PlayerSurface(player: ExoPlayer, modifier: Modifier = Modifier) {
+    AndroidView(
+        factory = { ctx -> PlayerView(ctx).apply {
+            setPlayer(player); useController = true; resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        } },
+        update = { it.setPlayer(player) },
+        modifier = modifier.background(Color.Black)
+    )
+}
+
+@Composable
+private fun UrlControls(url: String, onUrl: (String) -> Unit, onPlay: () -> Unit, onPause: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        OutlinedTextField(value = url, onValueChange = onUrl, modifier = Modifier.weight(1f), singleLine = true,
+            placeholder = { Text("Yayın adresi") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
+        Button(onClick = onPlay, contentPadding = PaddingValues(horizontal = 10.dp)) { Text("Oynat") }
+        IconButton(onClick = onPause) { Icon(Icons.Default.Close, "Durdur", tint = Muted) }
     }
 }
 
 @Composable
-private fun PlayerPanel(player: ExoPlayer, modifier: Modifier = Modifier) {
-    Box(modifier.clip(RoundedCornerShape(14.dp)).background(Color.Black)
-        .border(1.dp, Color(0xFF24334A), RoundedCornerShape(14.dp))) {
-        AndroidView(
-            factory = { ctx ->
-                PlayerView(ctx).apply {
-                    setPlayer(player)
-                    useController = true
-                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                    layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-                }
-            },
-            update = { it.setPlayer(player) },
-            modifier = Modifier.fillMaxSize()
-        )
-        Box(Modifier.align(Alignment.TopStart).padding(10.dp).clip(RoundedCornerShape(5.dp))
-            .background(Color(0xCCB91C1C)).padding(horizontal = 8.dp, vertical = 4.dp)) {
-            Text("● EDAYAZ TV", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-        }
+private fun ChannelList(channels: List<TvChannel>, selected: Int, modifier: Modifier, onSelect: (TvChannel) -> Unit) {
+    LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
+        items(channels, key = { it.number }) { ch -> ChannelRow(ch, selected == ch.number - 1, Modifier.fillMaxWidth()) { onSelect(ch) } }
     }
 }
 
 @Composable
-private fun PlayerControls(
-    playing: Boolean,
-    status: String,
-    streamUrl: String,
-    onUrlChange: (String) -> Unit,
-    onPlay: () -> Unit,
-    onPause: () -> Unit,
-    onStop: () -> Unit,
-    onLoadPlaylist: () -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(status, color = if (playing) Cyan else Muted, fontSize = 11.sp, maxLines = 2)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedTextField(
-                value = streamUrl, onValueChange = onUrlChange,
-                modifier = Modifier.weight(1f), singleLine = true,
-                placeholder = { Text("M3U8 / MP4 yayın URL'si", fontSize = 12.sp) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                shape = RoundedCornerShape(10.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                    focusedBorderColor = Cyan, unfocusedBorderColor = Color(0xFF334155)
-                )
-            )
-            Button(onClick = onPlay, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp), shape = RoundedCornerShape(10.dp)) {
-                Text("OYNAT", fontSize = 10.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedButton(onClick = onLoadPlaylist, modifier = Modifier.weight(1.25f), contentPadding = PaddingValues(4.dp)) { Text("M3U AÇ", fontSize = 10.sp) }
-            OutlinedButton(onClick = onPause, modifier = Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) { Text("DURAKLAT", fontSize = 10.sp) }
-            OutlinedButton(onClick = onStop, modifier = Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) { Text("DURDUR", fontSize = 10.sp) }
-        }
-    }
-}
-
-@Composable
-private fun ChannelPanel(
-    modifier: Modifier = Modifier,
-    channels: List<TvChannel>,
-    selected: Int,
-    onSelect: (TvChannel) -> Unit,
-    horizontal: Boolean = false
-) {
-    if (horizontal) {
-        androidx.compose.foundation.lazy.LazyRow(
-            modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(bottom = 4.dp)
-        ) {
-            items(channels) { channel ->
-                ChannelCard(channel, selected == channel.number - 1, Modifier.width(128.dp).fillMaxHeight()) { onSelect(channel) }
-            }
-        }
-    } else {
-        LazyColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            item {
-                Text("KANAL LİSTESİ", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                Spacer(Modifier.height(4.dp))
-            }
-            items(channels) { channel ->
-                ChannelCard(channel, selected == channel.number - 1, Modifier.fillMaxWidth()) { onSelect(channel) }
-            }
-            if (channels.isEmpty()) {
-                item {
-                    Text("Henüz kanal yok. Üstteki LİSTE YÜKLE düğmesinden .m3u veya .m3u8 dosyası seçin.",
-                        color = Muted, fontSize = 12.sp, modifier = Modifier.padding(12.dp))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ChannelCard(channel: TvChannel, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Row(
-        modifier.clip(RoundedCornerShape(10.dp))
-            .background(if (selected) Color(0xFF123447) else Panel)
-            .border(1.dp, if (selected) Cyan else Color(0xFF24334A), RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(Modifier.size(30.dp).clip(RoundedCornerShape(8.dp))
-            .background(if (selected) Cyan else Color(0xFF26364D)), contentAlignment = Alignment.Center) {
-            Text(channel.number.toString().padStart(2, '0'), color = if (selected) Navy else Color.White, fontWeight = FontWeight.Black, fontSize = 11.sp)
+private fun ChannelRow(ch: TvChannel, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Row(modifier.clip(RoundedCornerShape(11.dp)).background(if (selected) Color(0xFF382719) else Panel)
+        .border(1.dp, if (selected) Orange else Color(0xFF263449), RoundedCornerShape(11.dp))
+        .clickable(onClick = onClick).padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (!ch.logo.isNullOrBlank()) AsyncImage(model = ch.logo, contentDescription = null, modifier = Modifier.size(34.dp).clip(RoundedCornerShape(7.dp)))
+        else Box(Modifier.size(34.dp).clip(RoundedCornerShape(7.dp)).background(Color(0xFF263449)), contentAlignment = Alignment.Center) {
+            Text(ch.number.toString(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(9.dp))
         Column(Modifier.weight(1f)) {
-            Text(channel.name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text(channel.category, color = Muted, fontSize = 9.sp, letterSpacing = 1.sp, maxLines = 1)
+            Text(ch.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1)
+            Text(ch.category, color = Muted, fontSize = 10.sp, maxLines = 1)
         }
-        if (selected) Text("●", color = Cyan, fontSize = 10.sp)
+        if (selected) Text("●", color = Orange)
+    }
+}
+
+@Composable
+private fun CategoryScreen(categories: List<String>, onSelect: (String) -> Unit, onClose: () -> Unit) {
+    Column(Modifier.fillMaxSize().background(Navy).padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onClose) { Icon(Icons.Default.ArrowBack, null, tint = Color.White) }
+            Text("KATEGORİ SEÇ", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
+        }
+        LazyVerticalGrid(columns = GridCells.Fixed(2), modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(categories) { category ->
+                Box(Modifier.fillMaxWidth().height(92.dp).clip(RoundedCornerShape(15.dp)).background(Panel).border(1.dp, Color(0xFF334155), RoundedCornerShape(15.dp)).clickable { onSelect(category) }.padding(14.dp), contentAlignment = Alignment.CenterStart) {
+                    Text(category, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MultiViewScreen(channels: List<TvChannel>, page: Int, pages: Int, onPage: (Int) -> Unit, onSelect: (TvChannel) -> Unit, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val players = remember(channels.map { it.url }) {
+        channels.map { ExoPlayer.Builder(context.applicationContext).build().apply { volume = 0f } }
+    }
+    var audioIndex by remember(channels) { mutableIntStateOf(-1) }
+    DisposableEffect(players) {
+        players.forEachIndexed { index, p ->
+            channels.getOrNull(index)?.let { ch -> runCatching { p.setMediaItem(MediaItem.fromUri(ch.url)); p.volume = 0f; p.prepare(); p.playWhenReady = true } }
+        }
+        onDispose { players.forEach { runCatching { it.release() } } }
+    }
+    Column(Modifier.fillMaxSize().background(Navy).padding(8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("CANLI ÇOKLU İZLEME", color = Color.White, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+            Text("$page / $pages", color = Muted)
+            IconButton(onClick = onClose) { Icon(Icons.Default.Close, null, tint = Color.White) }
+        }
+        var dragDistance by remember { mutableFloatStateOf(0f) }
+        LazyVerticalGrid(columns = GridCells.Fixed(2), modifier = Modifier.weight(1f).pointerInput(page, pages) {
+            detectHorizontalDragGestures(onDragEnd = {
+                if (dragDistance < -70f) onPage(1) else if (dragDistance > 70f) onPage(-1)
+                dragDistance = 0f
+            }) { change, amount -> change.consume(); dragDistance += amount }
+        }, contentPadding = PaddingValues(3.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            items(channels.size) { i ->
+                val ch = channels[i]
+                Column(Modifier.clip(RoundedCornerShape(10.dp)).background(Panel).border(1.dp, if (audioIndex == i) Orange else Color(0xFF34445A), RoundedCornerShape(10.dp))) {
+                    AndroidView(factory = { ctx -> PlayerView(ctx).apply { useController = false; resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM; setPlayer(players[i]) } }, update = { it.setPlayer(players[i]) }, modifier = Modifier.fillMaxWidth().aspectRatio(16f/9f).clickable { onSelect(ch) })
+                    Row(Modifier.fillMaxWidth().clickable { onSelect(ch) }.padding(horizontal = 7.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(ch.name, color = Color.White, fontSize = 10.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                        IconButton(onClick = {
+                            audioIndex = if (audioIndex == i) -1 else i
+                            players.forEachIndexed { idx, p -> p.volume = if (idx == audioIndex) 1f else 0f }
+                        }, modifier = Modifier.size(30.dp)) {
+                            Icon(if (audioIndex == i) Icons.Default.VolumeUp else Icons.Default.VolumeOff, null, tint = if (audioIndex == i) Orange else Muted)
+                        }
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            OutlinedButton(onClick = { onPage(-1) }, enabled = page > 1) { Text("← Önceki 8") }
+            OutlinedButton(onClick = { onPage(1) }, enabled = page < pages) { Text("Sonraki 8 →") }
+        }
+    }
+}
+
+@Composable
+private fun YoutubeSection(query: String, onQuery: (String) -> Unit, favorites: Set<String>, onFavorite: (String) -> Unit, onBack: () -> Unit) {
+    var selectedTab by remember { mutableStateOf("Hazır kanallar") }
+    var webUrl by remember { mutableStateOf<String?>(null) }
+    Column(Modifier.fillMaxSize().background(Navy).padding(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { if (webUrl != null) webUrl = null else onBack() }) { Icon(Icons.Default.ArrowBack, null, tint = Color.White) }
+            Text("YouTube Canlı TV", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
+        }
+        if (webUrl != null) {
+            AndroidView(factory = { ctx -> WebView(ctx).apply {
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.mediaPlaybackRequiresUserGesture = true
+                webChromeClient = WebChromeClient()
+                webViewClient = WebViewClient()
+                loadUrl(webUrl!!)
+            } }, update = { if (it.url != webUrl) it.loadUrl(webUrl!!) }, modifier = Modifier.fillMaxSize())
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = selectedTab == "Hazır kanallar", onClick = { selectedTab = "Hazır kanallar" }, label = { Text("Resmî kanallar") })
+                FilterChip(selected = selectedTab == "Canlı ara", onClick = { selectedTab = "Canlı ara" }, label = { Text("Canlı yayın ara") })
+            }
+            if (selectedTab == "Canlı ara") {
+                OutlinedTextField(value = query, onValueChange = onQuery, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("YouTube'da canlı yayın ara") }, trailingIcon = {
+                    IconButton(onClick = { webUrl = "https://www.youtube.com/results?search_query=${Uri.encode(query)}&sp=EgJAAQ%3D%3D" }) { Icon(Icons.Default.Search, null) }
+                })
+                Text("Arama sonuçları YouTube'un canlı yayın filtresiyle açılır.", color = Muted, fontSize = 11.sp)
+            } else {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    items(youtubeChannels) { ch ->
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Panel).clickable { webUrl = "https://www.youtube.com/${ch.handle}/live" }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(ch.name, color = Color.White, fontWeight = FontWeight.Bold)
+                                Text("${ch.category} • YouTube resmî kanal sayfası", color = Muted, fontSize = 10.sp)
+                            }
+                            IconButton(onClick = { onFavorite(ch.handle) }) { Icon(if (ch.handle in favorites) Icons.Default.Favorite else Icons.Default.FavoriteBorder, null, tint = Orange) }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
