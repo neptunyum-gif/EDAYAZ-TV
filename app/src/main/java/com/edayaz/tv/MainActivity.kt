@@ -51,7 +51,7 @@ fun EdayazTvApp() {
                 Text("GESTURE EDITION", color = Color(0xFF94A3B8), fontSize = 11.sp)
             }
             Spacer(Modifier.height(14.dp))
-            AndroidView(factory = { ctx -> PlayerView(ctx).apply { player = exoPlayer; useController = true; layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT) } }, modifier = Modifier.weight(1f).fillMaxWidth())
+            AndroidView(factory = { ctx -> PlayerView(ctx).also { view -> view.setPlayer(exoPlayer); view.useController = true; view.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT) } }, modifier = Modifier.weight(1f).fillMaxWidth())
             Spacer(Modifier.height(12.dp))
             Text(status, color = Color(0xFF94A3B8), fontSize = 12.sp)
             Spacer(Modifier.height(6.dp))
