@@ -192,7 +192,7 @@ private fun PlayerPanel(player: ExoPlayer, modifier: Modifier = Modifier) {
         AndroidView(
             factory = { ctx ->
                 PlayerView(ctx).apply {
-                    this.player = player
+                    setPlayer(player)
                     useController = true
                     resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                     layoutParams = ViewGroup.LayoutParams(
@@ -201,7 +201,7 @@ private fun PlayerPanel(player: ExoPlayer, modifier: Modifier = Modifier) {
                     )
                 }
             },
-            update = { it.player = player },
+            update = { it.setPlayer(player) },
             modifier = Modifier.fillMaxSize()
         )
         Box(Modifier.align(Alignment.TopStart).padding(10.dp).clip(RoundedCornerShape(5.dp)).background(Color(0xCCB91C1C)).padding(horizontal = 8.dp, vertical = 4.dp)) {
