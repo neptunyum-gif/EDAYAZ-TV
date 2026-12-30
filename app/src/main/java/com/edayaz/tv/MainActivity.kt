@@ -621,7 +621,36 @@ private fun EdayazTvApp() {
                                     ChannelList(visibleChannels, selected, Modifier.weight(1f), { playChannel(it) }, { editChannel = it; editOrder = it.number.toString() })
                                 }
                             } else {
-                                PlayerSurface(player, Modifier.fillMaxWidth().weight(0.92f).clip(RoundedCornerShape(14.dp)), onClick = { fullScreen = true }, transitionKey = selected)
+                                Box(Modifier.fillMaxWidth().weight(0.92f).clip(RoundedCornerShape(14.dp))) {
+                                    PlayerSurface(player, Modifier.fillMaxSize(), onClick = { fullScreen = true }, transitionKey = selected)
+                                    GestureLayer(
+                                        modifier = Modifier.fillMaxSize(),
+                                        onCircle = { multiView = true; activeCategory = ""; groupPage = 0; player.pause() },
+                                        onTap = { fullScreen = true },
+                                        onLongPress = { fullScreen = true; overlayList = true; verticalOverlay = false },
+                                        onSwipe = { direction ->
+                                            if (channels.isNotEmpty()) {
+                                                val target = (selected + direction).coerceIn(0, channels.lastIndex)
+                                                channels.getOrNull(target)?.let { playChannel(it) }
+                                            }
+                                        },
+                                        onDiagonal = { categoryPicker = true; player.pause() },
+                                        onVoice = { startVoiceSearch() },
+                                        onVolume = { delta ->
+                                            val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                                            audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, if (delta < 0f) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER, 0)
+                                        },
+                                        onBrightness = { delta ->
+                                            (context as? android.app.Activity)?.window?.let { window ->
+                                                val attrs = window.attributes
+                                                val current = if (attrs.screenBrightness < 0f) 0.5f else attrs.screenBrightness
+                                                attrs.screenBrightness = (current + if (delta < 0f) 0.08f else -0.08f).coerceIn(0.05f, 1f)
+                                                window.attributes = attrs
+                                            }
+                                        },
+                                        onDoubleTap = { fullScreen = true; overlayList = true; verticalOverlay = true }
+                                    )
+                                }
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Text(status, color = if (isPlaying) Orange else Muted, fontSize = 10.sp, modifier = Modifier.weight(1f), maxLines = 1)
                                     IconButton(onClick = { fullScreen = true }) { Icon(Icons.Default.Fullscreen, "Tam ekran", tint = Orange) }
