@@ -289,7 +289,7 @@ private fun EdayazTvApp() {
                         if (landscape) {
                             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Column(Modifier.weight(1.35f)) {
-                                    PlayerSurface(player, Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(14.dp)))
+                                    PlayerSurface(player, Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(14.dp)), onClick = { fullScreen = true })
                                     Text(status, color = if (isPlaying) Orange else Muted, fontSize = 11.sp, modifier = Modifier.padding(vertical = 5.dp))
                                     UrlControls(streamUrl, { streamUrl = it }, { playUrl() }, { player.pause() })
                                     Button(onClick = { fullScreen = true }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.Fullscreen, null); Text(" Tam ekran") }
@@ -297,7 +297,7 @@ private fun EdayazTvApp() {
                                 ChannelList(channels, selected, Modifier.weight(1f), { playChannel(it) })
                             }
                         } else {
-                            PlayerSurface(player, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)))
+                            PlayerSurface(player, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp)), onClick = { fullScreen = true })
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(status, color = if (isPlaying) Orange else Muted, fontSize = 10.sp, modifier = Modifier.weight(1f), maxLines = 1)
                                 IconButton(onClick = { fullScreen = true }) { Icon(Icons.Default.Fullscreen, "Tam ekran", tint = Orange) }
@@ -338,15 +338,18 @@ private fun GestureLayer(modifier: Modifier, onCircle: () -> Unit, onDiagonal: (
 }
 
 @Composable
-private fun PlayerSurface(player: ExoPlayer, modifier: Modifier = Modifier) {
-    AndroidView(
-        factory = { ctx -> PlayerView(ctx).apply {
-            setPlayer(player); useController = true; resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-        } },
-        update = { it.setPlayer(player) },
-        modifier = modifier.background(Color.Black)
-    )
+private fun PlayerSurface(player: ExoPlayer, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+    Box(modifier.background(Color.Black)) {
+        AndroidView(
+            factory = { ctx -> PlayerView(ctx).apply {
+                setPlayer(player); useController = onClick == null; resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            } },
+            update = { it.setPlayer(player); it.useController = onClick == null },
+            modifier = Modifier.fillMaxSize()
+        )
+        if (onClick != null) Box(Modifier.fillMaxSize().clickable(onClick = onClick))
+    }
 }
 
 @Composable
