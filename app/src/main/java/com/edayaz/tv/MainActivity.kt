@@ -1343,7 +1343,7 @@ private fun ChannelList(
     favorites: Set<String> = emptySet(), onFavorite: (String) -> Unit = {}
 ) {
     LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
-        items(channels, key = { it.number }) { ch ->
+        items(channels, key = { it.url }) { ch ->
             ChannelRow(ch, selected == ch.number - 1, Modifier.fillMaxWidth(), { onSelect(ch) }, { onLongPress(ch) },
                 favorite = ch.url in favorites, onFavorite = { onFavorite(ch.url) })
         }
