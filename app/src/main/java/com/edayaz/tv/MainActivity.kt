@@ -928,8 +928,10 @@ private fun EdayazTvApp() {
                             onDiagonal = { },
                             onVoice = { startVoiceSearch() },
                             onVolume = { delta ->
-                                val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                                audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, if (delta < 0f) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER, 0)
+                                if (castActive) TvCastSupport.adjustVolume(context, delta) else {
+                                    val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                                    audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, if (delta < 0f) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER, 0)
+                                }
                             },
                             onBrightness = { delta ->
                                 (context as? android.app.Activity)?.window?.let { window ->
@@ -1085,7 +1087,10 @@ private fun EdayazTvApp() {
                                     }
                                     Text("${channels.size} kanal • ${playlistName}", color = Muted, fontSize = 10.sp, maxLines = 1)
                                 }
-                                IconButton(onClick = { drawerOpen = true }) { Icon(Icons.Default.Menu, "Menüyü aç", tint = Orange) }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    AndroidView(factory = { TvCastSupport.routeButton(it) }, modifier = Modifier.size(42.dp))
+                                    IconButton(onClick = { drawerOpen = true }) { Icon(Icons.Default.Menu, "Menüyü aç", tint = Orange) }
+                                }
                             }
                             if (landscape) {
                                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1114,8 +1119,10 @@ private fun EdayazTvApp() {
                                         onDiagonal = { },
                                         onVoice = { startVoiceSearch() },
                                         onVolume = { delta ->
-                                            val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                                            audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, if (delta < 0f) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER, 0)
+                                            if (castActive) TvCastSupport.adjustVolume(context, delta) else {
+                                                val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                                                audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, if (delta < 0f) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER, 0)
+                                            }
                                         },
                                         onBrightness = { delta ->
                                             (context as? android.app.Activity)?.window?.let { window ->
