@@ -376,9 +376,8 @@ private fun EdayazTvApp() {
         val bundled = runCatching {
             val rawAsset = context.assets.open("edayaz-birlesik.m3u.gz.b64").bufferedReader(Charsets.UTF_8).use { it.readText() }
             // Asset header and payload may be separated by a literal backslash-n, not a real newline.
-            val encoded = rawAsset.substringAfter("base64.", "")
-                .replace("\\n", "")
-                .filterNot { it.isWhitespace() }
+            val payload = rawAsset.substringAfter("\\n", "").ifBlank { rawAsset.substringAfter('\n', "") }
+            val encoded = payload.filterNot { it.isWhitespace() }
             require(encoded.startsWith("H4sIA")) { "Dahili kanal dosyasının kodlaması geçersiz." }
             val compressed = Base64.decode(encoded, Base64.DEFAULT)
             java.util.zip.GZIPInputStream(java.io.ByteArrayInputStream(compressed)).bufferedReader(Charsets.UTF_8).use { it.readText() }
