@@ -257,7 +257,7 @@ private fun fetchRadioBrowserStations(countryCode: String = "TR", countryName: S
                 if (codec.isNotBlank() && codec !in setOf("mp3", "aac", "ogg", "opus", "flac", "mpeg")) continue
                 val logo = item.optString("favicon").takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) }
                 val id = item.optString("stationuuid").ifBlank { stream.substringBefore("?") }
-                stations.putIfAbsent(id, TvChannel(stations.size + 1, name, country, stream, logo, tags, country))
+                if (!stations.containsKey(id)) stations[id] = TvChannel(stations.size + 1, name, country, stream, logo, tags, country)
             }
         }
     }
