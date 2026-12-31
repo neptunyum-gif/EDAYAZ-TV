@@ -375,6 +375,8 @@ private fun EdayazTvApp() {
     var favoritesMode by remember { mutableStateOf(false) }
     var nonworkingMode by remember { mutableStateOf(false) }
     var nonworkingChannelUrls by remember { mutableStateOf(context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).getStringSet("nonworking_channel_urls", emptySet())?.toSet() ?: emptySet()) }
+    var lastCheckedUrls by remember { mutableStateOf(context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).getStringSet("last_check_checked_urls", emptySet())?.toSet() ?: emptySet()) }
+    var lastFailedUrls by remember { mutableStateOf(context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).getStringSet("last_check_failed_urls", emptySet())?.toSet() ?: emptySet()) }
     var screenLocked by remember { mutableStateOf(false) }
     var castActive by remember { mutableStateOf(TvCastSupport.isConnected(context)) }
     LaunchedEffect(Unit) { while (true) { castActive = TvCastSupport.isConnected(context); delay(1000) } }
@@ -860,7 +862,8 @@ private fun EdayazTvApp() {
                         }
                         Text("${favoriteChannels.size} favori", color = Orange)
                         ChannelList(favoriteChannels, selected, Modifier.weight(1f), { playChannel(it) }, { editChannel = it; editOrder = it.number.toString() }, favorites,
-                            onFavorite = { url -> favorites = if (url in favorites) favorites - url else favorites + url })
+                            onFavorite = { url -> favorites = if (url in favorites) favorites - url else favorites + url },
+                            checkedUrls = lastCheckedUrls, failedUrls = lastFailedUrls)
                     }
                 }
                 nonworkingMode -> {
@@ -893,7 +896,10 @@ private fun EdayazTvApp() {
                                         batchCsvPath = info.outputData.getString("csv_path")
                                         batchXlsxPath = info.outputData.getString("xlsx_path")
                                         batchProgressText = "Tamamlandı: $batchDone kanal • Sorunlu: $batchFailed"
-                                        nonworkingChannelUrls = context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).getStringSet("nonworking_channel_urls", emptySet())?.toSet() ?: emptySet()
+                                        val checkPrefs = context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE)
+                                        nonworkingChannelUrls = checkPrefs.getStringSet("nonworking_channel_urls", emptySet())?.toSet() ?: emptySet()
+                                        lastCheckedUrls = checkPrefs.getStringSet("last_check_checked_urls", emptySet())?.toSet() ?: emptySet()
+                                        lastFailedUrls = checkPrefs.getStringSet("last_check_failed_urls", emptySet())?.toSet() ?: emptySet()
                                         batchWorkId = null
                                         break
                                     }
@@ -1509,12 +1515,14 @@ private fun UrlControls(url: String, onUrl: (String) -> Unit, onPlay: () -> Unit
 private fun ChannelList(
     channels: List<TvChannel>, selected: Int, modifier: Modifier,
     onSelect: (TvChannel) -> Unit, onLongPress: (TvChannel) -> Unit,
-    favorites: Set<String> = emptySet(), onFavorite: (String) -> Unit = {}
+    favorites: Set<String> = emptySet(), onFavorite: (String) -> Unit = {},
+    checkedUrls: Set<String> = emptySet(), failedUrls: Set<String> = emptySet()
 ) {
     LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
         items(channels, key = { it.url }) { ch ->
             ChannelRow(ch, selected == ch.number - 1, Modifier.fillMaxWidth(), { onSelect(ch) }, { onLongPress(ch) },
-                favorite = ch.url in favorites, onFavorite = { onFavorite(ch.url) })
+                favorite = ch.url in favorites, onFavorite = { onFavorite(ch.url) },
+                health = if (ch.url in failedUrls) 2 else if (ch.url in checkedUrls) 1 else 0)
         }
     }
 }
@@ -1543,7 +1551,7 @@ private fun countryFlag(raw: String): String {
 }
 
 @Composable
-private fun ChannelRow(ch: TvChannel, selected: Boolean, modifier: Modifier, onClick: () -> Unit, onLongPress: () -> Unit = {}, favorite: Boolean = false, onFavorite: () -> Unit = {}) {
+private fun ChannelRow(ch: TvChannel, selected: Boolean, modifier: Modifier, onClick: () -> Unit, onLongPress: () -> Unit = {}, favorite: Boolean = false, onFavorite: () -> Unit = {}, health: Int = 0) {
     Row(modifier.clip(RoundedCornerShape(11.dp)).background(if (selected) Color(0xFF382719) else Panel)
         .border(1.dp, if (selected) Orange else Color(0xFF263449), RoundedCornerShape(11.dp))
         .pointerInput(ch.url) {
@@ -1593,6 +1601,7 @@ private fun ChannelRow(ch: TvChannel, selected: Boolean, modifier: Modifier, onC
         Column(Modifier.weight(1f)) {
             Text(ch.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1)
         }
+        Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(when (health) { 2 -> Color(0xFFE05252); 1 -> Color(0xFF36C979); else -> Color(0xFFE6B84A) }))
         IconButton(onClick = onFavorite, modifier = Modifier.size(32.dp)) {
             Icon(if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "Favori", tint = if (favorite) Orange else Muted)
         }
