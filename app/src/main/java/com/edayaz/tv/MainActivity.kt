@@ -1213,6 +1213,7 @@ private fun YoutubeSection(query: String, onQuery: (String) -> Unit, favorites: 
 @Composable
 private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedUrl: String, isPlaying: Boolean, onPlay: (TvChannel) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var amplitude by remember { mutableFloatStateOf(0.08f) }
     var permissionGranted by remember { mutableStateOf(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { permissionGranted = it }
