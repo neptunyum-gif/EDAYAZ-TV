@@ -551,7 +551,6 @@ private fun EdayazTvApp() {
                     if (!target.exists()) runCatching { target.writeText(contents, Charsets.UTF_8) }
                 }
             }
-            refreshPlaylistProfiles()
         }
     }
 
