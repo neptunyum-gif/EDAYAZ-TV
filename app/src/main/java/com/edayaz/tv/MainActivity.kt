@@ -317,6 +317,40 @@ private fun RadioVisualizer(spectrum: List<Float>, style: Int) {
                     drawLine(if (index % 3 == 0) Color(0xFFFF8A24) else Color(0xFF24DCC8), start, end, strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
                 }
             }
+            4 -> {
+                // Mirrored spectrum: paired bars grow from a central baseline.
+                val gap = 2.dp.toPx()
+                val barWidth = ((size.width - gap * (count - 1)) / count).coerceAtLeast(1.5f)
+                values.take(count).forEachIndexed { index, raw ->
+                    val h = (raw.coerceIn(0.035f, 1f) * size.height * 0.42f).coerceAtLeast(3.dp.toPx())
+                    val x = index * (barWidth + gap)
+                    val color = when (index % 3) {
+                        0 -> Color(0xFF24DCC8)
+                        1 -> Color(0xFF6D8FFF)
+                        else -> Color(0xFFFF8A24)
+                    }
+                    drawRoundRect(color.copy(alpha = 0.92f), Offset(x, centerY - h), androidx.compose.ui.geometry.Size(barWidth, h), androidx.compose.ui.geometry.CornerRadius(barWidth / 2f))
+                    drawRoundRect(color.copy(alpha = 0.48f), Offset(x, centerY + 2.dp.toPx()), androidx.compose.ui.geometry.Size(barWidth, h * 0.72f), androidx.compose.ui.geometry.CornerRadius(barWidth / 2f))
+                }
+                drawLine(Color(0xFF52647D), Offset(0f, centerY), Offset(size.width, centerY), 1.dp.toPx())
+            }
+            5 -> {
+                // Circular waveform: a continuous audio-driven ring with a soft halo.
+                val radius = minOf(size.width, size.height) * 0.29f
+                val path = Path()
+                values.take(count).forEachIndexed { index, raw ->
+                    val angle = (Math.PI * 2.0 * index / count - Math.PI / 2.0).toFloat()
+                    val r = radius + raw.coerceIn(0.035f, 1f) * 24.dp.toPx()
+                    val point = Offset(centerX + kotlin.math.cos(angle) * r, centerY + kotlin.math.sin(angle) * r)
+                    if (index == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
+                }
+                path.close()
+                drawCircle(Color(0xFF24DCC8).copy(alpha = 0.12f), radius + 28.dp.toPx(), Offset(centerX, centerY))
+                drawPath(path, Color(0xFF24DCC8).copy(alpha = 0.18f), style = Stroke(width = 9.dp.toPx(), cap = StrokeCap.Round))
+                drawPath(path, brush = Brush.sweepGradient(listOf(Color(0xFF24DCC8), Color(0xFF6D8FFF), Color(0xFFFF8A24), Color(0xFF24DCC8)), Offset(centerX, centerY)), style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
+                drawCircle(Color(0xFF0D1728), radius * 0.62f, Offset(centerX, centerY))
+                drawCircle(Color(0xFF24DCC8).copy(alpha = 0.65f), radius * 0.62f, Offset(centerX, centerY), style = Stroke(width = 1.dp.toPx()))
+            }
             else -> {
                 // Particle field: each FFT bin drives a point's orbit radius and size.
                 val maxRadius = minOf(size.width, size.height) * 0.43f
@@ -2107,7 +2141,7 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
     var radioChannels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
     var radioLoading by remember { mutableStateOf(false) }
     var radioStatus by remember { mutableStateOf("Türkiye radyo istasyonları hazırlanıyor…") }
-    var visualizerStyle by remember { mutableIntStateOf(prefs.getInt("radio_visualizer_style", 0).coerceIn(0, 3)) }
+    var visualizerStyle by remember { mutableIntStateOf(prefs.getInt("radio_visualizer_style", 0).coerceIn(0, 5)) }
     var search by remember { mutableStateOf("") }
     var activeFilter by remember { mutableStateOf("Tümü") }
     val filters = listOf("Tümü", "Türkçe Pop", "Pop", "Rock", "Jazz", "Türkü", "Arabesk", "Klasik", "Halk Müziği", "Elektronik", "Dans", "Hip-Hop", "Dini")
@@ -2314,7 +2348,7 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
             }
             RadioVisualizer(spectrum.toList(), visualizerStyle)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                listOf("Neon", "Dalga", "Halka", "Parçacık").forEachIndexed { index, label ->
+                listOf("Neon", "Dalga", "Halka", "Parçacık", "Ayna", "Orbit").forEachIndexed { index, label ->
                     FilterChip(
                         selected = visualizerStyle == index,
                         onClick = { visualizerStyle = index; prefs.edit().putInt("radio_visualizer_style", index).apply() },
