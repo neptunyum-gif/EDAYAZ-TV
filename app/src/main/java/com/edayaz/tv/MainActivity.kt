@@ -553,6 +553,22 @@ private fun EdayazTvApp() {
             status = "${channel.name} yükleniyor…"
         }.onFailure { status = "Yayın başlatılamadı: ${it.localizedMessage ?: "adres hatası"}" }
     }
+    fun playRadioStation(station: TvChannel) {
+        streamUrl = station.url
+        context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).edit()
+            .putString("radio_last_station_url", station.url)
+            .putString("radio_last_station_name", station.name).apply()
+        if (castActive && TvCastSupport.play(context, station.url, station.name)) {
+            player.pause()
+            status = "${station.name} Chromecast'e gönderildi • Telefon kumanda olarak kullanılabilir"
+        } else runCatching {
+            player.setMediaItem(MediaItem.fromUri(station.url))
+            player.prepare()
+            player.playWhenReady = true
+            status = "${station.name} yükleniyor…"
+        }.onFailure { status = "Radyo başlatılamadı: ${it.localizedMessage ?: "adres hatası"}" }
+    }
+
     fun playUrl() {
         val u = streamUrl.trim()
         if (!(u.startsWith("http://", true) || u.startsWith("https://", true))) { status = "Geçerli bir http/https yayın adresi girin"; return }
@@ -1096,7 +1112,7 @@ private fun EdayazTvApp() {
                             onFavorite = { url -> favorites = if (url in favorites) favorites - url else favorites + url })
                     }
                 }
-                radioMode -> RadioSection(channels.filter { it.category.contains("radio", true) || it.category.contains("radyo", true) }, player, streamUrl, isPlaying, { playChannel(it) }, { radioMode = false })
+                radioMode -> RadioSection(channels.filter { it.category.contains("radio", true) || it.category.contains("radyo", true) }, player, streamUrl, isPlaying, { playRadioStation(it) }, { radioMode = false })
                 youtubeMode -> YoutubeSection(
                     query = youtubeQuery, onQuery = { youtubeQuery = it }, favorites = favorites,
                     onFavorite = { handle -> favorites = if (handle in favorites) favorites - handle else favorites + handle },
