@@ -1056,7 +1056,7 @@ private fun EdayazTvApp() {
                             onDoubleTap = { if (!screenLocked) { overlayList = true; verticalOverlay = true } }
                         )
                         if (screenLocked) Box(Modifier.fillMaxSize().background(Color(0x66000000)), contentAlignment = Alignment.Center) {
-                            Text("EKRAN KİLİTLİ\\nAçmak için 2 saniye basılı tutun", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xDD101828)).padding(18.dp))
+                            Text("EKRAN KİLİTLİ\nAçmak için 2 saniye basılı tutun", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xDD101828)).padding(18.dp))
                         }
                         if (playbackControlsVisible && !overlayList && !screenLocked) {
                             Row(Modifier.align(Alignment.Center).clip(RoundedCornerShape(24.dp))
@@ -1068,7 +1068,7 @@ private fun EdayazTvApp() {
                                 IconButton(onClick = { playbackControlsVisible = false }) { Icon(Icons.Default.Close, "Kontrolleri kapat", tint = Color.White) }
                             }
                         }
-                        Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        if (!screenLocked) Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text("EDAYAZ TV", color = Color.White, fontWeight = FontWeight.Black, fontSize = 17.sp)
                             Row(verticalAlignment = Alignment.CenterVertically) { IconButton(onClick = { screenLocked = true; overlayList = false; playbackControlsVisible = false }) { Icon(Icons.Default.Lock, "Ekranı kilitle", tint = Orange) }; AndroidView(factory = { TvCastSupport.routeButton(it) }, modifier = Modifier.size(42.dp)); IconButton(onClick = { startVoiceSearch() }) { Icon(Icons.Default.Mic, "Sesli kanal ara", tint = Orange) }; TextButton(onClick = { overlayList = true }) { Text("KANALLAR", color = Orange) }; IconButton(onClick = { fullScreen = false; overlayList = false }) { Icon(Icons.Default.Close, "Tam ekrandan çık", tint = Color.White) } }
                         }
