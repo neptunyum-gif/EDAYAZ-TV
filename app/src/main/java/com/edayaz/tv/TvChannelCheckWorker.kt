@@ -54,8 +54,7 @@ internal class TvChannelCheckWorker(
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val cm = applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val caps = cm.getNetworkCapabilities(cm.activeNetwork)
-        if (caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) != true) return@withContext Result.retry()
+        if (!hasValidatedWifi(cm)) return@withContext Result.retry()
 
         val playlist = inputData.getString(KEY_PLAYLIST)?.let(::File)
             ?: return@withContext Result.failure()
@@ -87,15 +86,13 @@ internal class TvChannelCheckWorker(
         }
         for (index in startIndex until entries.size) {
             if (isStopped) { saveCheckpoint(index); return@withContext Result.failure() }
-            val currentCaps = cm.getNetworkCapabilities(cm.activeNetwork)
-            if (currentCaps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) != true) {
+            if (!hasValidatedWifi(cm)) {
                 saveCheckpoint(index)
                 return@withContext Result.retry()
             }
             val entry = entries[index]
             val reason = checkUrl(entry.url, timeout)
-            val afterCheckCaps = cm.getNetworkCapabilities(cm.activeNetwork)
-            if (afterCheckCaps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) != true) {
+            if (!hasValidatedWifi(cm)) {
                 saveCheckpoint(index)
                 return@withContext Result.retry()
             }
@@ -141,6 +138,13 @@ internal class TvChannelCheckWorker(
             "csv_path" to csv.absolutePath,
             "xlsx_path" to xlsx.absolutePath
         ))
+    }
+
+    private fun hasValidatedWifi(cm: ConnectivityManager): Boolean {
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+        return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
 
     private fun parseEntries(text: String): List<Entry> {
