@@ -60,7 +60,7 @@ internal object TvProtectionStore {
     fun setRecovery(context: Context, question: String, answer: String) {
         require(question.trim().length >= 5 && answer.trim().length >= 2)
         prefs(context).edit().putString("recovery_question", question.trim()).apply()
-        saveHash(context, "recovery", answer.trim().lowercase(java.util.Locale.ROOT))
+        saveHash(context, "recovery", answer.trim().lowercase(java.util.Locale("tr", "TR")))
     }
     fun recoveryQuestion(context: Context) = prefs(context).getString("recovery_question", null)
     fun verifyRecovery(context: Context, answer: String) =
