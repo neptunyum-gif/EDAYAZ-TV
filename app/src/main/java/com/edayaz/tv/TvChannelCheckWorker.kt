@@ -44,7 +44,8 @@ internal class TvChannelCheckWorker(
         fun request(playlist: File, profile: Int = 1) =
             OneTimeWorkRequestBuilder<TvChannelCheckWorker>()
                 .setInputData(workDataOf(KEY_PLAYLIST to playlist.absolutePath, KEY_PROFILE to profile))
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.UNMETERED).build())
+                // Allow the worker to wake on any connected network, then enforce Wi-Fi + validated internet before any URL probe.
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .addTag("edayaz-tv-channel-check")
                 .build()
     }
