@@ -323,6 +323,8 @@ private fun EdayazTvApp() {
     var playbackControlsVisible by remember { mutableStateOf(false) }
     var youtubeLastUrl by remember { mutableStateOf("https://youtube.com/playlist?list=PLDqeHyMqCZ2xUIg82higJdctXBHjB6baQ") }
     var showPlaylistManager by remember { mutableStateOf(false) }
+    var parentalControlMode by remember { mutableStateOf(false) }
+    var lockedChannelUrls by remember { mutableStateOf(TvProtectionStore.lockedUrls(context)) }
     var profileNameInput by remember { mutableStateOf("") }
     var savedProfileNames by remember { mutableStateOf(emptyList<String>()) }
 
@@ -514,11 +516,12 @@ private fun EdayazTvApp() {
         onDispose { player.removeListener(listener); player.release() }
     }
 
+    val unlockedChannels = channels.filter { it.url !in lockedChannelUrls }
     val normalizedVoiceQuery = voiceQuery.lowercase(java.util.Locale("tr", "TR"))
-    val visibleChannels = if (normalizedVoiceQuery.isBlank()) channels else channels.filter { it.name.lowercase(java.util.Locale("tr", "TR")).contains(normalizedVoiceQuery) || it.category.lowercase(java.util.Locale("tr", "TR")).contains(normalizedVoiceQuery) }
-    val categories = channels.map { categoryName(it.category) }.distinct().sorted()
-    val categoryChannels = channels.filter { categoryName(it.category) == activeCategory }
-    val currentSet = if (activeCategory.isBlank()) channels else categoryChannels
+    val visibleChannels = (if (normalizedVoiceQuery.isBlank()) unlockedChannels else unlockedChannels.filter { it.name.lowercase(java.util.Locale("tr", "TR")).contains(normalizedVoiceQuery) || it.category.lowercase(java.util.Locale("tr", "TR")).contains(normalizedVoiceQuery) })
+    val categories = unlockedChannels.map { categoryName(it.category) }.distinct().sorted()
+    val categoryChannels = unlockedChannels.filter { categoryName(it.category) == activeCategory }
+    val currentSet = if (activeCategory.isBlank()) unlockedChannels else categoryChannels
     val pageCount = (currentSet.size + 9) / 10
     val pageChannels = currentSet.drop(groupPage * 10).take(10)
 
@@ -624,6 +627,18 @@ private fun EdayazTvApp() {
                 )
             }
             when {
+                parentalControlMode -> ParentalControlScreen(
+                    context = context,
+                    channels = channels.map { it.url to it.name },
+                    initialLocked = lockedChannelUrls,
+                    onSave = { saved ->
+                        lockedChannelUrls = saved
+                        TvProtectionStore.saveLockedUrls(context, saved)
+                        if (streamUrl in saved) { player.stop(); isPlaying = false; status = "Kilitli kanal durduruldu." }
+                        parentalControlMode = false
+                    },
+                    onBack = { parentalControlMode = false }
+                )
                 countryMode -> CountryMapScreen(
                     onBack = { countryMode = false },
                     onCountrySelected = { code, name ->
@@ -947,6 +962,7 @@ private fun EdayazTvApp() {
                                 NavigationDrawerItem(label = { Text("Radyo") }, selected = false, onClick = { drawerOpen = false; youtubeMode = false; radioMode = true }, icon = { Text("♫") })
                                 NavigationDrawerItem(label = { Text("Sesli kanal ara") }, selected = false, onClick = { drawerOpen = false; startVoiceSearch() }, icon = { Icon(Icons.Default.Mic, null) })
                                 NavigationDrawerItem(label = { Text("kanallar.m3u yükle") }, selected = false, onClick = { drawerOpen = false; picker.launch(arrayOf("audio/x-mpegurl", "application/x-mpegURL", "text/plain", "*/*")) }, icon = { Icon(Icons.Default.Search, null) })
+                                NavigationDrawerItem(label = { Text("Ebeveyn kontrolü / Kanal kilidi") }, selected = false, onClick = { drawerOpen = false; parentalControlMode = true }, icon = { Text("🔒") })
                                 NavigationDrawerItem(label = { Text("Kanal listelerim / Orijinale dön") }, selected = false, onClick = { drawerOpen = false; refreshPlaylistProfiles(); showPlaylistManager = true }, icon = { Text("≡") })
                                 NavigationDrawerItem(label = { Text("Kanal sırasını kaydet") }, selected = false, onClick = { saveChannels(); drawerOpen = false }, icon = { Text("K") })
                                 NavigationDrawerItem(label = { Text("Listeyi dışa aktar") }, selected = false, onClick = { exportLauncher.launch("kanallar.m3u"); drawerOpen = false }, icon = { Text("D") })
