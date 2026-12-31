@@ -365,6 +365,7 @@ private fun EdayazTvApp() {
     var batchFailed by remember { mutableIntStateOf(0) }
     var batchCsvPath by remember { mutableStateOf<String?>(null) }
     var batchXlsxPath by remember { mutableStateOf<String?>(null) }
+    var favoritesMode by remember { mutableStateOf(false) }
     var nonworkingMode by remember { mutableStateOf(false) }
     var nonworkingChannelUrls by remember { mutableStateOf(context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).getStringSet("nonworking_channel_urls", emptySet())?.toSet() ?: emptySet()) }
     var castActive by remember { mutableStateOf(TvCastSupport.isConnected(context)) }
@@ -721,6 +722,18 @@ private fun EdayazTvApp() {
                 )
             }
             when {
+                favoritesMode -> {
+                    val favoriteChannels = (channels + worldChannels).distinctBy { it.url }.filter { it.url in favorites && it.url !in lockedChannelUrls }
+                    Column(Modifier.fillMaxSize().background(Navy).padding(14.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { favoritesMode = false }) { Icon(Icons.Default.ArrowBack, "Geri", tint = Color.White) }
+                            Text("FAVORİ KANALLAR", color = Color.White, fontWeight = FontWeight.Black)
+                        }
+                        Text("${favoriteChannels.size} favori", color = Orange)
+                        ChannelList(favoriteChannels, selected, Modifier.weight(1f), { playChannel(it) }, { editChannel = it; editOrder = it.number.toString() }, favorites,
+                            onFavorite = { url -> favorites = if (url in favorites) favorites - url else favorites + url })
+                    }
+                }
                 nonworkingMode -> {
                     Column(Modifier.fillMaxSize().background(Navy).padding(14.dp)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -971,7 +984,9 @@ private fun EdayazTvApp() {
                                 items(if (voiceQuery.isBlank()) unlockedChannels else visibleChannels, key = { it.number }) { ch ->
                                     ChannelRow(ch, selected == ch.number - 1, Modifier.fillMaxWidth(),
                                         onClick = { overlayList = false; playChannel(ch) },
-                                        onLongPress = { editChannel = ch; editOrder = ch.number.toString() })
+                                        onLongPress = { editChannel = ch; editOrder = ch.number.toString() },
+                                        favorite = ch.url in favorites,
+                                        onFavorite = { favorites = if (ch.url in favorites) favorites - ch.url else favorites + ch.url })
                                 }
                             }
                         } else if (overlayList) {
@@ -1203,6 +1218,7 @@ private fun EdayazTvApp() {
                                     fullBackupExportLauncher.launch("EDAYAZ_TV_Tam_Yedek_$stamp.zip")
                                 }, icon = { Text("⬆") })
                                 NavigationDrawerItem(label = { Text("Tam yedek ekle") }, selected = false, onClick = { drawerOpen = false; fullBackupImportLauncher.launch(arrayOf("application/zip", "application/octet-stream")) }, icon = { Text("⬇") })
+                                NavigationDrawerItem(label = { Text("Favoriler") }, selected = false, onClick = { drawerOpen = false; favoritesMode = true }, icon = { Icon(Icons.Default.Favorite, null, tint = Orange) })
                                 NavigationDrawerItem(label = { Text("Çalışmayan Kanallar") }, selected = false, onClick = { drawerOpen = false; nonworkingChannelUrls = context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).getStringSet("nonworking_channel_urls", emptySet())?.toSet() ?: emptySet(); nonworkingMode = true }, icon = { Text("⚠") })
                                 NavigationDrawerItem(label = { Text("Toplu kanal kontrolü (Wi-Fi)") }, selected = false, onClick = { drawerOpen = false; batchCheckMode = true; batchWorkId = null; batchProgressText = "Henüz kontrol başlatılmadı." }, icon = { Text("✓") })
                                 NavigationDrawerItem(label = { Text("Ebeveyn kontrolü / Kanal kilidi") }, selected = false, onClick = { drawerOpen = false; parentalControlMode = true }, icon = { Text("🔒") })
