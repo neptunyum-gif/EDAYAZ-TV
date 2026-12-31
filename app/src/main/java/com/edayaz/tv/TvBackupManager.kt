@@ -11,6 +11,8 @@ import java.io.ByteArrayOutputStream
 
 internal data class TvBackupPayload(
     val playlist: String,
+    val countryPlaylist: String,
+    val worldPlaylist: String,
     val favorites: Set<String>,
     val lockedUrls: Set<String>,
     val preferences: Map<String, Any>,
@@ -24,7 +26,9 @@ internal object TvBackupManager {
         context: Context,
         playlist: String,
         favorites: Set<String>,
-        lockedUrls: Set<String>
+        lockedUrls: Set<String>,
+        countryPlaylist: String = "",
+        worldPlaylist: String = ""
     ): ByteArray {
         val prefs = context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE)
         val metadata = JSONObject().apply {
@@ -52,6 +56,8 @@ internal object TvBackupManager {
                 zip.closeEntry()
             }
             add("channels.m3u", playlist)
+            if (countryPlaylist.isNotBlank()) add("world-country.m3u", countryPlaylist)
+            if (worldPlaylist.isNotBlank()) add("world-pool.m3u", worldPlaylist)
             add("backup.json", metadata)
             val profileDir = java.io.File(context.filesDir, "playlist_profiles")
             profileDir.listFiles()?.filter { it.isFile && it.extension.equals("m3u", true) }?.forEach { file ->
@@ -85,6 +91,8 @@ internal object TvBackupManager {
         }
         val playlist = entries["channels.m3u"]?.toString(Charsets.UTF_8)
             ?: error("Bu dosyada EDAYAZ TV kanal listesi bulunamadı.")
+        val countryPlaylist = entries["world-country.m3u"]?.toString(Charsets.UTF_8).orEmpty()
+        val worldPlaylist = entries["world-pool.m3u"]?.toString(Charsets.UTF_8).orEmpty()
         val metadata = JSONObject(entries["backup.json"]?.toString(Charsets.UTF_8) ?: "{}")
         require(metadata.optString("format") == "EDAYAZ-TV-BACKUP") { "Yedek dosya biçimi tanınmadı." }
         val favorites = metadata.optJSONArray("favorites").toStringSet()
@@ -104,7 +112,7 @@ internal object TvBackupManager {
             .mapKeys { it.key.removePrefix("profiles/") }
             .mapValues { it.value.toString(Charsets.UTF_8) }
             .filterKeys { it.matches(Regex("[A-Za-z0-9 _-]{1,60}\\.m3u")) }
-        return TvBackupPayload(playlist, favorites, locked, preferences, profiles)
+        return TvBackupPayload(playlist, countryPlaylist, worldPlaylist, favorites, locked, preferences, profiles)
     }
 
     private fun JSONArray?.toStringSet(): Set<String> {
