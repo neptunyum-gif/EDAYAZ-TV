@@ -107,7 +107,7 @@ private val Panel = Color(0xFF111B2D)
 private val Orange = Color(0xFFFF8A24)
 private val Muted = Color(0xFF9AA8BC)
 
-private data class TvChannel(val number: Int, val name: String, val category: String, val url: String, val logo: String? = null, val tags: String = "")
+private data class TvChannel(val number: Int, val name: String, val category: String, val url: String, val logo: String? = null, val tags: String = "", val country: String = "")
 private data class YoutubeChannel(val name: String, val category: String, val handle: String)
 
 private val youtubeChannels = listOf(
@@ -127,6 +127,7 @@ private fun parseM3u(text: String): List<TvChannel> {
     var name = ""
     var group = "GENEL"
     var logo: String? = null
+    var country = ""
     text.lineSequence().take(300_000).forEach { raw ->
         val line = raw.trim().removePrefix("\uFEFF")
         when {
@@ -137,15 +138,16 @@ private fun parseM3u(text: String): List<TvChannel> {
                     ?: line.substringAfterLast(',').trim().ifBlank { "Kanal ${result.size + 1}" }
                 group = attrs["group-title"]?.ifBlank { "GENEL" } ?: "GENEL"
                 logo = attrs["tvg-logo"]?.takeIf { it.startsWith("http", true) }
+                country = attrs["tvg-country"]?.trim().orEmpty()
             }
             line.startsWith("#EXTGRP:", true) -> group = line.substringAfter(':').trim().ifBlank { "GENEL" }
             line.isBlank() || line.startsWith("#") -> Unit
             line.startsWith("http://", true) || line.startsWith("https://", true) -> {
                 val safeUrl = runCatching { URI(line).takeIf { it.scheme in listOf("http", "https") && it.host != null }?.toASCIIString() }.getOrNull()
                 if (safeUrl != null && safeUrl.length <= 8192) {
-                    result += TvChannel(result.size + 1, name.ifBlank { "Kanal ${result.size + 1}" }, group, safeUrl, logo)
+                    result += TvChannel(result.size + 1, name.ifBlank { "Kanal ${result.size + 1}" }, group, safeUrl, logo, "", country)
                 }
-                name = ""; group = "GENEL"; logo = null
+                name = ""; group = "GENEL"; logo = null; country = ""
             }
         }
     }
@@ -211,7 +213,7 @@ private fun fetchRadioBrowserStations(countryCode: String = "TR", countryName: S
                 if (codec.isNotBlank() && codec !in setOf("mp3", "aac", "ogg", "opus", "flac", "mpeg")) continue
                 val logo = item.optString("favicon").takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) }
                 val id = item.optString("stationuuid").ifBlank { stream.substringBefore("?") }
-                stations.putIfAbsent(id, TvChannel(stations.size + 1, name, country, stream, logo, tags))
+                stations.putIfAbsent(id, TvChannel(stations.size + 1, name, country, stream, logo, tags, country))
             }
         }
     }
@@ -1324,6 +1326,29 @@ private fun ChannelList(channels: List<TvChannel>, selected: Int, modifier: Modi
     }
 }
 
+private fun countryFlag(raw: String): String {
+    val value = raw.trim().uppercase(java.util.Locale.ROOT)
+    val code = when (value) {
+        "TURKEY", "TÜRKIYE", "TURKIYE" -> "TR"
+        "UNITED STATES", "USA" -> "US"
+        "UNITED KINGDOM", "UK" -> "GB"
+        "GERMANY", "DEUTSCHLAND" -> "DE"
+        "FRANCE" -> "FR"
+        "ITALY" -> "IT"
+        "SPAIN" -> "ES"
+        "RUSSIA" -> "RU"
+        "JAPAN" -> "JP"
+        "CHINA" -> "CN"
+        "BRAZIL" -> "BR"
+        "INDIA" -> "IN"
+        "CANADA" -> "CA"
+        "AUSTRALIA" -> "AU"
+        else -> value.takeIf { it.matches(Regex("[A-Z]{2}")) }.orEmpty()
+    }
+    if (!code.matches(Regex("[A-Z]{2}"))) return ""
+    return code.map { String(Character.toChars(0x1F1E6 + it.code - 'A'.code)) }.joinToString("")
+}
+
 @Composable
 private fun ChannelRow(ch: TvChannel, selected: Boolean, modifier: Modifier, onClick: () -> Unit, onLongPress: () -> Unit = {}) {
     Row(modifier.clip(RoundedCornerShape(11.dp)).background(if (selected) Color(0xFF382719) else Panel)
@@ -1358,13 +1383,22 @@ private fun ChannelRow(ch: TvChannel, selected: Boolean, modifier: Modifier, onC
             }
         }.padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
         if (!ch.logo.isNullOrBlank()) AsyncImage(model = ch.logo, contentDescription = null, modifier = Modifier.size(34.dp).clip(RoundedCornerShape(7.dp)))
-        else Box(Modifier.size(34.dp).clip(RoundedCornerShape(7.dp)).background(Color(0xFF263449)), contentAlignment = Alignment.Center) {
-            Text("♫", color = Orange, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        else {
+            val hue = (ch.name.hashCode().toLong().and(0x7fffffff) % 360).toFloat()
+            val initials = ch.name.trim().split(Regex("\\s+")).filter { it.isNotBlank() }.take(2).mapNotNull { it.firstOrNull()?.uppercaseChar() }.joinToString("").ifBlank { "TV" }
+            val mark = when (categoryName(ch.category)) { "Haber" -> "H"; "Spor" -> "S"; "Müzik" -> "♫"; "Belgesel" -> "D"; "Çocuk" -> "★"; else -> "TV" }
+            Box(Modifier.size(34.dp).clip(RoundedCornerShape(7.dp)).background(Color.hsv(hue, .58f, .62f)), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(initials, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                    Text(mark, color = Color.White.copy(alpha = .85f), fontSize = 8.sp)
+                }
+            }
         }
+        val flag = countryFlag(ch.country)
+        if (flag.isNotBlank()) Text(flag, fontSize = 17.sp)
         Spacer(Modifier.width(9.dp))
         Column(Modifier.weight(1f)) {
             Text(ch.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1)
-            Text(ch.category, color = Muted, fontSize = 10.sp, maxLines = 1)
         }
         if (selected) Text("●", color = Orange)
     }
