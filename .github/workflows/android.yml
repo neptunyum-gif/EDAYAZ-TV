@@ -1,7 +1,7 @@
 name: Android APK
 on:
   push:
-    branches: [ "main", "master", "levent-version" ]
+    branches: [ "main", "master", "levent-version", "feature/radio-youtube-media-center" ]
   workflow_dispatch:
 permissions:
   contents: write
