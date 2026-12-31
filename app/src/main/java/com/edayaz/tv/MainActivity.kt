@@ -1095,8 +1095,44 @@ private fun YoutubeSection(query: String, onQuery: (String) -> Unit, favorites: 
                     webViewRef = view
                     if (!loaded) { loaded = true; if (view.url.isNullOrBlank()) view.loadUrl(lastUrl) }
                 },
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize().pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(false)
+                        val width = size.width.toFloat()
+                        var previousY = down.position.y
+                        var total = 0f
+                        var ended = false
+                        while (!ended) {
+                            val event = awaitPointerEvent()
+                            event.changes.forEach { change ->
+                                val dy = change.position.y - previousY
+                                previousY = change.position.y
+                                total += dy
+                                if (kotlin.math.abs(total) > 18f) {
+                                    if (down.position.x > width * 0.66f) {
+                                        val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                                        audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, if (dy < 0f) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER, 0)
+                                        gestureHint = "Ses"
+                                    } else if (down.position.x < width * 0.34f) {
+                                        (context as? android.app.Activity)?.window?.let { window ->
+                                            val attrs = window.attributes
+                                            val current = if (attrs.screenBrightness < 0f) 0.5f else attrs.screenBrightness
+                                            attrs.screenBrightness = (current + if (dy < 0f) 0.035f else -0.035f).coerceIn(0.05f, 1f)
+                                            window.attributes = attrs
+                                        }
+                                        gestureHint = "Parlaklık"
+                                    }
+                                }
+                                if (!change.pressed) ended = true
+                            }
+                        }
+                    }
+                }
             )
+            if (gestureHint.isNotBlank()) {
+                LaunchedEffect(gestureHint) { delay(650); gestureHint = "" }
+                Text(gestureHint, color = Color.White, modifier = Modifier.align(Alignment.CenterHorizontally).background(Color(0xCC101828), RoundedCornerShape(16.dp)).padding(14.dp))
+            }
         }
     }
 }
