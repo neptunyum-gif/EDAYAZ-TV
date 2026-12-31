@@ -362,6 +362,8 @@ private fun EdayazTvApp() {
     var batchFailed by remember { mutableIntStateOf(0) }
     var batchCsvPath by remember { mutableStateOf<String?>(null) }
     var batchXlsxPath by remember { mutableStateOf<String?>(null) }
+    var nonworkingMode by remember { mutableStateOf(false) }
+    var nonworkingChannelUrls by remember { mutableStateOf(context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).getStringSet("nonworking_channel_urls", emptySet())?.toSet() ?: emptySet()) }
     var castActive by remember { mutableStateOf(TvCastSupport.isConnected(context)) }
     LaunchedEffect(Unit) { while (true) { castActive = TvCastSupport.isConnected(context); delay(1000) } }
     var profileNameInput by remember { mutableStateOf("") }
@@ -716,6 +718,18 @@ private fun EdayazTvApp() {
                 )
             }
             when {
+                nonworkingMode -> {
+                    Column(Modifier.fillMaxSize().background(Navy).padding(14.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { nonworkingMode = false }) { Icon(Icons.Default.ArrowBack, "Geri", tint = Color.White) }
+                            Text("ÇALIŞMAYAN KANALLAR", color = Color.White, fontWeight = FontWeight.Black)
+                        }
+                        Text("Üç ayrı toplu kontrolde başarısız olan kanallar burada listelenir. Yeniden kontrol edilip çalışanlar bu bölümden otomatik çıkar.", color = Muted, fontSize = 11.sp)
+                        val failedList = channels.filter { it.url in nonworkingChannelUrls && it.url !in lockedChannelUrls }
+                        Text("${failedList.size} kanal", color = Orange, modifier = Modifier.padding(vertical = 8.dp))
+                        ChannelList(failedList, selected, Modifier.weight(1f), { playChannel(it) }, { editChannel = it; editOrder = it.number.toString() })
+                    }
+                }
                 batchCheckMode -> {
                     LaunchedEffect(batchCheckMode, batchWorkId) {
                         val id = batchWorkId ?: return@LaunchedEffect
@@ -734,6 +748,7 @@ private fun EdayazTvApp() {
                                         batchCsvPath = info.outputData.getString("csv_path")
                                         batchXlsxPath = info.outputData.getString("xlsx_path")
                                         batchProgressText = "Tamamlandı: $batchDone kanal • Sorunlu: $batchFailed"
+                                        nonworkingChannelUrls = context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).getStringSet("nonworking_channel_urls", emptySet())?.toSet() ?: emptySet()
                                         batchWorkId = null
                                         break
                                     }
@@ -1178,6 +1193,7 @@ private fun EdayazTvApp() {
                                     fullBackupExportLauncher.launch("EDAYAZ_TV_Tam_Yedek_$stamp.zip")
                                 }, icon = { Text("⬆") })
                                 NavigationDrawerItem(label = { Text("Tam yedek ekle") }, selected = false, onClick = { drawerOpen = false; fullBackupImportLauncher.launch(arrayOf("application/zip", "application/octet-stream")) }, icon = { Text("⬇") })
+                                NavigationDrawerItem(label = { Text("Çalışmayan Kanallar") }, selected = false, onClick = { drawerOpen = false; nonworkingChannelUrls = context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).getStringSet("nonworking_channel_urls", emptySet())?.toSet() ?: emptySet(); nonworkingMode = true }, icon = { Text("⚠") })
                                 NavigationDrawerItem(label = { Text("Toplu kanal kontrolü (Wi-Fi)") }, selected = false, onClick = { drawerOpen = false; batchCheckMode = true; batchWorkId = null; batchProgressText = "Henüz kontrol başlatılmadı." }, icon = { Text("✓") })
                                 NavigationDrawerItem(label = { Text("Ebeveyn kontrolü / Kanal kilidi") }, selected = false, onClick = { drawerOpen = false; parentalControlMode = true }, icon = { Text("🔒") })
                                 NavigationDrawerItem(label = { Text("Kanal listelerim / Orijinale dön") }, selected = false, onClick = { drawerOpen = false; refreshPlaylistProfiles(); showPlaylistManager = true }, icon = { Text("≡") })
