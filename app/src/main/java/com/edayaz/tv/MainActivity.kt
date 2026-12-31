@@ -152,7 +152,25 @@ private fun parseM3u(text: String): List<TvChannel> {
             }
         }
     }
-    return result
+    val uniqueByUrl = linkedMapOf<String, TvChannel>()
+    val qualitySuffix = Regex("""\\s*\\((?:\\d{3,4}p|SD|HD|FHD|UHD|4K)[^)]*\\)\\s*$""", RegexOption.IGNORE_CASE)
+    result.forEach { candidate ->
+        val previous = uniqueByUrl[candidate.url]
+        if (previous == null) {
+            uniqueByUrl[candidate.url] = candidate
+        } else {
+            val previousNameIsQualityTagged = qualitySuffix.containsMatchIn(previous.name)
+            val candidateNameIsQualityTagged = qualitySuffix.containsMatchIn(candidate.name)
+            uniqueByUrl[candidate.url] = previous.copy(
+                name = if (previousNameIsQualityTagged && !candidateNameIsQualityTagged) candidate.name else previous.name,
+                category = if (previous.category.equals("GENEL", true) && !candidate.category.equals("GENEL", true)) candidate.category else previous.category,
+                logo = previous.logo ?: candidate.logo,
+                country = previous.country.ifBlank { candidate.country },
+                tags = previous.tags.ifBlank { candidate.tags }
+            )
+        }
+    }
+    return uniqueByUrl.values.mapIndexed { index, channel -> channel.copy(number = index + 1) }
 }
 
 private fun serializeM3u(channels: List<TvChannel>): String = buildString {
