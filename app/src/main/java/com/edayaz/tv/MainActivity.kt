@@ -341,9 +341,102 @@ private fun RadioVisualizer(spectrum: List<Float>, style: Int) {
 }
 
 class MainActivity : ComponentActivity() {
+    private val crashFileName = "edayaz-last-crash.txt"
+
     @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        installCrashRecorder()
+        val previousCrash = java.io.File(filesDir, crashFileName)
+        if (previousCrash.exists()) {
+            val report = runCatching { previousCrash.readText(Charsets.UTF_8) }.getOrDefault("Çökme kaydı okunamadı.")
+            showCrashReport(report)
+            return
+        }
+        launchMainUi()
+    }
+
+    private fun installCrashRecorder() {
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            runCatching {
+                val report = buildString {
+                    appendLine("EDAYAZ TV - ÇÖKME RAPORU")
+                    appendLine("Android: ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})")
+                    appendLine("Cihaz: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
+                    appendLine("Uygulama: ${packageName}")
+                    appendLine("İş parçacığı: ${thread.name}")
+                    appendLine("Zaman: ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date())}")
+                    appendLine()
+                    error.printStackTrace(java.io.PrintWriter(this))
+                }
+                java.io.File(filesDir, crashFileName).writeText(report, Charsets.UTF_8)
+            }
+            previous?.uncaughtException(thread, error)
+                ?: run {
+                    android.os.Process.killProcess(android.os.Process.myPid())
+                    kotlin.system.exitProcess(10)
+                }
+        }
+    }
+
+    private fun showCrashReport(report: String) {
+        val density = resources.displayMetrics.density
+        fun dp(value: Int) = (value * density).toInt()
+        val root = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(dp(18), dp(22), dp(18), dp(16))
+            setBackgroundColor(android.graphics.Color.rgb(8, 13, 24))
+        }
+        val title = android.widget.TextView(this).apply {
+            text = "EDAYAZ TV • HATA KAYDI"
+            textSize = 20f
+            setTextColor(android.graphics.Color.rgb(255, 138, 36))
+        }
+        val intro = android.widget.TextView(this).apply {
+            text = "Uygulama önceki açılışta beklenmedik şekilde kapandı. Aşağıdaki rapor hatanın nedenini bulmamı sağlayacak."
+            textSize = 14f
+            setTextColor(android.graphics.Color.WHITE)
+            setPadding(0, dp(12), 0, dp(12))
+        }
+        val details = android.widget.TextView(this).apply {
+            text = report
+            textSize = 11f
+            typeface = android.graphics.Typeface.MONOSPACE
+            setTextColor(android.graphics.Color.rgb(220, 228, 240))
+            setTextIsSelectable(true)
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+        }
+        val scroll = android.widget.ScrollView(this).apply {
+            addView(details)
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, 0, 1f)
+            setBackgroundColor(android.graphics.Color.rgb(17, 27, 45))
+        }
+        val copy = android.widget.Button(this).apply {
+            text = "HATA RAPORUNU KOPYALA"
+            setOnClickListener {
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("EDAYAZ TV crash report", report))
+                text = "RAPOR KOPYALANDI"
+            }
+        }
+        val retry = android.widget.Button(this).apply {
+            text = "NORMAL AÇILIŞI TEKRAR DENE"
+            setOnClickListener {
+                runCatching { java.io.File(filesDir, crashFileName).delete() }
+                launchMainUi()
+            }
+        }
+        root.addView(title)
+        root.addView(intro)
+        root.addView(scroll)
+        root.addView(copy)
+        root.addView(retry)
+        setContentView(root)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun launchMainUi() {
         window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
             View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
             View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
