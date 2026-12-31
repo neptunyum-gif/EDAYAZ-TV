@@ -153,7 +153,7 @@ private fun parseM3u(text: String): List<TvChannel> {
         }
     }
     val uniqueByUrl = linkedMapOf<String, TvChannel>()
-    val qualitySuffix = Regex("""\\s*\\((?:\\d{3,4}p|SD|HD|FHD|UHD|4K)[^)]*\\)\\s*$""", RegexOption.IGNORE_CASE)
+    val qualitySuffix = Regex("""\s*\((?:\d{3,4}p|SD|HD|FHD|UHD|4K)[^)]*\)\s*$""", RegexOption.IGNORE_CASE)
     result.forEach { candidate ->
         val previous = uniqueByUrl[candidate.url]
         if (previous == null) {
