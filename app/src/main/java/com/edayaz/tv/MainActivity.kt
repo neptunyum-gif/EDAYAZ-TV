@@ -2000,7 +2000,10 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
         }
     }
     LaunchedEffect(radioChannels, selectedUrl) {
-        active = radioChannels.firstOrNull { it.url == selectedUrl } ?: active
+        active = radioChannels.firstOrNull { it.url == selectedUrl }
+            ?: active?.takeIf { selected -> radioChannels.any { it.url == selected.url } }
+            ?: radioChannels.firstOrNull { it.url == prefs.getString("radio_last_station_url", null) }
+            ?: radioChannels.firstOrNull()
     }
     DisposableEffect(player.audioSessionId, permissionGranted, isPlaying) {
         var visualizer: android.media.audiofx.Visualizer? = null
@@ -2034,6 +2037,7 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
         }
         onDispose { runCatching { visualizer?.release() } }
     }
+    val activeIsPlaying = active?.url == selectedUrl && isPlaying && player.isPlaying
     val visibleStations = radioChannels.filter { station ->
         val matchesSearch = search.isBlank() || station.name.contains(search, true) || station.category.contains(search, true)
         val category = (station.name + " " + station.tags).lowercase()
@@ -2106,18 +2110,17 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
                 Text(active?.name ?: "Bir istasyon seçin", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 Text(active?.category ?: if (radioRegion == "Türkiye") "Türkiye radyo istasyonları" else "${worldCountryName.ifBlank { "Dünya" }} radyo istasyonları", color = Muted, fontSize = 11.sp, maxLines = 1)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(if (isPlaying && player.isPlaying) Color(0xFF20D9A2) else Muted))
-                    Text(if (isPlaying && player.isPlaying) "CANLI YAYIN" else "OYNATMAYA HAZIR", color = if (isPlaying && player.isPlaying) Color(0xFF20D9A2) else Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Box(Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(if (activeIsPlaying) Color(0xFF20D9A2) else Muted))
+                    Text(if (activeIsPlaying) "CANLI YAYIN" else "OYNATMAYA HAZIR", color = if (activeIsPlaying) Color(0xFF20D9A2) else Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = {
-                        if (player.isPlaying) player.pause()
-                        else if (selectedUrl.isNotBlank()) player.play()
+                        if (activeIsPlaying) player.pause()
                         else active?.let(onPlay)
-                    }, modifier = Modifier.size(36.dp)) {
-                        Icon(if (player.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, if (player.isPlaying) "Duraklat" else "Oynat", tint = Orange)
+                    }, enabled = active != null, modifier = Modifier.size(36.dp)) {
+                        Icon(if (activeIsPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, if (activeIsPlaying) "Duraklat" else "Oynat", tint = Orange)
                     }
-                    TextButton(onClick = { player.stop() }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) {
+                    TextButton(onClick = { if (active?.url == selectedUrl) player.stop() }, enabled = active?.url == selectedUrl, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) {
                         Text("DURDUR", color = Muted, fontSize = 9.sp)
                     }
                 }
