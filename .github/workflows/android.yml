@@ -25,7 +25,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.android/debug.keystore
-          key: edayaz-tv-stable-debug-signing-v1
+          key: edayaz-tv-stable-debug-signing-v2
       - name: Ensure stable Android debug signing key exists
         run: |
           mkdir -p "$HOME/.android"
