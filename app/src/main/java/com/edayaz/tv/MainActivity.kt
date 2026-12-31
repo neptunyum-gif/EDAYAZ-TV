@@ -1518,11 +1518,15 @@ private fun ChannelList(
     favorites: Set<String> = emptySet(), onFavorite: (String) -> Unit = {},
     checkedUrls: Set<String> = emptySet(), failedUrls: Set<String> = emptySet()
 ) {
+    val context = LocalContext.current
+    val prefs = context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE)
+    val checked = if (checkedUrls.isEmpty()) prefs.getStringSet("last_check_checked_urls", emptySet())?.toSet() ?: emptySet() else checkedUrls
+    val failed = if (failedUrls.isEmpty()) prefs.getStringSet("last_check_failed_urls", emptySet())?.toSet() ?: emptySet() else failedUrls
     LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
         items(channels, key = { it.url }) { ch ->
             ChannelRow(ch, selected == ch.number - 1, Modifier.fillMaxWidth(), { onSelect(ch) }, { onLongPress(ch) },
                 favorite = ch.url in favorites, onFavorite = { onFavorite(ch.url) },
-                health = if (ch.url in failedUrls) 2 else if (ch.url in checkedUrls) 1 else 0)
+                health = if (ch.url in failed) 2 else if (ch.url in checked) 1 else 0)
         }
     }
 }
