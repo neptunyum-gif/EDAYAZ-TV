@@ -1262,6 +1262,10 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
     var worldCountryCode by remember { mutableStateOf("") }
     var worldCountryName by remember { mutableStateOf("") }
     var showWorldMap by remember { mutableStateOf(false) }
+    var radioRegion by remember { mutableStateOf("Türkiye") }
+    var worldCountryCode by remember { mutableStateOf("") }
+    var worldCountryName by remember { mutableStateOf("") }
+    var showWorldMap by remember { mutableStateOf(false) }
     var radioChannels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
     var radioLoading by remember { mutableStateOf(false) }
     var radioStatus by remember { mutableStateOf("Türkiye radyo istasyonları hazırlanıyor…") }
@@ -1389,12 +1393,13 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
         }
         matchesSearch && matchesFilter
     }
+    if (showWorldMap) { CountryMapScreen(onBack = { showWorldMap = false }, onCountrySelected = { code, name -> worldCountryCode = code; worldCountryName = name; radioRegion = "Dünya"; showWorldMap = false; active = null; activeFilter = "Tümü"; search = "" }); return }
     Column(Modifier.fillMaxSize().background(Navy).padding(horizontal = 14.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Geri", tint = Color.White) }
             Column(Modifier.weight(1f)) {
                 Text("RADYO", color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp)
-                Text("TÜRKİYE • CANLI YAYINLAR", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text(if (radioRegion == "Türkiye") "TÜRKİYE • CANLI YAYINLAR" else "DÜNYA • ${worldCountryName.ifBlank { "ÜLKE SEÇ" }}", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
             TextButton(onClick = {
                 radioLoading = true
@@ -1412,6 +1417,13 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
             TextButton(onClick = { radioPicker.launch(arrayOf("audio/x-mpegurl", "application/x-mpegURL", "text/plain", "*/*")) }) {
                 Text("M3U", color = Orange, fontSize = 11.sp)
             }
+        }
+        Spacer(Modifier.height(4.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Türkiye", "Dünya").forEach { region ->
+                FilterChip(selected = radioRegion == region, onClick = { radioRegion = region; activeFilter = "Tümü"; search = ""; active = null; if (region == "Dünya" && worldCountryCode.isBlank()) showWorldMap = true }, label = { Text(if (region == "Türkiye") "🇹🇷 Türkiye Radyosu" else "🌍 Dünya Radyosu", fontSize = 11.sp) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Color(0xFF33415C), selectedLabelColor = Orange))
+            }
+            if (radioRegion == "Dünya" && worldCountryCode.isNotBlank()) TextButton(onClick = { showWorldMap = true }) { Text("ÜLKE DEĞİŞTİR", color = Orange, fontSize = 9.sp) }
         }
         Spacer(Modifier.height(7.dp))
         Row(
