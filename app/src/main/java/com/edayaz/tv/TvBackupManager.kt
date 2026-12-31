@@ -21,6 +21,7 @@ internal data class TvBackupPayload(
 
 internal object TvBackupManager {
     private const val MAX_ENTRY_BYTES = 15 * 1024 * 1024
+    private const val MAX_TOTAL_BYTES = 50 * 1024 * 1024
 
     fun create(
         context: Context,
@@ -69,6 +70,7 @@ internal object TvBackupManager {
 
     fun read(input: InputStream): TvBackupPayload {
         val entries = linkedMapOf<String, ByteArray>()
+        var archiveBytes = 0
         ZipInputStream(input).use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
@@ -81,7 +83,8 @@ internal object TvBackupManager {
                         val n = zip.read(chunk)
                         if (n < 0) break
                         total += n
-                        require(total <= MAX_ENTRY_BYTES) { "Yedek içindeki dosya çok büyük." }
+                        archiveBytes += n
+                        require(total <= MAX_ENTRY_BYTES && archiveBytes <= MAX_TOTAL_BYTES) { "Yedek içindeki toplam veri boyutu sınırı aşıldı." }
                         buffer.write(chunk, 0, n)
                     }
                     entries[entry.name] = buffer.toByteArray()
