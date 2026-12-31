@@ -1,6 +1,7 @@
 package com.edayaz.tv
 
 import android.content.Context
+import android.view.ContextThemeWrapper
 import androidx.mediarouter.app.MediaRouteButton
 import com.google.android.gms.cast.CastMediaControlIntent
 import com.google.android.gms.cast.MediaInfo
@@ -25,10 +26,15 @@ internal object TvCastSupport {
         CastContext.getSharedInstance(context).sessionManager.currentCastSession?.isConnected == true
     }.getOrDefault(false)
 
-    fun routeButton(context: Context): MediaRouteButton =
-        MediaRouteButton(context).also { button ->
-            runCatching { CastButtonFactory.setUpMediaRouteButton(context, button) }
+    fun routeButton(context: Context): MediaRouteButton {
+        // MediaRouter calculates contrast against colorBackground. Compose can supply
+        // a transparent window context (#00000000), which crashes ColorUtils on API 36.
+        // Give the route button its own opaque Material theme without changing the app theme.
+        val themedContext = ContextThemeWrapper(context, R.style.CastButtonTheme)
+        return MediaRouteButton(themedContext).also { button ->
+            runCatching { CastButtonFactory.setUpMediaRouteButton(themedContext, button) }
         }
+    }
 
     fun play(context: Context, url: String, title: String): Boolean = runCatching {
         val session = CastContext.getSharedInstance(context).sessionManager.currentCastSession
