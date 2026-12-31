@@ -121,7 +121,9 @@ internal class TvChannelCheckWorker(
             }
         }
         prefs.edit().putString("channel_failure_counts", counts.toString())
-            .putStringSet("nonworking_channel_urls", repeatedlyFailed).apply()
+            .putStringSet("nonworking_channel_urls", repeatedlyFailed)
+            .putStringSet("last_check_checked_urls", entries.map { it.url }.toSet())
+            .putStringSet("last_check_failed_urls", failedNow).apply()
 
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.ROOT).format(Date())
         val reportDir = File(applicationContext.filesDir, "channel_reports").apply { mkdirs() }
