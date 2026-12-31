@@ -362,6 +362,8 @@ private fun EdayazTvApp() {
     var batchFailed by remember { mutableIntStateOf(0) }
     var batchCsvPath by remember { mutableStateOf<String?>(null) }
     var batchXlsxPath by remember { mutableStateOf<String?>(null) }
+    var castActive by remember { mutableStateOf(TvCastSupport.isConnected(context)) }
+    LaunchedEffect(Unit) { while (true) { castActive = TvCastSupport.isConnected(context); delay(1000) } }
     var profileNameInput by remember { mutableStateOf("") }
     var savedProfileNames by remember { mutableStateOf(emptyList<String>()) }
 
@@ -452,7 +454,10 @@ private fun EdayazTvApp() {
         streamUrl = channel.url
         context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).edit()
             .putString("tv_last_channel_url", channel.url).putString("tv_last_channel_name", channel.name).apply()
-        runCatching {
+        if (castActive && TvCastSupport.play(context, channel.url, channel.name)) {
+            player.pause()
+            status = "${channel.name} Chromecast'e gönderildi • Telefon kumanda olarak kullanılabilir"
+        } else runCatching {
             player.setMediaItem(MediaItem.fromUri(channel.url))
             player.prepare()
             player.playWhenReady = true
@@ -919,7 +924,7 @@ private fun EdayazTvApp() {
                             Row(Modifier.align(Alignment.Center).clip(RoundedCornerShape(24.dp))
                                 .background(Color(0xDD101828)).padding(horizontal = 14.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
-                                Button(onClick = { if (player.isPlaying) player.pause() else player.play(); playbackControlsVisible = false }) {
+                                Button(onClick = { if (castActive) TvCastSupport.toggle(context) else if (player.isPlaying) player.pause() else player.play(); playbackControlsVisible = false }) {
                                     Text(if (isPlaying) "Duraklat  II" else "Oynat  >")
                                 }
                                 IconButton(onClick = { playbackControlsVisible = false }) { Icon(Icons.Default.Close, "Kontrolleri kapat", tint = Color.White) }
@@ -927,7 +932,7 @@ private fun EdayazTvApp() {
                         }
                         Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text("EDAYAZ TV", color = Color.White, fontWeight = FontWeight.Black, fontSize = 17.sp)
-                            Row(verticalAlignment = Alignment.CenterVertically) { IconButton(onClick = { startVoiceSearch() }) { Icon(Icons.Default.Mic, "Sesli kanal ara", tint = Orange) }; TextButton(onClick = { overlayList = true }) { Text("KANALLAR", color = Orange) }; IconButton(onClick = { fullScreen = false; overlayList = false }) { Icon(Icons.Default.Close, "Tam ekrandan çık", tint = Color.White) } }
+                            Row(verticalAlignment = Alignment.CenterVertically) { AndroidView(factory = { TvCastSupport.routeButton(it) }, modifier = Modifier.size(42.dp)); IconButton(onClick = { startVoiceSearch() }) { Icon(Icons.Default.Mic, "Sesli kanal ara", tint = Orange) }; TextButton(onClick = { overlayList = true }) { Text("KANALLAR", color = Orange) }; IconButton(onClick = { fullScreen = false; overlayList = false }) { Icon(Icons.Default.Close, "Tam ekrandan çık", tint = Color.White) } }
                         }
                         if (overlayList && verticalOverlay) {
                             LazyColumn(
@@ -1105,7 +1110,7 @@ private fun EdayazTvApp() {
                                         Row(Modifier.align(Alignment.Center).clip(RoundedCornerShape(22.dp))
                                             .background(Color(0xDD101828)).padding(horizontal = 10.dp, vertical = 4.dp),
                                             verticalAlignment = Alignment.CenterVertically) {
-                                            Button(onClick = { if (player.isPlaying) player.pause() else player.play(); playbackControlsVisible = false }) {
+                                            Button(onClick = { if (castActive) TvCastSupport.toggle(context) else if (player.isPlaying) player.pause() else player.play(); playbackControlsVisible = false }) {
                                                 Text(if (isPlaying) "Duraklat  II" else "Oynat  >")
                                             }
                                             IconButton(onClick = { playbackControlsVisible = false }) {
