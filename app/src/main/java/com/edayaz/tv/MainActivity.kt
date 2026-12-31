@@ -1377,11 +1377,18 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
         val matchesSearch = search.isBlank() || station.name.contains(search, true) || station.category.contains(search, true)
         val category = (station.name + " " + station.tags).lowercase()
         val matchesFilter = when (activeFilter) {
-            "Haber" -> listOf("haber", "news", "talk").any(category::contains)
-            "Müzik" -> listOf("music", "müzik", "pop", "rock", "dance", "jazz").any(category::contains)
-            "Spor" -> listOf("sport", "spor").any(category::contains)
-            "Kültür" -> listOf("culture", "kültür", "classical", "cultural").any(category::contains)
-            "Diğer" -> station.tags.isNotBlank() && listOf("haber", "news", "talk", "music", "müzik", "pop", "rock", "dance", "jazz", "sport", "spor", "culture", "kültür", "classical", "cultural").none(category::contains)
+            "Türkçe Pop" -> listOf("turkish pop", "turkce pop", "türkçe pop").any(category::contains)
+            "Pop" -> category.contains("pop")
+            "Rock" -> category.contains("rock")
+            "Jazz" -> listOf("jazz", "caz").any(category::contains)
+            "Türkü" -> listOf("turku", "türkü").any(category::contains)
+            "Arabesk" -> listOf("arabesk", "arabesque").any(category::contains)
+            "Klasik" -> listOf("classical", "classic", "klasik", "opera").any(category::contains)
+            "Halk Müziği" -> listOf("folk", "halk", "traditional").any(category::contains)
+            "Elektronik" -> listOf("electronic", "electronica", "techno", "trance", "house").any(category::contains)
+            "Dans" -> listOf("dance", "disco", "club").any(category::contains)
+            "Hip-Hop" -> listOf("hip hop", "hip-hop", "rap").any(category::contains)
+            "Dini" -> listOf("religious", "islam", "dini", "quran", "koran").any(category::contains)
             else -> true
         }
         matchesSearch && matchesFilter
@@ -1470,8 +1477,9 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
         Spacer(Modifier.height(7.dp))
         OutlinedTextField(
             value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth().height(48.dp),
-            singleLine = true, placeholder = { Text("Radyo istasyonu ara…", fontSize = 12.sp) },
+            singleLine = true, placeholder = { Text("Radyo, tür veya ülke ara…", fontSize = 12.sp) },
             leadingIcon = { Icon(Icons.Default.Search, null, tint = Muted) },
+            trailingIcon = { IconButton(onClick = { startRadioVoiceSearch() }) { Icon(Icons.Default.Mic, "Sesli radyo arama", tint = Orange) } },
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                 focusedBorderColor = Orange, unfocusedBorderColor = Color(0xFF31435A),
