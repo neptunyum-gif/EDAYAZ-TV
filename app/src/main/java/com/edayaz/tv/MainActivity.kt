@@ -369,6 +369,8 @@ private fun EdayazTvApp() {
     var batchFailed by remember { mutableIntStateOf(0) }
     var batchCsvPath by remember { mutableStateOf<String?>(null) }
     var batchXlsxPath by remember { mutableStateOf<String?>(null) }
+    var tvSettingsMode by remember { mutableStateOf(false) }
+    var tvScaleMode by remember { mutableIntStateOf(context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).getInt("tv_scale_mode", 0).coerceIn(0, 5)) }
     var qrTransferMode by remember { mutableStateOf(false) }
     var favoritesMode by remember { mutableStateOf(false) }
     var nonworkingMode by remember { mutableStateOf(false) }
@@ -426,6 +428,9 @@ private fun EdayazTvApp() {
     LaunchedEffect(favorites) {
         context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).edit()
             .putStringSet("tv_favorites", favorites.toSet()).apply()
+    }
+    LaunchedEffect(tvScaleMode) {
+        context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).edit().putInt("tv_scale_mode", tvScaleMode).apply()
     }
 
     LaunchedEffect(Unit) {
@@ -745,6 +750,12 @@ private fun EdayazTvApp() {
                 )
             }
             when {
+                tvSettingsMode -> TvSettingsScreen(
+                    initialScale = tvScaleMode,
+                    onScaleChange = { tvScaleMode = it },
+                    onSave = { context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).edit().putInt("tv_scale_mode", tvScaleMode).apply(); status = "TV ayarları kaydedildi."; tvSettingsMode = false },
+                    onBack = { tvSettingsMode = false }
+                )
                 qrTransferMode -> TvQrTransferScreen(
                     context = context,
                     playlist = serializeM3u(channels),
@@ -962,7 +973,7 @@ private fun EdayazTvApp() {
                 categoryPicker -> CategoryScreen(categories, onSelect = { cat -> activeCategory = cat; groupPage = 0; categoryPicker = false; multiView = true; player.pause() }, onClose = { categoryPicker = false })
                 fullScreen -> {
                     Box(Modifier.fillMaxSize().background(Color.Black)) {
-                        PlayerSurface(player, Modifier.fillMaxSize(), transitionKey = selected)
+                        PlayerSurface(player, Modifier.fillMaxSize(), transitionKey = selected, resizeMode = when (tvScaleMode) { 2 -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM; 3 -> AspectRatioFrameLayout.RESIZE_MODE_FILL; else -> AspectRatioFrameLayout.RESIZE_MODE_FIT }, forcedAspectRatio = when (tvScaleMode) { 4 -> 16f / 9f; 5 -> 4f / 3f; else -> null })
                         if (!overlayList) GestureLayer(
                             modifier = Modifier.fillMaxSize(),
                             onCircle = { multiView = true; activeCategory = ""; groupPage = 0; overlayList = false; player.pause() },
@@ -1150,7 +1161,7 @@ private fun EdayazTvApp() {
                             if (landscape) {
                                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     Column(Modifier.weight(1.35f)) {
-                                        PlayerSurface(player, Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(14.dp)), onClick = { fullScreen = true }, transitionKey = selected)
+                                        PlayerSurface(player, Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(14.dp)), onClick = { fullScreen = true }, transitionKey = selected, resizeMode = when (tvScaleMode) { 2 -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM; 3 -> AspectRatioFrameLayout.RESIZE_MODE_FILL; else -> AspectRatioFrameLayout.RESIZE_MODE_FIT }, forcedAspectRatio = when (tvScaleMode) { 4 -> 16f / 9f; 5 -> 4f / 3f; else -> null })
                                         Text(status, color = if (isPlaying) Orange else Muted, fontSize = 11.sp, modifier = Modifier.padding(vertical = 5.dp))
                                         Button(onClick = { fullScreen = true }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.Fullscreen, null); Text(" Tam ekran") }
                                     }
@@ -1158,7 +1169,7 @@ private fun EdayazTvApp() {
                                 }
                             } else {
                                 Box(Modifier.fillMaxWidth().weight(0.92f).clip(RoundedCornerShape(14.dp))) {
-                                    PlayerSurface(player, Modifier.fillMaxSize(), onClick = { fullScreen = true }, transitionKey = selected)
+                                    PlayerSurface(player, Modifier.fillMaxSize(), onClick = { fullScreen = true }, transitionKey = selected, resizeMode = when (tvScaleMode) { 2 -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM; 3 -> AspectRatioFrameLayout.RESIZE_MODE_FILL; else -> AspectRatioFrameLayout.RESIZE_MODE_FIT }, forcedAspectRatio = when (tvScaleMode) { 4 -> 16f / 9f; 5 -> 4f / 3f; else -> null })
                                     GestureLayer(
                                         modifier = Modifier.fillMaxSize(),
                                         onCircle = { multiView = true; activeCategory = ""; groupPage = 0; player.pause() },
@@ -1256,6 +1267,7 @@ private fun EdayazTvApp() {
                                     fullBackupExportLauncher.launch("EDAYAZ_TV_Tam_Yedek_$stamp.zip")
                                 }, icon = { Text("⬆") })
                                 NavigationDrawerItem(label = { Text("Tam yedek ekle") }, selected = false, onClick = { drawerOpen = false; fullBackupImportLauncher.launch(arrayOf("application/zip", "application/octet-stream")) }, icon = { Text("⬇") })
+                                NavigationDrawerItem(label = { Text("TV Ayarları") }, selected = false, onClick = { drawerOpen = false; tvSettingsMode = true }, icon = { Text("⚙") })
                                 NavigationDrawerItem(label = { Text("Favoriler") }, selected = false, onClick = { drawerOpen = false; favoritesMode = true }, icon = { Icon(Icons.Default.Favorite, null, tint = Orange) })
                                 NavigationDrawerItem(label = { Text("Çalışmayan Kanallar") }, selected = false, onClick = { drawerOpen = false; nonworkingChannelUrls = context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).getStringSet("nonworking_channel_urls", emptySet())?.toSet() ?: emptySet(); nonworkingMode = true }, icon = { Text("⚠") })
                                 NavigationDrawerItem(label = { Text("Toplu kanal kontrolü (Wi-Fi)") }, selected = false, onClick = { drawerOpen = false; batchCheckMode = true; batchWorkId = null; batchProgressText = "Henüz kontrol başlatılmadı." }, icon = { Text("✓") })
@@ -1332,7 +1344,9 @@ private fun PlayerSurface(
     player: ExoPlayer,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    transitionKey: Int = -1
+    transitionKey: Int = -1,
+    resizeMode: Int = AspectRatioFrameLayout.RESIZE_MODE_FIT,
+    forcedAspectRatio: Float? = null
 ) {
     val density = androidx.compose.ui.platform.LocalDensity.current
     val cubeRotation = remember { Animatable(0f) }
@@ -1354,10 +1368,14 @@ private fun PlayerSurface(
     ) {
         AndroidView(
             factory = { ctx -> PlayerView(ctx).apply {
-                setPlayer(player); useController = onClick == null; resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                setPlayer(player); useController = onClick == null; this.resizeMode = resizeMode
+                findViewById<AspectRatioFrameLayout>(androidx.media3.ui.R.id.exo_content_frame)?.let { frame -> forcedAspectRatio?.let(frame::setAspectRatio) }
                 layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             } },
-            update = { it.setPlayer(player); it.useController = onClick == null },
+            update = { view ->
+                view.setPlayer(player); view.useController = onClick == null; view.resizeMode = resizeMode
+                view.findViewById<AspectRatioFrameLayout>(androidx.media3.ui.R.id.exo_content_frame)?.let { frame -> forcedAspectRatio?.let(frame::setAspectRatio) }
+            },
             modifier = Modifier.fillMaxSize()
         )
         if (onClick != null) Box(Modifier.fillMaxSize().clickable(onClick = onClick))
