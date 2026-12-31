@@ -81,6 +81,9 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.work.WorkManager
 import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkInfo
@@ -287,7 +290,6 @@ class MainActivity : ComponentActivity() {
         window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
             View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
             View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
-        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContent { EdayazTvApp() }
     }
 }
@@ -296,6 +298,24 @@ class MainActivity : ComponentActivity() {
 private fun EdayazTvApp() {
     val context = LocalContext.current
     val player = remember(context) { ExoPlayer.Builder(context.applicationContext).build() }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, player) {
+        var resumeAfterForeground = false
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> {
+                    resumeAfterForeground = player.isPlaying
+                    player.pause()
+                }
+                Lifecycle.Event.ON_START -> {
+                    if (resumeAfterForeground) { player.play(); resumeAfterForeground = false }
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     var channels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
     var selected by remember { mutableIntStateOf(-1) }
     var streamUrl by remember { mutableStateOf("") }
