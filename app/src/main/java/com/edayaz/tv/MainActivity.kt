@@ -313,7 +313,7 @@ private fun EdayazTvApp() {
     var currentCountryName by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     var youtubeQuery by remember { mutableStateOf("") }
-    var favorites by remember { mutableStateOf(setOf<String>()) }
+    var favorites by remember { mutableStateOf(context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).getStringSet("tv_favorites", emptySet())?.toSet() ?: emptySet()) }
     var voiceQuery by remember { mutableStateOf("") }
     var verticalOverlay by remember { mutableStateOf(false) }
     var editChannel by remember { mutableStateOf<TvChannel?>(null) }
@@ -370,6 +370,11 @@ private fun EdayazTvApp() {
         } else audioPermission.launch(Manifest.permission.RECORD_AUDIO)
     }
 
+    LaunchedEffect(favorites) {
+        context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).edit()
+            .putStringSet("tv_favorites", favorites.toSet()).apply()
+    }
+
     LaunchedEffect(Unit) {
         val saved = java.io.File(context.filesDir, "kanallar.m3u")
         val original = java.io.File(context.filesDir, "kanallar-orijinal.m3u")
@@ -389,8 +394,9 @@ private fun EdayazTvApp() {
         val chosenList = if (savedList.isNotEmpty()) savedList else bundledList
         if (chosenList.isNotEmpty() && chosenText != null) {
             channels = chosenList.mapIndexed { index, channel -> channel.copy(number = index + 1) }
-            selected = 0
-            streamUrl = channels.first().url
+            val rememberedUrl = context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).getString("tv_last_channel_url", null)
+            selected = channels.indexOfFirst { it.url == rememberedUrl }.takeIf { it >= 0 } ?: 0
+            streamUrl = channels[selected].url
             playlistName = if (savedList.isNotEmpty()) "kanallar.m3u" else "EDAYAZ Birleşik Liste"
             if (!saved.exists() || savedList.isEmpty()) runCatching { saved.writeText(chosenText, Charsets.UTF_8) }
             if (!original.exists()) runCatching { original.writeText(chosenText, Charsets.UTF_8) }
@@ -405,6 +411,8 @@ private fun EdayazTvApp() {
     fun playChannel(channel: TvChannel) {
         selected = channel.number - 1
         streamUrl = channel.url
+        context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).edit()
+            .putString("tv_last_channel_url", channel.url).putString("tv_last_channel_name", channel.name).apply()
         runCatching {
             player.setMediaItem(MediaItem.fromUri(channel.url))
             player.prepare()
