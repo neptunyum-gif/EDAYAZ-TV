@@ -730,7 +730,7 @@ private fun EdayazTvApp() {
                         Text("Üç ayrı toplu kontrolde başarısız olan kanallar burada listelenir. Yeniden kontrol edilip çalışanlar bu bölümden otomatik çıkar.", color = Muted, fontSize = 11.sp)
                         val failedList = channels.filter { it.url in nonworkingChannelUrls && it.url !in lockedChannelUrls }
                         Text("${failedList.size} kanal", color = Orange, modifier = Modifier.padding(vertical = 8.dp))
-                        ChannelList(failedList, selected, Modifier.weight(1f), { playChannel(it) }, { editChannel = it; editOrder = it.number.toString() })
+                        ChannelList(failedList, selected, Modifier.weight(1f), { playChannel(it) }, { editChannel = it; editOrder = it.number.toString() }, favorites, onFavorite = { url -> favorites = if (url in favorites) favorites - url else favorites + url })
                     }
                 }
                 batchCheckMode -> {
