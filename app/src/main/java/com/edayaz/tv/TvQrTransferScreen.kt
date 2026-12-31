@@ -79,7 +79,7 @@ internal fun TvQrTransferScreen(
                                 var total = 0
                                 while (true) {
                                     val n = input.read(buffer); if (n < 0) break
-                                    total += n; require(total <= 20 * 1024 * 1024) { "Yedek boyutu sınırı aşıldı." }
+                                    total += n; require(total <= 50 * 1024 * 1024) { "Yedek boyutu sınırı aşıldı." }
                                     out.write(buffer, 0, n)
                                 }
                                 out.toByteArray()
@@ -124,7 +124,7 @@ internal fun TvQrTransferScreen(
                         bitmap.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
                     }
                 }
-                status = "QR hazır. Alıcı telefondan okutun; aktarım tek seferlik güvenli bağlantıyla yapılır."
+                status = "QR hazır. Alıcı telefondan okutun; aktarım geçici token korumalı bağlantıyla yapılır."
             }.onFailure { status = "QR oluşturulamadı: ${it.localizedMessage}" }
         }, modifier = Modifier.fillMaxWidth()) { Text("Bu telefonu gönderen yap • QR oluştur") }
         qrBitmap?.let { Image(it.asImageBitmap(), "Yedek aktarım QR kodu", modifier = Modifier.fillMaxWidth().weight(1f).padding(12.dp)) }
