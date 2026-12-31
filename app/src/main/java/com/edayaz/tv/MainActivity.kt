@@ -325,6 +325,11 @@ private fun EdayazTvApp() {
     var showPlaylistManager by remember { mutableStateOf(false) }
     var parentalControlMode by remember { mutableStateOf(false) }
     var lockedChannelUrls by remember { mutableStateOf(TvProtectionStore.lockedUrls(context)) }
+    var worldPoolMode by remember { mutableStateOf(false) }
+    var worldChannels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
+    var worldCategory by remember { mutableStateOf("Tümü") }
+    var worldSearch by remember { mutableStateOf("") }
+    var worldLoading by remember { mutableStateOf(false) }
     var profileNameInput by remember { mutableStateOf("") }
     var savedProfileNames by remember { mutableStateOf(emptyList<String>()) }
 
@@ -411,7 +416,7 @@ private fun EdayazTvApp() {
     }
 
     fun playChannel(channel: TvChannel) {
-        selected = channel.number - 1
+        selected = channels.indexOfFirst { it.url == channel.url }
         streamUrl = channel.url
         context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).edit()
             .putString("tv_last_channel_url", channel.url).putString("tv_last_channel_name", channel.name).apply()
@@ -627,6 +632,47 @@ private fun EdayazTvApp() {
                 )
             }
             when {
+                worldPoolMode -> {
+                    val worldCategories = listOf("Tümü") + worldChannels.map { categoryName(it.category) }.distinct().sorted()
+                    val worldVisible = worldChannels.filter { ch ->
+                        (worldCategory == "Tümü" || categoryName(ch.category) == worldCategory) &&
+                            (worldSearch.isBlank() || ch.name.contains(worldSearch, true) || ch.category.contains(worldSearch, true))
+                    }
+                    Column(Modifier.fillMaxSize().background(Navy).padding(12.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { worldPoolMode = false }) { Icon(Icons.Default.ArrowBack, "Geri", tint = Color.White) }
+                            Column(Modifier.weight(1f)) {
+                                Text("TÜM DÜNYA KANALLARI", color = Color.White, fontWeight = FontWeight.Black)
+                                Text(if (worldLoading) "Dünya listesi yükleniyor…" else "${worldChannels.size} kanal • ${worldVisible.size} sonuç", color = Muted, fontSize = 10.sp)
+                            }
+                            TextButton(onClick = {
+                                if (!worldLoading) scope.launch {
+                                    worldLoading = true
+                                    val result = withContext(Dispatchers.IO) { runCatching {
+                                        val connection = URL("https://iptv-org.github.io/iptv/index.m3u").openConnection() as java.net.HttpURLConnection
+                                        connection.connectTimeout = 15000; connection.readTimeout = 45000
+                                        try { parseM3u(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }) }
+                                        finally { connection.disconnect() }
+                                    } }
+                                    result.onSuccess { loaded -> worldChannels = loaded.mapIndexed { i, ch -> ch.copy(number = i + 1) }; worldCategory = "Tümü"; status = "Dünya kanal havuzu: ${loaded.size} kanal" }
+                                        .onFailure { status = "Dünya listesi alınamadı: ${it.localizedMessage ?: "bağlantı hatası"}" }
+                                    worldLoading = false
+                                }
+                            }) { Text("Yenile", color = Orange) }
+                        }
+                        OutlinedTextField(worldSearch, { worldSearch = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Dünya genelinde kanal ara") })
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 8.dp)) {
+                            items(worldCategories) { cat ->
+                                FilterChip(selected = worldCategory == cat, onClick = { worldCategory = cat }, label = { Text(cat) })
+                            }
+                        }
+                        if (worldChannels.isEmpty() && !worldLoading) {
+                            Text("Tüm ülkelerin birleşik kanal havuzunu yüklemek için Yenile'ye dokunun.", color = Muted)
+                        } else {
+                            ChannelList(worldVisible.filter { it.url !in lockedChannelUrls }, selected, Modifier.weight(1f), { playChannel(it) }, { editChannel = it; editOrder = it.number.toString() })
+                        }
+                    }
+                }
                 parentalControlMode -> ParentalControlScreen(
                     context = context,
                     channels = channels.map { it.url to it.name },
@@ -955,7 +1001,22 @@ private fun EdayazTvApp() {
                                 HorizontalDivider(color = Color(0xFF334155))
                                 Text("TELEVİZYON", color = Orange, fontSize = 11.sp, fontWeight = FontWeight.Black)
                                 NavigationDrawerItem(label = { Text("Türkiye Kanalları") }, selected = false, onClick = { drawerOpen = false; radioMode = false; youtubeMode = false; countryMode = false; countryChannelsMode = false }, icon = { Text("🇹🇷") })
-                                NavigationDrawerItem(label = { Text("Dünya Kanalları") }, selected = false, onClick = { drawerOpen = false; countryChannelsMode = false; countryMode = true; fullScreen = false }, icon = { Text("🌍") })
+                                NavigationDrawerItem(label = { Text("Dünya Kanalları • Ülke seç") }, selected = false, onClick = { drawerOpen = false; countryChannelsMode = false; countryMode = true; worldPoolMode = false; fullScreen = false }, icon = { Text("🌍") })
+                                NavigationDrawerItem(label = { Text("Tüm Dünya Kanalları") }, selected = false, onClick = {
+                                    drawerOpen = false; countryMode = false; countryChannelsMode = false; worldPoolMode = true
+                                    if (worldChannels.isEmpty() && !worldLoading) scope.launch {
+                                        worldLoading = true
+                                        val result = withContext(Dispatchers.IO) { runCatching {
+                                            val connection = URL("https://iptv-org.github.io/iptv/index.m3u").openConnection() as java.net.HttpURLConnection
+                                            connection.connectTimeout = 15000; connection.readTimeout = 45000
+                                            try { parseM3u(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }) }
+                                            finally { connection.disconnect() }
+                                        } }
+                                        result.onSuccess { loaded -> worldChannels = loaded.mapIndexed { i, ch -> ch.copy(number = i + 1) }; status = "Dünya kanal havuzu: ${loaded.size} kanal" }
+                                            .onFailure { status = "Dünya listesi alınamadı: ${it.localizedMessage ?: "bağlantı hatası"}" }
+                                        worldLoading = false
+                                    }
+                                }, icon = { Text("🌐") })
                                 HorizontalDivider(color = Color(0xFF334155))
                                 Text("DİĞER MEDYA", color = Orange, fontSize = 11.sp, fontWeight = FontWeight.Black)
                                 NavigationDrawerItem(label = { Text("YouTube") }, selected = false, onClick = { drawerOpen = false; radioMode = false; youtubeMode = true }, icon = { Text("▶") })
