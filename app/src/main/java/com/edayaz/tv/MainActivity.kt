@@ -1108,7 +1108,26 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
     var permissionGranted by remember { mutableStateOf(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { permissionGranted = it }
     var active by remember { mutableStateOf<TvChannel?>(null) }
-    LaunchedEffect(channels, selectedUrl) { active = channels.firstOrNull { it.url == selectedUrl } }
+    var radioChannels by remember { mutableStateOf(channels) }
+    val radioPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching {
+            context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("Dosya okunamadı")
+        }.onSuccess { data ->
+            runCatching { parseM3u(data) }.onSuccess { parsed ->
+                if (parsed.isEmpty()) active = null
+                else {
+                    radioChannels = parsed
+                    runCatching { java.io.File(context.filesDir, "radyo.m3u").writeText(data, Charsets.UTF_8) }
+                    active = parsed.first()
+                }
+            }
+        }
+    }
+    LaunchedEffect(Unit) {
+        val saved = java.io.File(context.filesDir, "radyo.m3u")
+        if (saved.exists()) runCatching { parseM3u(saved.readText(Charsets.UTF_8)) }.onSuccess { if (it.isNotEmpty()) radioChannels = it }
+    }
+    LaunchedEffect(radioChannels, selectedUrl) { active = radioChannels.firstOrNull { it.url == selectedUrl } ?: active }
     DisposableEffect(player.audioSessionId, permissionGranted, isPlaying) {
         var visualizer: android.media.audiofx.Visualizer? = null
         if (permissionGranted && isPlaying && player.audioSessionId > 0) {
@@ -1135,6 +1154,7 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Geri", tint = Color.White) }
             Text("RADYO", color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp, modifier = Modifier.weight(1f))
+            TextButton(onClick = { radioPicker.launch(arrayOf("audio/x-mpegurl", "application/x-mpegURL", "text/plain", "*/*")) }) { Text("M3U yükle", color = Orange, fontSize = 11.sp) }
             Text(if (isPlaying) "CANLI" else "HAZIR", color = if (isPlaying) Orange else Muted, fontSize = 11.sp)
         }
         Spacer(Modifier.height(10.dp))
@@ -1154,11 +1174,11 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
             }
         }
         Spacer(Modifier.height(12.dp))
-        Text("RADYO KANALLARI • ${channels.size}", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        if (channels.isEmpty()) Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+        Text("RADYO KANALLARI • ${radioChannels.size}", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        if (radioChannels.isEmpty()) Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
             Text("Radyo listesi bulunamadı. Radyo / Radio kategorili bir M3U listesi yükleyin.", color = Muted)
         } else LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            items(channels, key = { it.url }) { ch -> ChannelRow(ch, ch.url == selectedUrl, Modifier.fillMaxWidth(), { active = ch; onPlay(ch) }) }
+            items(radioChannels, key = { it.url }) { ch -> ChannelRow(ch, ch.url == selectedUrl, Modifier.fillMaxWidth(), { active = ch; onPlay(ch) }) }
         }
     }
 }
