@@ -373,6 +373,8 @@ private fun EdayazTvApp() {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     var channels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
+    var epgPrograms by remember { mutableStateOf<List<XmlTvProgramme>>(emptyList()) }
+    var epgStatus by remember { mutableStateOf("EPG dosyası yüklenmedi") }
     var selected by remember { mutableIntStateOf(-1) }
     var streamUrl by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Kanallar hazırlanıyor…") }
@@ -605,6 +607,16 @@ private fun EdayazTvApp() {
         if (!(u.startsWith("http://", true) || u.startsWith("https://", true))) { status = "Geçerli bir http/https yayın adresi girin"; return }
         runCatching { player.setMediaItem(MediaItem.fromUri(u)); player.prepare(); player.playWhenReady = true; status = "Yayın yükleniyor…" }
             .onFailure { status = "Yayın başlatılamadı: ${it.localizedMessage ?: "adres hatası"}" }
+    }
+
+    val epgPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching {
+            context.contentResolver.openInputStream(uri)?.use { XmlTvParser.parse(it) }
+                ?: error("EPG dosyası okunamadı")
+        }.onSuccess { parsed ->
+            epgPrograms = parsed
+            epgStatus = "${parsed.size} EPG programı yüklendi"
+        }.onFailure { epgStatus = "EPG okunamadı: ${it.localizedMessage ?: "dosya hatası"}" }
     }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -1445,6 +1457,8 @@ private fun EdayazTvApp() {
                                 }
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Text(status, color = if (isPlaying) Orange else Muted, fontSize = 10.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                                    Text(epgStatus, color = Muted, fontSize = 9.sp, maxLines = 1)
+                                    TextButton(onClick = { epgPicker.launch(arrayOf("application/xml", "text/xml", "application/octet-stream", "*/*")) }) { Text("EPG yükle", color = Orange, fontSize = 10.sp) }
                                     IconButton(onClick = { fullScreen = true }) { Icon(Icons.Default.Fullscreen, "Tam ekran", tint = Orange) }
                                 }
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
