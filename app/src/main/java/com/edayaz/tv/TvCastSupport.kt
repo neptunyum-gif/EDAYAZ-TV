@@ -27,12 +27,16 @@ internal object TvCastSupport {
     }.getOrDefault(false)
 
     fun routeButton(context: Context): MediaRouteButton {
-        // MediaRouter calculates contrast against colorBackground. Compose can supply
-        // a transparent window context (#00000000), which crashes ColorUtils on API 36.
-        // Give the route button its own opaque Material theme without changing the app theme.
-        val themedContext = ContextThemeWrapper(context, R.style.CastButtonTheme)
+        // Never inherit the Compose/Activity window theme here. On Android 16 its
+        // colorBackground can resolve to transparent (#00000000), which makes
+        // MediaRouterThemeHelper.calculateContrast throw during MediaRouteButton init.
+        // Start from the application context and apply a dedicated opaque theme.
+        val appContext = context.applicationContext
+        val themedContext = ContextThemeWrapper(appContext, R.style.CastButtonTheme).apply {
+            theme.applyStyle(R.style.CastButtonTheme, true)
+        }
         return MediaRouteButton(themedContext).also { button ->
-            runCatching { CastButtonFactory.setUpMediaRouteButton(themedContext, button) }
+            CastButtonFactory.setUpMediaRouteButton(themedContext, button)
         }
     }
 
