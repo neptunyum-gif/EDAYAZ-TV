@@ -229,25 +229,19 @@ internal class TvChannelCheckWorker(
     private fun writeXlsx(file: File, failures: List<Failure>) {
         val rows = buildString {
             append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>""")
-            fun cell(ref: String, value: String) {
-                append("<row r=\"").append(ref.filter(Char::isDigit)).append("\"><c r=\"").append(ref)
-                    .append("\" t=\"inlineStr\"><is><t xml:space=\"preserve\">")
-                    .append(xml(value)).append("</t></is></c></row>")
-            }
-            append("<row r=\\"1\\">")
+            append("""<row r="1">""")
             listOf("Kanal", "Yayın URL", "Hata nedeni").forEachIndexed { col, value ->
                 val letter = ('A'.code + col).toChar()
-                append("<c r=\\"").append(letter).append("1\\" t=\\"inlineStr\\"><is><t>")
-                    .append(xml(value)).append("</t></is></c>")
+                append("""<c r="$letter" t="inlineStr"><is><t>""").append(xml(value)).append("""</t></is></c>""")
             }
             append("</row>")
-            failures.forEachIndexed { i, f ->
+            failures.forEachIndexed { i, failure ->
                 val row = i + 2
-                append("<row r=\"").append(row).append("\">")
-                listOf(f.name, f.url, f.reason).forEachIndexed { col, value ->
+                append("""<row r="$row">""")
+                listOf(failure.name, failure.url, failure.reason).forEachIndexed { col, value ->
                     val letter = ('A'.code + col).toChar()
-                    append("<c r=\"").append(letter).append(row).append("\" t=\"inlineStr\"><is><t xml:space=\"preserve\">")
-                        .append(xml(value)).append("</t></is></c>")
+                    append("""<c r="$letter$row" t="inlineStr"><is><t xml:space="preserve">""")
+                        .append(xml(value)).append("""</t></is></c>""")
                 }
                 append("</row>")
             }
