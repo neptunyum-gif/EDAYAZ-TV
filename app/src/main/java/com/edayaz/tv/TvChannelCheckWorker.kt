@@ -108,6 +108,22 @@ internal class TvChannelCheckWorker(
             }
         }
         checkpoint.delete()
+        val prefs = applicationContext.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE)
+        val counts = runCatching { org.json.JSONObject(prefs.getString("channel_failure_counts", "{}") ?: "{}") }.getOrDefault(org.json.JSONObject())
+        val failedNow = failures.map { it.url }.toSet()
+        entries.forEach { entry ->
+            if (entry.url in failedNow) counts.put(entry.url, counts.optInt(entry.url, 0) + 1)
+            else counts.remove(entry.url)
+        }
+        val repeatedlyFailed = buildSet {
+            val iterator = counts.keys()
+            while (iterator.hasNext()) {
+                val key = iterator.next()
+                if (counts.optInt(key, 0) >= 3) add(key)
+            }
+        }
+        prefs.edit().putString("channel_failure_counts", counts.toString())
+            .putStringSet("nonworking_channel_urls", repeatedlyFailed).apply()
 
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.ROOT).format(Date())
         val reportDir = File(applicationContext.filesDir, "channel_reports").apply { mkdirs() }
