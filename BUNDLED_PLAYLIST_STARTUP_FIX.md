@@ -1,0 +1,1 @@
+The app now loads the bundled compressed M3U asset on first launch, persists it as kanallar.m3u, and creates kanallar-orijinal.m3u as the protected original backup. This commit triggers Android verification.
