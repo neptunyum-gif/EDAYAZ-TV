@@ -81,6 +81,9 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import androidx.work.WorkManager
+import androidx.work.ExistingWorkPolicy
+import androidx.work.WorkInfo
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -330,6 +333,15 @@ private fun EdayazTvApp() {
     var worldCategory by remember { mutableStateOf("Tümü") }
     var worldSearch by remember { mutableStateOf("") }
     var worldLoading by remember { mutableStateOf(false) }
+    var batchCheckMode by remember { mutableStateOf(false) }
+    var batchProfile by remember { mutableIntStateOf(1) }
+    var batchWorkId by remember { mutableStateOf<String?>(null) }
+    var batchProgressText by remember { mutableStateOf("Henüz kontrol başlatılmadı.") }
+    var batchDone by remember { mutableIntStateOf(0) }
+    var batchTotal by remember { mutableIntStateOf(0) }
+    var batchFailed by remember { mutableIntStateOf(0) }
+    var batchCsvPath by remember { mutableStateOf<String?>(null) }
+    var batchXlsxPath by remember { mutableStateOf<String?>(null) }
     var profileNameInput by remember { mutableStateOf("") }
     var savedProfileNames by remember { mutableStateOf(emptyList<String>()) }
 
@@ -497,6 +509,17 @@ private fun EdayazTvApp() {
             streamUrl = channels.first().url; status = "Orijinal kanal listesine dönüldü"; showPlaylistManager = false
         }.onFailure { status = "Orijinal liste geri yüklenemedi: " + (it.localizedMessage ?: "dosya hatası") }
     }
+    val batchCsvExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        val path = batchCsvPath
+        if (uri != null && path != null) runCatching { context.contentResolver.openOutputStream(uri)?.use { out -> java.io.File(path).inputStream().use { it.copyTo(out) } } ?: error("Dosya açılamadı") }
+            .onSuccess { status = "CSV raporu kaydedildi" }.onFailure { status = "Rapor kaydedilemedi: ${it.localizedMessage}" }
+    }
+    val batchXlsxExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")) { uri ->
+        val path = batchXlsxPath
+        if (uri != null && path != null) runCatching { context.contentResolver.openOutputStream(uri)?.use { out -> java.io.File(path).inputStream().use { it.copyTo(out) } } ?: error("Dosya açılamadı") }
+            .onSuccess { status = "Excel raporu kaydedildi" }.onFailure { status = "Rapor kaydedilemedi: ${it.localizedMessage}" }
+    }
+
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/x-mpegurl")) { uri ->
         if (uri != null) runCatching {
             context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(serializeM3u(channels)) }
@@ -632,6 +655,65 @@ private fun EdayazTvApp() {
                 )
             }
             when {
+                batchCheckMode -> {
+                    LaunchedEffect(batchCheckMode, batchWorkId) {
+                        val id = batchWorkId ?: return@LaunchedEffect
+                        while (batchCheckMode) {
+                            val info = withContext(Dispatchers.IO) { runCatching { WorkManager.getInstance(context).getWorkInfoById(java.util.UUID.fromString(id)).get() }.getOrNull() }
+                            if (info != null) {
+                                batchDone = info.progress.getInt("done", batchDone)
+                                batchTotal = info.progress.getInt("total", batchTotal)
+                                batchFailed = info.progress.getInt("failed", batchFailed)
+                                when (info.state) {
+                                    WorkInfo.State.ENQUEUED -> batchProgressText = "Wi-Fi bağlantısı bekleniyor veya iş sırada."
+                                    WorkInfo.State.RUNNING -> batchProgressText = "Kontrol sürüyor: $batchDone / $batchTotal • Sorunlu: $batchFailed"
+                                    WorkInfo.State.SUCCEEDED -> {
+                                        batchDone = info.outputData.getInt("total", batchDone)
+                                        batchFailed = info.outputData.getInt("failed", batchFailed)
+                                        batchCsvPath = info.outputData.getString("csv_path")
+                                        batchXlsxPath = info.outputData.getString("xlsx_path")
+                                        batchProgressText = "Tamamlandı: $batchDone kanal • Sorunlu: $batchFailed"
+                                        break
+                                    }
+                                    WorkInfo.State.FAILED -> { batchProgressText = "Kontrol başarısız. Wi-Fi bağlantısını ve kanal dosyasını kontrol edin."; break }
+                                    WorkInfo.State.CANCELLED -> { batchProgressText = "Kontrol durduruldu."; break }
+                                    else -> Unit
+                                }
+                            }
+                            delay(1000)
+                        }
+                    }
+                    Column(Modifier.fillMaxSize().background(Navy).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { batchCheckMode = false }) { Icon(Icons.Default.ArrowBack, "Geri", tint = Color.White) }
+                            Text("TOPLU KANAL KONTROLÜ", color = Color.White, fontWeight = FontWeight.Black)
+                        }
+                        Text("Kontrol yalnız Wi-Fi üzerinden yapılır. Mobil veri kullanılmaz. Uygulama arka plandayken ve ekran kapalıyken de sürer.", color = Muted)
+                        Text("Kontrol edilecek kanal: ${channels.size}", color = Color.White)
+                        Text("Yaklaşık süre: ${(channels.size * when(batchProfile) { 0 -> 3; 2 -> 8; else -> 5 }) / 60} dk", color = Muted)
+                        Text("Kontrol hızı", color = Orange, fontWeight = FontWeight.Bold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("Hızlı", "Dengeli", "Tasarruflu").forEachIndexed { i, label ->
+                                FilterChip(selected = batchProfile == i, onClick = { batchProfile = i }, label = { Text(label) })
+                            }
+                        }
+                        Text(batchProgressText, color = Color.White)
+                        if (batchTotal > 0) LinearProgressIndicator(progress = { batchDone.toFloat() / batchTotal.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth())
+                        Button(onClick = {
+                            runCatching {
+                                val file = java.io.File(context.filesDir, "tv-batch-check.m3u")
+                                file.writeText(serializeM3u(channels), Charsets.UTF_8)
+                                val request = TvChannelCheckWorker.request(file, batchProfile)
+                                WorkManager.getInstance(context).enqueueUniqueWork("edayaz-tv-channel-check", ExistingWorkPolicy.KEEP, request)
+                                batchWorkId = request.id.toString(); batchDone = 0; batchFailed = 0; batchTotal = channels.size
+                                batchProgressText = "Kontrol kuyruğa alındı. Wi-Fi bekleniyor."
+                            }.onFailure { batchProgressText = "Başlatılamadı: ${it.localizedMessage}" }
+                        }, enabled = channels.isNotEmpty() && batchWorkId == null, modifier = Modifier.fillMaxWidth()) { Text("Tüm listeyi kontrol et") }
+                        if (batchCsvPath != null) OutlinedButton(onClick = { batchCsvExportLauncher.launch("calismayan_kanallar.csv") }, modifier = Modifier.fillMaxWidth()) { Text("Çalışmayan kanalları CSV olarak kaydet") }
+                        if (batchXlsxPath != null) OutlinedButton(onClick = { batchXlsxExportLauncher.launch("calismayan_kanallar.xlsx") }, modifier = Modifier.fillMaxWidth()) { Text("Excel raporunu kaydet") }
+                        Text("Rapor yalnızca çalışmayan kanalları, yayın adreslerini ve hata nedenlerini içerir.", color = Muted, fontSize = 11.sp)
+                    }
+                }
                 worldPoolMode -> {
                     val worldCategories = listOf("Tümü") + worldChannels.map { categoryName(it.category) }.distinct().sorted()
                     val worldVisible = worldChannels.filter { ch ->
@@ -1023,6 +1105,7 @@ private fun EdayazTvApp() {
                                 NavigationDrawerItem(label = { Text("Radyo") }, selected = false, onClick = { drawerOpen = false; youtubeMode = false; radioMode = true }, icon = { Text("♫") })
                                 NavigationDrawerItem(label = { Text("Sesli kanal ara") }, selected = false, onClick = { drawerOpen = false; startVoiceSearch() }, icon = { Icon(Icons.Default.Mic, null) })
                                 NavigationDrawerItem(label = { Text("kanallar.m3u yükle") }, selected = false, onClick = { drawerOpen = false; picker.launch(arrayOf("audio/x-mpegurl", "application/x-mpegURL", "text/plain", "*/*")) }, icon = { Icon(Icons.Default.Search, null) })
+                                NavigationDrawerItem(label = { Text("Toplu kanal kontrolü (Wi-Fi)") }, selected = false, onClick = { drawerOpen = false; batchCheckMode = true; batchWorkId = null; batchProgressText = "Henüz kontrol başlatılmadı." }, icon = { Text("✓") })
                                 NavigationDrawerItem(label = { Text("Ebeveyn kontrolü / Kanal kilidi") }, selected = false, onClick = { drawerOpen = false; parentalControlMode = true }, icon = { Text("🔒") })
                                 NavigationDrawerItem(label = { Text("Kanal listelerim / Orijinale dön") }, selected = false, onClick = { drawerOpen = false; refreshPlaylistProfiles(); showPlaylistManager = true }, icon = { Text("≡") })
                                 NavigationDrawerItem(label = { Text("Kanal sırasını kaydet") }, selected = false, onClick = { saveChannels(); drawerOpen = false }, icon = { Text("K") })
