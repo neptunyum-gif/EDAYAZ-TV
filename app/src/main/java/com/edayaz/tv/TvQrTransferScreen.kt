@@ -48,6 +48,8 @@ private class LocalTvBackupServer(
 internal fun TvQrTransferScreen(
     context: Context,
     playlist: String,
+    countryPlaylist: String,
+    worldPlaylist: String,
     favorites: Set<String>,
     lockedUrls: Set<String>,
     onImport: (TvBackupPayload) -> Unit,
@@ -111,7 +113,7 @@ internal fun TvQrTransferScreen(
                 require(ip != 0) { "Wi-Fi IP adresi alınamadı. Aynı Wi-Fi ağına bağlanın." }
                 val host = String.format(Locale.US, "%d.%d.%d.%d", ip and 0xff, ip shr 8 and 0xff, ip shr 16 and 0xff, ip shr 24 and 0xff)
                 val token = UUID.randomUUID().toString()
-                val zip = TvBackupManager.create(context, playlist, favorites, lockedUrls)
+                val zip = TvBackupManager.create(context, playlist, favorites, lockedUrls, countryPlaylist, worldPlaylist)
                 val newServer = LocalTvBackupServer(8765, token, zip)
                 newServer.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
                 server = newServer
