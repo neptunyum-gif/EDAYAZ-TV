@@ -366,6 +366,7 @@ private fun EdayazTvApp() {
     var batchFailed by remember { mutableIntStateOf(0) }
     var batchCsvPath by remember { mutableStateOf<String?>(null) }
     var batchXlsxPath by remember { mutableStateOf<String?>(null) }
+    var qrTransferMode by remember { mutableStateOf(false) }
     var favoritesMode by remember { mutableStateOf(false) }
     var nonworkingMode by remember { mutableStateOf(false) }
     var nonworkingChannelUrls by remember { mutableStateOf(context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).getStringSet("nonworking_channel_urls", emptySet())?.toSet() ?: emptySet()) }
@@ -724,6 +725,24 @@ private fun EdayazTvApp() {
                 )
             }
             when {
+                qrTransferMode -> TvQrTransferScreen(
+                    context = context,
+                    playlist = serializeM3u(channels),
+                    favorites = favorites,
+                    lockedUrls = lockedChannelUrls,
+                    onImport = { payload ->
+                        val imported = parseM3u(payload.playlist)
+                        val existingUrls = channels.map { it.url }.toHashSet()
+                        val additions = imported.filter { existingUrls.add(it.url) }
+                        channels = (channels + additions).mapIndexed { index, ch -> ch.copy(number = index + 1) }
+                        favorites = favorites + payload.favorites
+                        lockedChannelUrls = lockedChannelUrls + payload.lockedUrls
+                        TvProtectionStore.saveLockedUrls(context, lockedChannelUrls)
+                        java.io.File(context.filesDir, "kanallar.m3u").writeText(serializeM3u(channels), Charsets.UTF_8)
+                        status = "QR yedeği eklendi: ${additions.size} yeni kanal; aynı URL'ler atlandı."
+                    },
+                    onBack = { qrTransferMode = false }
+                )
                 favoritesMode -> {
                     val favoriteChannels = (channels + worldChannels).distinctBy { it.url }.filter { it.url in favorites && it.url !in lockedChannelUrls }
                     Column(Modifier.fillMaxSize().background(Navy).padding(14.dp)) {
@@ -1217,6 +1236,7 @@ private fun EdayazTvApp() {
                                 NavigationDrawerItem(label = { Text("Radyo") }, selected = false, onClick = { drawerOpen = false; youtubeMode = false; radioMode = true }, icon = { Text("♫") })
                                 NavigationDrawerItem(label = { Text("Sesli kanal ara") }, selected = false, onClick = { drawerOpen = false; startVoiceSearch() }, icon = { Icon(Icons.Default.Mic, null) })
                                 NavigationDrawerItem(label = { Text("kanallar.m3u yükle") }, selected = false, onClick = { drawerOpen = false; picker.launch(arrayOf("audio/x-mpegurl", "application/x-mpegURL", "text/plain", "*/*")) }, icon = { Icon(Icons.Default.Search, null) })
+                                NavigationDrawerItem(label = { Text("QR ile cihazlar arası aktarım") }, selected = false, onClick = { drawerOpen = false; qrTransferMode = true }, icon = { Text("▦") })
                                 NavigationDrawerItem(label = { Text("Tam yedek oluştur / paylaş") }, selected = false, onClick = {
                                     drawerOpen = false
                                     val stamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.ROOT).format(java.util.Date())
