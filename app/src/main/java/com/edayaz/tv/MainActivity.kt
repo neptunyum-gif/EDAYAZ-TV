@@ -99,7 +99,7 @@ private val Panel = Color(0xFF111B2D)
 private val Orange = Color(0xFFFF8A24)
 private val Muted = Color(0xFF9AA8BC)
 
-private data class TvChannel(val number: Int, val name: String, val category: String, val url: String, val logo: String? = null)
+private data class TvChannel(val number: Int, val name: String, val category: String, val url: String, val logo: String? = null, val tags: String = "")
 private data class YoutubeChannel(val name: String, val category: String, val handle: String)
 
 private val youtubeChannels = listOf(
@@ -209,7 +209,7 @@ private fun fetchRadioBrowserStations(): List<TvChannel> {
                 if (codec.isNotBlank() && codec !in setOf("mp3", "aac", "ogg", "opus", "flac", "mpeg")) continue
                 val logo = item.optString("favicon").takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) }
                 val id = item.optString("stationuuid").ifBlank { stream.substringBefore("?") }
-                stations.putIfAbsent(id, TvChannel(stations.size + 1, name, country, stream, logo))
+                stations.putIfAbsent(id, TvChannel(stations.size + 1, name, country, stream, logo, tags))
             }
         }
     }
@@ -1006,7 +1006,7 @@ private fun ChannelRow(ch: TvChannel, selected: Boolean, modifier: Modifier, onC
         }.padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
         if (!ch.logo.isNullOrBlank()) AsyncImage(model = ch.logo, contentDescription = null, modifier = Modifier.size(34.dp).clip(RoundedCornerShape(7.dp)))
         else Box(Modifier.size(34.dp).clip(RoundedCornerShape(7.dp)).background(Color(0xFF263449)), contentAlignment = Alignment.Center) {
-            Text(ch.number.toString(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text("♫", color = Orange, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(9.dp))
         Column(Modifier.weight(1f)) {
@@ -1350,13 +1350,13 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
     }
     val visibleStations = radioChannels.filter { station ->
         val matchesSearch = search.isBlank() || station.name.contains(search, true) || station.category.contains(search, true)
-        val category = (station.name + " " + station.category).lowercase()
+        val category = (station.name + " " + station.tags).lowercase()
         val matchesFilter = when (activeFilter) {
             "Haber" -> listOf("haber", "news", "talk").any(category::contains)
             "Müzik" -> listOf("music", "müzik", "pop", "rock", "dance", "jazz").any(category::contains)
             "Spor" -> listOf("sport", "spor").any(category::contains)
             "Kültür" -> listOf("culture", "kültür", "classical", "cultural").any(category::contains)
-            "Diğer" -> true
+            "Diğer" -> listOf("haber", "news", "talk", "music", "müzik", "pop", "rock", "dance", "jazz", "sport", "spor", "culture", "kültür", "classical", "cultural").none(category::contains)
             else -> true
         }
         matchesSearch && matchesFilter
@@ -1412,7 +1412,7 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
                         else if (selectedUrl.isNotBlank()) player.play()
                         else active?.let(onPlay)
                     }, modifier = Modifier.size(36.dp)) {
-                        Icon(if (player.isPlaying) Icons.Default.Close else Icons.Default.VolumeUp, if (player.isPlaying) "Duraklat" else "Oynat", tint = Orange)
+                        Icon(if (player.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, if (player.isPlaying) "Duraklat" else "Oynat", tint = Orange)
                     }
                     TextButton(onClick = { player.stop() }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 0.dp)) {
                         Text("DURDUR", color = Muted, fontSize = 9.sp)
@@ -1454,7 +1454,7 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
             )
         )
         Spacer(Modifier.height(5.dp))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        LazyRow(contentPadding = PaddingValues(horizontal = 2.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             items(filters) { filter ->
                 FilterChip(
                     selected = activeFilter == filter, onClick = { activeFilter = filter },
