@@ -338,6 +338,9 @@ private fun EdayazTvApp() {
     var countryMode by remember { mutableStateOf(false) }
     var countryChannelsMode by remember { mutableStateOf(false) }
     var currentCountryName by remember { mutableStateOf("") }
+    var countryChannels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
+    var pendingCountryChannels by remember { mutableStateOf<List<TvChannel>?>(null) }
+    var pendingCountryName by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     var youtubeQuery by remember { mutableStateOf("") }
     var favorites by remember { mutableStateOf(context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).getStringSet("tv_favorites", emptySet())?.toSet() ?: emptySet()) }
@@ -655,6 +658,23 @@ private fun EdayazTvApp() {
                     confirmButton = { TextButton(onClick = { showGestureGuide = false; context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).edit().putBoolean("gesture_guide_seen_v2", true).apply() }) { Text("Başla") } }
                 )
             }
+            pendingCountryChannels?.let { pending ->
+                AlertDialog(
+                    onDismissRequest = { pendingCountryChannels = null },
+                    title = { Text("$pendingCountryName • TV listesi hazır") },
+                    text = { Text("${pending.size} kanal bulundu. Bu ülkenin kanal listesini Dünya Kanalları bölümünde etkinleştirelim mi? Mevcut Türkiye kanal listeniz değiştirilmeyecek.") },
+                    confirmButton = { TextButton(onClick = {
+                        countryChannels = pending
+                        currentCountryName = pendingCountryName
+                        voiceQuery = ""; activeCategory = ""; groupPage = 0
+                        countryMode = false; countryChannelsMode = true
+                        pendingCountryChannels = null
+                        pending.firstOrNull()?.let { playChannel(it) }
+                        status = "$pendingCountryName kanal listesi etkinleştirildi."
+                    }) { Text("Etkinleştir") } },
+                    dismissButton = { TextButton(onClick = { pendingCountryChannels = null }) { Text("Şimdi değil") } }
+                )
+            }
             if (showPlaylistManager) {
                 AlertDialog(
                     onDismissRequest = { showPlaylistManager = false },
@@ -907,17 +927,9 @@ private fun EdayazTvApp() {
                             result.onSuccess { imported ->
                                 if (imported.isEmpty()) status = name + " listesinde kanal bulunamadı"
                                 else {
-                                    channels = imported
-                                    selected = 0
-                                    playlistName = name + " • iptv-org"
-                                    voiceQuery = ""
-                                    activeCategory = ""
-                                    groupPage = 0
-                                    countryMode = false
-                                    countryChannelsMode = true
-                                    currentCountryName = name
-                                    playChannel(imported.first())
-                                    status = name + ": " + imported.size + " kanal yüklendi"
+                                    pendingCountryChannels = imported.mapIndexed { index, ch -> ch.copy(number = index + 1) }
+                                    pendingCountryName = name
+                                    status = "$name listesi hazır. Etkinleştirmek için onayınızı bekliyor."
                                 }
                             }.onFailure { status = name + " listesi alınamadı: " + (it.localizedMessage ?: "bağlantı hatası") }
                         }
