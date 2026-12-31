@@ -322,6 +322,9 @@ private fun EdayazTvApp() {
     var showGestureGuide by remember { mutableStateOf(!context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).getBoolean("gesture_guide_seen_v2", false)) }
     var playbackControlsVisible by remember { mutableStateOf(false) }
     var youtubeLastUrl by remember { mutableStateOf("https://youtube.com/playlist?list=PLDqeHyMqCZ2xUIg82higJdctXBHjB6baQ") }
+    var showPlaylistManager by remember { mutableStateOf(false) }
+    var profileNameInput by remember { mutableStateOf("") }
+    var savedProfileNames by remember { mutableStateOf(emptyList<String>()) }
 
     val speechLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == android.app.Activity.RESULT_OK) {
@@ -373,6 +376,8 @@ private fun EdayazTvApp() {
             runCatching { saved.readText(Charsets.UTF_8) }.onSuccess { data ->
                 val list = runCatching { parseM3u(data) }.getOrDefault(emptyList())
                 channels = list
+                val original = java.io.File(context.filesDir, "kanallar-orijinal.m3u")
+                if (list.isNotEmpty() && !original.exists()) runCatching { original.writeText(data, Charsets.UTF_8) }
                 if (list.isNotEmpty()) { selected = 0; streamUrl = list.first().url; status = "${list.size} kanal • kanallar.m3u" }
                 else status = "kanallar.m3u içinde geçerli kanal bulunamadı"
             }.onFailure { status = "kanallar.m3u okunamadı: ${it.localizedMessage}" }
@@ -403,7 +408,14 @@ private fun EdayazTvApp() {
             }.onSuccess { text ->
                 runCatching { parseM3u(text) }.onSuccess { imported ->
                     if (imported.isEmpty()) status = "Listede geçerli kanal bulunamadı"
-                    else { channels = imported; selected = 0; playlistName = "kanallar.m3u"; runCatching { java.io.File(context.filesDir, "kanallar.m3u").writeText(text, Charsets.UTF_8) }; status = "${imported.size} kanal yüklendi • kaydedildi" }
+                    else {
+                        val original = java.io.File(context.filesDir, "kanallar-orijinal.m3u")
+                        if (!original.exists()) runCatching { original.writeText(text, Charsets.UTF_8) }
+                        channels = imported.mapIndexed { index, ch -> ch.copy(number = index + 1) }
+                        selected = 0; playlistName = "kanallar.m3u"
+                        runCatching { java.io.File(context.filesDir, "kanallar.m3u").writeText(serializeM3u(channels), Charsets.UTF_8) }
+                        status = "${imported.size} kanal yüklendi • orijinal yedek korundu"
+                    }
                 }.onFailure { status = "Playlist hatası: ${it.localizedMessage}" }
             }.onFailure { status = "Dosya okunamadı: ${it.localizedMessage}" }
         }
