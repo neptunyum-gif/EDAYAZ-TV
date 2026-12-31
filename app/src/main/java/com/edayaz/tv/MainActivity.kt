@@ -1403,13 +1403,15 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
             }
             TextButton(onClick = {
                 radioLoading = true
-                radioStatus = "Türkiye radyo istasyonları yenileniyor…"
+                radioStatus = "Radyo istasyonları yenileniyor…"
                 scope.launch {
-                    val found = withContext(Dispatchers.IO) { runCatching { fetchRadioBrowserStations() }.getOrDefault(emptyList()) }
+                    val code = if (radioRegion == "Türkiye") "TR" else worldCountryCode
+                    val country = if (radioRegion == "Türkiye") "Türkiye" else worldCountryName
+                    val found = withContext(Dispatchers.IO) { runCatching { fetchRadioBrowserStations(code, country) }.getOrDefault(emptyList()) }
                     if (found.isNotEmpty()) {
                         radioChannels = found
-                        runCatching { java.io.File(context.filesDir, "radyo.m3u").writeText(serializeM3u(found), Charsets.UTF_8) }
-                        radioStatus = "${found.size} Türkiye radyo istasyonu güncellendi"
+                        if (radioRegion == "Türkiye") runCatching { java.io.File(context.filesDir, "radyo.m3u").writeText(serializeM3u(found), Charsets.UTF_8) }
+                        radioStatus = "${found.size} radyo istasyonu güncellendi"
                     } else radioStatus = "Dizin yanıt vermedi; mevcut listen korundu."
                     radioLoading = false
                 }
