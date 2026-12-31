@@ -1022,15 +1022,32 @@ private fun EdayazTvApp() {
                         }
                     }
                 )
-                countryChannelsMode -> Column(Modifier.fillMaxSize().background(Navy).padding(14.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { countryChannelsMode = false; countryMode = true }) {
-                            Icon(Icons.Default.ArrowBack, "Ülke seçimine dön", tint = Color.White)
-                        }
-                        Text(currentCountryName + " • TV KANALLARI", color = Color.White, fontWeight = FontWeight.Black)
+                countryChannelsMode -> {
+                    val countryCategories = countryChannels.filter { it.url !in lockedChannelUrls }.map { categoryName(it.category) }.distinct().sorted()
+                    val countryVisible = countryChannels.filter { ch ->
+                        ch.url !in lockedChannelUrls &&
+                            (activeCategory.isBlank() || categoryName(ch.category) == activeCategory) &&
+                            (voiceQuery.isBlank() || ch.name.contains(voiceQuery, true) || ch.category.contains(voiceQuery, true))
                     }
-                    ChannelList(countryChannels.filter { it.url !in lockedChannelUrls }, selected, Modifier.weight(1f), { playChannel(it) }, { editChannel = it; editOrder = it.number.toString() }, favorites,
-                        onFavorite = { url -> favorites = if (url in favorites) favorites - url else favorites + url })
+                    Column(Modifier.fillMaxSize().background(Navy).padding(14.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { countryChannelsMode = false; countryMode = true }) {
+                                Icon(Icons.Default.ArrowBack, "Ülke seçimine dön", tint = Color.White)
+                            }
+                            Text(currentCountryName + " • TV KANALLARI", color = Color.White, fontWeight = FontWeight.Black)
+                        }
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(voiceQuery, { voiceQuery = it }, modifier = Modifier.weight(1f), singleLine = true, placeholder = { Text("Kanal ara") })
+                            IconButton(onClick = { startVoiceSearch() }) { Icon(Icons.Default.Mic, "Sesli ara", tint = Orange) }
+                            if (voiceQuery.isNotBlank()) IconButton(onClick = { voiceQuery = "" }) { Icon(Icons.Default.Close, "Temizle", tint = Muted) }
+                        }
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 5.dp)) {
+                            item { FilterChip(selected = activeCategory.isBlank(), onClick = { activeCategory = "" }, label = { Text("Tümü") }) }
+                            items(countryCategories) { category -> FilterChip(selected = activeCategory == category, onClick = { activeCategory = category }, label = { Text(category) }) }
+                        }
+                        ChannelList(countryVisible, selected, Modifier.weight(1f), { playChannel(it) }, { editChannel = it; editOrder = it.number.toString() }, favorites,
+                            onFavorite = { url -> favorites = if (url in favorites) favorites - url else favorites + url })
+                    }
                 }
                 radioMode -> RadioSection(channels.filter { it.category.contains("radio", true) || it.category.contains("radyo", true) }, player, streamUrl, isPlaying, { playChannel(it) }, { radioMode = false })
                 youtubeMode -> YoutubeSection(
