@@ -57,11 +57,15 @@ object XmlTvParser {
     }
 
     private fun parseXmlTvTime(value: String): Long? {
-        val match = Regex("""^(\\d{14})(?:\\s*([+-]\\d{4}|Z))?$""").matchEntire(value.trim()) ?: return null
+        val match = Regex("""^(\d{14})(?:\s*([+-]\d{4}|Z))?$""").matchEntire(value.trim()) ?: return null
         val zone = match.groupValues[2].ifBlank { "+0000" }
         val formatter = SimpleDateFormat("yyyyMMddHHmmss", Locale.US).apply {
             isLenient = false
-            timeZone = TimeZone.getTimeZone(when { zone == "Z" -> "UTC"; zone.length == 5 -> "GMT${zone.substring(0, 3)}:${zone.substring(3)}"; else -> "UTC" })
+            timeZone = TimeZone.getTimeZone(when {
+                zone == "Z" -> "UTC"
+                zone.length == 5 -> "GMT${zone.substring(0, 3)}:${zone.substring(3)}"
+                else -> "UTC"
+            })
         }
         return runCatching { formatter.parse(match.groupValues[1])?.time }.getOrNull()
     }
