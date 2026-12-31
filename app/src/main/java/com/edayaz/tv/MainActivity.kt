@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -368,6 +369,7 @@ private fun EdayazTvApp() {
     var favoritesMode by remember { mutableStateOf(false) }
     var nonworkingMode by remember { mutableStateOf(false) }
     var nonworkingChannelUrls by remember { mutableStateOf(context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).getStringSet("nonworking_channel_urls", emptySet())?.toSet() ?: emptySet()) }
+    var screenLocked by remember { mutableStateOf(false) }
     var castActive by remember { mutableStateOf(TvCastSupport.isConnected(context)) }
     LaunchedEffect(Unit) { while (true) { castActive = TvCastSupport.isConnected(context); delay(1000) } }
     var profileNameInput by remember { mutableStateOf("") }
@@ -942,24 +944,27 @@ private fun EdayazTvApp() {
                                 }
                             },
                             onDiagonal = { },
-                            onVoice = { startVoiceSearch() },
+                            onVoice = { if (!screenLocked) startVoiceSearch() },
                             onVolume = { delta ->
-                                if (castActive) TvCastSupport.adjustVolume(context, delta) else {
+                                if (!screenLocked && castActive) TvCastSupport.adjustVolume(context, delta) else if (!screenLocked) {
                                     val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
                                     audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, if (delta < 0f) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER, 0)
                                 }
                             },
                             onBrightness = { delta ->
-                                (context as? android.app.Activity)?.window?.let { window ->
+                                if (!screenLocked) (context as? android.app.Activity)?.window?.let { window ->
                                     val attrs = window.attributes
                                     val current = if (attrs.screenBrightness < 0f) 0.5f else attrs.screenBrightness
                                     attrs.screenBrightness = (current + if (delta < 0f) 0.08f else -0.08f).coerceIn(0.05f, 1f)
                                     window.attributes = attrs
                                 }
                             },
-                            onDoubleTap = { overlayList = true; verticalOverlay = true }
+                            onDoubleTap = { if (!screenLocked) { overlayList = true; verticalOverlay = true } }
                         )
-                        if (playbackControlsVisible && !overlayList) {
+                        if (screenLocked) Box(Modifier.fillMaxSize().background(Color(0x66000000)), contentAlignment = Alignment.Center) {
+                            Text("EKRAN KİLİTLİ\\nAçmak için 2 saniye basılı tutun", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xDD101828)).padding(18.dp))
+                        }
+                        if (playbackControlsVisible && !overlayList && !screenLocked) {
                             Row(Modifier.align(Alignment.Center).clip(RoundedCornerShape(24.dp))
                                 .background(Color(0xDD101828)).padding(horizontal = 14.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
@@ -971,7 +976,7 @@ private fun EdayazTvApp() {
                         }
                         Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text("EDAYAZ TV", color = Color.White, fontWeight = FontWeight.Black, fontSize = 17.sp)
-                            Row(verticalAlignment = Alignment.CenterVertically) { AndroidView(factory = { TvCastSupport.routeButton(it) }, modifier = Modifier.size(42.dp)); IconButton(onClick = { startVoiceSearch() }) { Icon(Icons.Default.Mic, "Sesli kanal ara", tint = Orange) }; TextButton(onClick = { overlayList = true }) { Text("KANALLAR", color = Orange) }; IconButton(onClick = { fullScreen = false; overlayList = false }) { Icon(Icons.Default.Close, "Tam ekrandan çık", tint = Color.White) } }
+                            Row(verticalAlignment = Alignment.CenterVertically) { IconButton(onClick = { screenLocked = true; overlayList = false; playbackControlsVisible = false }) { Icon(Icons.Default.Lock, "Ekranı kilitle", tint = Orange) }; AndroidView(factory = { TvCastSupport.routeButton(it) }, modifier = Modifier.size(42.dp)); IconButton(onClick = { startVoiceSearch() }) { Icon(Icons.Default.Mic, "Sesli kanal ara", tint = Orange) }; TextButton(onClick = { overlayList = true }) { Text("KANALLAR", color = Orange) }; IconButton(onClick = { fullScreen = false; overlayList = false }) { Icon(Icons.Default.Close, "Tam ekrandan çık", tint = Color.White) } }
                         }
                         if (overlayList && verticalOverlay) {
                             LazyColumn(
