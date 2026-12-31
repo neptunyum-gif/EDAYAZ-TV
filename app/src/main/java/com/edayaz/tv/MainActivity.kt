@@ -159,6 +159,7 @@ private fun serializeM3u(channels: List<TvChannel>): String = buildString {
     channels.forEach { channel ->
         append("#EXTINF:-1")
         if (!channel.logo.isNullOrBlank()) append(" tvg-logo=").append('"').append(channel.logo).append('"')
+        if (channel.country.isNotBlank()) append(" tvg-country=").append('"').append(channel.country).append('"')
         append(" group-title=").append('"').append(channel.category).append('"')
             .append(',').append(channel.name).append('\n')
         append(channel.url).append('\n')
@@ -1320,9 +1321,16 @@ private fun UrlControls(url: String, onUrl: (String) -> Unit, onPlay: () -> Unit
 }
 
 @Composable
-private fun ChannelList(channels: List<TvChannel>, selected: Int, modifier: Modifier, onSelect: (TvChannel) -> Unit, onLongPress: (TvChannel) -> Unit) {
+private fun ChannelList(
+    channels: List<TvChannel>, selected: Int, modifier: Modifier,
+    onSelect: (TvChannel) -> Unit, onLongPress: (TvChannel) -> Unit,
+    favorites: Set<String> = emptySet(), onFavorite: (String) -> Unit = {}
+) {
     LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
-        items(channels, key = { it.number }) { ch -> ChannelRow(ch, selected == ch.number - 1, Modifier.fillMaxWidth(), { onSelect(ch) }, { onLongPress(ch) }) }
+        items(channels, key = { it.number }) { ch ->
+            ChannelRow(ch, selected == ch.number - 1, Modifier.fillMaxWidth(), { onSelect(ch) }, { onLongPress(ch) },
+                favorite = ch.url in favorites, onFavorite = { onFavorite(ch.url) })
+        }
     }
 }
 
@@ -1350,7 +1358,7 @@ private fun countryFlag(raw: String): String {
 }
 
 @Composable
-private fun ChannelRow(ch: TvChannel, selected: Boolean, modifier: Modifier, onClick: () -> Unit, onLongPress: () -> Unit = {}) {
+private fun ChannelRow(ch: TvChannel, selected: Boolean, modifier: Modifier, onClick: () -> Unit, onLongPress: () -> Unit = {}, favorite: Boolean = false, onFavorite: () -> Unit = {}) {
     Row(modifier.clip(RoundedCornerShape(11.dp)).background(if (selected) Color(0xFF382719) else Panel)
         .border(1.dp, if (selected) Orange else Color(0xFF263449), RoundedCornerShape(11.dp))
         .pointerInput(ch.url) {
@@ -1399,6 +1407,9 @@ private fun ChannelRow(ch: TvChannel, selected: Boolean, modifier: Modifier, onC
         Spacer(Modifier.width(9.dp))
         Column(Modifier.weight(1f)) {
             Text(ch.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1)
+        }
+        IconButton(onClick = onFavorite, modifier = Modifier.size(32.dp)) {
+            Icon(if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder, "Favori", tint = if (favorite) Orange else Muted)
         }
         if (selected) Text("●", color = Orange)
     }
