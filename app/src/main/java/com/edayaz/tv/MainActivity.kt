@@ -476,10 +476,13 @@ private fun EdayazTvApp() {
                     else {
                         val original = java.io.File(context.filesDir, "kanallar-orijinal.m3u")
                         if (!original.exists()) runCatching { original.writeText(text, Charsets.UTF_8) }
-                        channels = imported.mapIndexed { index, ch -> ch.copy(number = index + 1) }
-                        selected = 0; playlistName = "kanallar.m3u"
+                        val existingUrls = channels.map { it.url }.toHashSet()
+                        val additions = imported.filter { existingUrls.add(it.url) }
+                        channels = (channels + additions).mapIndexed { index, ch -> ch.copy(number = index + 1) }
+                        if (selected < 0 && channels.isNotEmpty()) selected = 0
+                        playlistName = "kanallar.m3u"
                         runCatching { java.io.File(context.filesDir, "kanallar.m3u").writeText(serializeM3u(channels), Charsets.UTF_8) }
-                        status = "${imported.size} kanal yüklendi • orijinal yedek korundu"
+                        status = "${additions.size} yeni kanal eklendi • ${imported.size - additions.size} aynı URL atlandı • mevcut liste korundu"
                     }
                 }.onFailure { status = "Playlist hatası: ${it.localizedMessage}" }
             }.onFailure { status = "Dosya okunamadı: ${it.localizedMessage}" }
@@ -534,6 +537,39 @@ private fun EdayazTvApp() {
         if (uri != null && path != null) runCatching { context.contentResolver.openOutputStream(uri)?.use { out -> java.io.File(path).inputStream().use { it.copyTo(out) } } ?: error("Dosya açılamadı") }
             .onSuccess { status = "CSV raporu kaydedildi" }.onFailure { status = "Rapor kaydedilemedi: ${it.localizedMessage}" }
     }
+    val fullBackupExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) runCatching {
+            val bytes = TvBackupManager.create(context, serializeM3u(channels), favorites, lockedChannelUrls)
+            context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: error("Yedek dosyası oluşturulamadı")
+            val share = Intent(Intent.ACTION_SEND).apply {
+                type = "application/zip"; putExtra(Intent.EXTRA_STREAM, uri); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            runCatching { context.startActivity(Intent.createChooser(share, "EDAYAZ TV yedeğini paylaş")) }
+        }.onSuccess { status = "Tam yedek oluşturuldu ve paylaşım menüsü açıldı." }
+            .onFailure { status = "Tam yedek oluşturulamadı: ${it.localizedMessage}" }
+    }
+    val fullBackupImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching {
+            val payload = context.contentResolver.openInputStream(uri)?.use { TvBackupManager.read(it) } ?: error("Yedek dosyası okunamadı")
+            val imported = parseM3u(payload.playlist)
+            require(imported.isNotEmpty()) { "Yedek kanal listesi boş." }
+            val existingUrls = channels.map { it.url }.toHashSet()
+            val additions = imported.filter { existingUrls.add(it.url) }
+            channels = (channels + additions).mapIndexed { index, ch -> ch.copy(number = index + 1) }
+            favorites = favorites + payload.favorites
+            lockedChannelUrls = lockedChannelUrls + payload.lockedUrls
+            TvProtectionStore.saveLockedUrls(context, lockedChannelUrls)
+            val prefs = context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).edit()
+            payload.preferences.forEach { (key, value) ->
+                if (key == "radio_visualizer_style") value.toIntOrNull()?.let { prefs.putInt(key, it) }
+                else prefs.putString(key, value)
+            }
+            prefs.apply()
+            java.io.File(context.filesDir, "kanallar.m3u").writeText(serializeM3u(channels), Charsets.UTF_8)
+            status = "Yedek eklendi: ${additions.size} yeni kanal, ${imported.size - additions.size} aynı URL atlandı."
+        }.onFailure { status = "Yedek aktarılamadı: ${it.localizedMessage}" }
+    }
+
     val batchXlsxExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")) { uri ->
         val path = batchXlsxPath
         if (uri != null && path != null) runCatching { context.contentResolver.openOutputStream(uri)?.use { out -> java.io.File(path).inputStream().use { it.copyTo(out) } } ?: error("Dosya açılamadı") }
@@ -1125,6 +1161,12 @@ private fun EdayazTvApp() {
                                 NavigationDrawerItem(label = { Text("Radyo") }, selected = false, onClick = { drawerOpen = false; youtubeMode = false; radioMode = true }, icon = { Text("♫") })
                                 NavigationDrawerItem(label = { Text("Sesli kanal ara") }, selected = false, onClick = { drawerOpen = false; startVoiceSearch() }, icon = { Icon(Icons.Default.Mic, null) })
                                 NavigationDrawerItem(label = { Text("kanallar.m3u yükle") }, selected = false, onClick = { drawerOpen = false; picker.launch(arrayOf("audio/x-mpegurl", "application/x-mpegURL", "text/plain", "*/*")) }, icon = { Icon(Icons.Default.Search, null) })
+                                NavigationDrawerItem(label = { Text("Tam yedek oluştur / paylaş") }, selected = false, onClick = {
+                                    drawerOpen = false
+                                    val stamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.ROOT).format(java.util.Date())
+                                    fullBackupExportLauncher.launch("EDAYAZ_TV_Tam_Yedek_$stamp.zip")
+                                }, icon = { Text("⬆") })
+                                NavigationDrawerItem(label = { Text("Tam yedek ekle") }, selected = false, onClick = { drawerOpen = false; fullBackupImportLauncher.launch(arrayOf("application/zip", "application/octet-stream")) }, icon = { Text("⬇") })
                                 NavigationDrawerItem(label = { Text("Toplu kanal kontrolü (Wi-Fi)") }, selected = false, onClick = { drawerOpen = false; batchCheckMode = true; batchWorkId = null; batchProgressText = "Henüz kontrol başlatılmadı." }, icon = { Text("✓") })
                                 NavigationDrawerItem(label = { Text("Ebeveyn kontrolü / Kanal kilidi") }, selected = false, onClick = { drawerOpen = false; parentalControlMode = true }, icon = { Text("🔒") })
                                 NavigationDrawerItem(label = { Text("Kanal listelerim / Orijinale dön") }, selected = false, onClick = { drawerOpen = false; refreshPlaylistProfiles(); showPlaylistManager = true }, icon = { Text("≡") })
