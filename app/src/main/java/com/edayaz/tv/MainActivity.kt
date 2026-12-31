@@ -942,7 +942,7 @@ private fun EdayazTvApp() {
                                 contentPadding = PaddingValues(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                items(if (voiceQuery.isBlank()) channels else visibleChannels, key = { it.number }) { ch ->
+                                items(if (voiceQuery.isBlank()) unlockedChannels else visibleChannels, key = { it.number }) { ch ->
                                     ChannelRow(ch, selected == ch.number - 1, Modifier.fillMaxWidth(),
                                         onClick = { overlayList = false; playChannel(ch) },
                                         onLongPress = { editChannel = ch; editOrder = ch.number.toString() })
@@ -978,7 +978,7 @@ private fun EdayazTvApp() {
                                         Text("ÜLKE", color = Orange, fontSize = 10.sp, fontWeight = FontWeight.Black)
                                     }
                                 }
-                                items(if (voiceQuery.isBlank()) channels else visibleChannels) { ch ->
+                                items(if (voiceQuery.isBlank()) unlockedChannels else visibleChannels) { ch ->
                                     Column(
                                         Modifier.width(66.dp).fillMaxHeight()
                                             .clip(RoundedCornerShape(9.dp))
