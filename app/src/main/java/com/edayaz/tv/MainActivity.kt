@@ -1319,23 +1319,19 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
             }.onFailure { radioStatus = "Radyo listesi okunamadı: ${it.localizedMessage ?: "dosya hatası"}" }
         }
     }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(radioRegion, worldCountryCode) {
+        radioLoading = true
         val saved = java.io.File(context.filesDir, "radyo.m3u")
-        if (saved.exists()) {
-            runCatching { parseM3u(saved.readText(Charsets.UTF_8)) }.onSuccess {
-                if (it.isNotEmpty()) {
-                    radioChannels = it.mapIndexed { index, station -> station.copy(number = index + 1) }
-                    radioStatus = "${it.size} kayıtlı radyo istasyonu"
-                }
-            }
-        }
-        if (radioChannels.isEmpty()) {
-            radioLoading = true
-            val found = withContext(Dispatchers.IO) { runCatching { fetchRadioBrowserStations() }.getOrDefault(emptyList()) }
-            radioChannels = found
-            radioLoading = false
-            radioStatus = if (found.isEmpty()) "Türkiye radyo dizinine ulaşılamadı. İnternet bağlantınızı kontrol edin."
-                else "${found.size} Türkiye radyo istasyonu bulundu"
+        val local = if (radioRegion == "Türkiye" && saved.exists()) runCatching { parseM3u(saved.readText(Charsets.UTF_8)) }.getOrDefault(emptyList()) else emptyList()
+        val found = if (local.isNotEmpty()) local.mapIndexed { index, station -> station.copy(number = index + 1) }
+            else if (radioRegion == "Dünya" && worldCountryCode.isBlank()) emptyList()
+            else withContext(Dispatchers.IO) { runCatching { fetchRadioBrowserStations(if (radioRegion == "Türkiye") "TR" else worldCountryCode, if (radioRegion == "Türkiye") "Türkiye" else worldCountryName) }.getOrDefault(emptyList()) }
+        radioChannels = found
+        radioLoading = false
+        radioStatus = when {
+            radioRegion == "Dünya" && worldCountryCode.isBlank() -> "Haritadan bir ülke seçin."
+            found.isEmpty() -> "Bu ülke için radyo istasyonu bulunamadı veya dizine ulaşılamadı."
+            else -> "${found.size} radyo istasyonu bulundu"
         }
     }
     LaunchedEffect(radioChannels, selectedUrl) {
