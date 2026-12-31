@@ -108,7 +108,7 @@ private val Panel = Color(0xFF111B2D)
 private val Orange = Color(0xFFFF8A24)
 private val Muted = Color(0xFF9AA8BC)
 
-private data class TvChannel(val number: Int, val name: String, val category: String, val url: String, val logo: String? = null, val tags: String = "", val country: String = "")
+internal data class TvChannel(val number: Int, val name: String, val category: String, val url: String, val logo: String? = null, val tags: String = "", val country: String = "", val tvgId: String = "")
 private data class YoutubeChannel(val name: String, val category: String, val handle: String)
 
 private val youtubeChannels = listOf(
@@ -129,6 +129,7 @@ private fun parseM3u(text: String): List<TvChannel> {
     var group = "GENEL"
     var logo: String? = null
     var country = ""
+    var tvgId = ""
     text.lineSequence().take(300_000).forEach { raw ->
         val line = raw.trim().removePrefix("\uFEFF")
         when {
@@ -140,15 +141,16 @@ private fun parseM3u(text: String): List<TvChannel> {
                 group = attrs["group-title"]?.ifBlank { "GENEL" } ?: "GENEL"
                 logo = attrs["tvg-logo"]?.takeIf { it.startsWith("http", true) }
                 country = attrs["tvg-country"]?.trim().orEmpty()
+                tvgId = attrs["tvg-id"]?.trim().orEmpty()
             }
             line.startsWith("#EXTGRP:", true) -> group = line.substringAfter(':').trim().ifBlank { "GENEL" }
             line.isBlank() || line.startsWith("#") -> Unit
             line.startsWith("http://", true) || line.startsWith("https://", true) -> {
                 val safeUrl = runCatching { URI(line).takeIf { it.scheme in listOf("http", "https") && it.host != null }?.toASCIIString() }.getOrNull()
                 if (safeUrl != null && safeUrl.length <= 8192) {
-                    result += TvChannel(result.size + 1, name.ifBlank { "Kanal ${result.size + 1}" }, group, safeUrl, logo, "", country)
+                    result += TvChannel(result.size + 1, name.ifBlank { "Kanal ${result.size + 1}" }, group, safeUrl, logo, "", country, tvgId)
                 }
-                name = ""; group = "GENEL"; logo = null; country = ""
+                name = ""; group = "GENEL"; logo = null; country = ""; tvgId = ""
             }
         }
     }
@@ -177,6 +179,7 @@ private fun serializeM3u(channels: List<TvChannel>): String = buildString {
     append("#EXTM3U\n")
     channels.forEach { channel ->
         append("#EXTINF:-1")
+        if (channel.tvgId.isNotBlank()) append(" tvg-id=").append('"').append(channel.tvgId).append('"')
         if (!channel.logo.isNullOrBlank()) append(" tvg-logo=").append('"').append(channel.logo).append('"')
         if (channel.country.isNotBlank()) append(" tvg-country=").append('"').append(channel.country).append('"')
         append(" group-title=").append('"').append(channel.category).append('"')
@@ -382,6 +385,9 @@ private fun EdayazTvApp() {
     var groupPage by remember { mutableIntStateOf(0) }
     var youtubeMode by remember { mutableStateOf(false) }
     var radioMode by remember { mutableStateOf(false) }
+    var xtreamMode by remember { mutableStateOf(false) }
+    var xtreamLoading by remember { mutableStateOf(false) }
+    var xtreamStatus by remember { mutableStateOf("Xtream Codes sunucu bilgilerini girin.") }
     var countryMode by remember { mutableStateOf(false) }
     var countryChannelsMode by remember { mutableStateOf(false) }
     var currentCountryName by remember { mutableStateOf("") }
@@ -894,6 +900,33 @@ private fun EdayazTvApp() {
                 )
             }
             when {
+                xtreamMode -> XtreamImportScreen(
+                    isLoading = xtreamLoading,
+                    status = xtreamStatus,
+                    onImport = { server, username, password ->
+                        xtreamLoading = true
+                        xtreamStatus = "Xtream sunucusuna bağlanılıyor…"
+                        scope.launch {
+                            val result = withContext(Dispatchers.IO) {
+                                runCatching { XtreamCodes.fetchLiveChannels(server, username, password) }
+                            }
+                            result.onSuccess { imported ->
+                                val knownUrls = channels.map { it.url }.toHashSet()
+                                val additions = imported.filter { knownUrls.add(it.url) }
+                                channels = (channels + additions).mapIndexed { index, channel -> channel.copy(number = index + 1) }
+                                playlistName = "EDAYAZ + Xtream Codes"
+                                saveChannels()
+                                status = "Xtream: ${imported.size} kanal alındı, ${additions.size} yeni adres eklendi."
+                                xtreamStatus = status
+                                xtreamMode = false
+                            }.onFailure { error ->
+                                xtreamStatus = "Xtream bağlantısı başarısız: ${error.localizedMessage ?: "sunucu yanıtı alınamadı"}"
+                            }
+                            xtreamLoading = false
+                        }
+                    },
+                    onBack = { xtreamMode = false }
+                )
                 tvSettingsMode -> TvSettingsScreen(
                     initialScale = tvScaleMode,
                     onScaleChange = { tvScaleMode = it },
@@ -1456,6 +1489,7 @@ private fun EdayazTvApp() {
                                         worldLoading = false
                                     }
                                 }, icon = { Text("🌐") })
+                                NavigationDrawerItem(label = { Text("Xtream Codes") }, selected = false, onClick = { drawerOpen = false; radioMode = false; youtubeMode = false; fullScreen = false; xtreamMode = true }, icon = { Text("XT") })
                                 HorizontalDivider(color = Color(0xFF334155))
                                 Text("DİĞER MEDYA", color = Orange, fontSize = 11.sp, fontWeight = FontWeight.Black)
                                 NavigationDrawerItem(label = { Text("YouTube") }, selected = false, onClick = { drawerOpen = false; radioMode = false; youtubeMode = true }, icon = { Text("▶") })
