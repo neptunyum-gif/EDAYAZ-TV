@@ -1031,9 +1031,10 @@ private fun EdayazTvApp() {
                             onTripleTap = { categoryPicker = true; player.pause() },
                             onLongPress = { overlayList = true; verticalOverlay = false },
                             onSwipe = { direction ->
-                                if (channels.isNotEmpty()) {
-                                    val target = (selected + direction).coerceIn(0, channels.lastIndex)
-                                    channels.getOrNull(target)?.let { playChannel(it) }
+                                if (unlockedChannels.isNotEmpty()) {
+                                    val currentPosition = unlockedChannels.indexOfFirst { it.url == channels.getOrNull(selected)?.url }.coerceAtLeast(0)
+                                    val target = (currentPosition + direction).coerceIn(0, unlockedChannels.lastIndex)
+                                    unlockedChannels.getOrNull(target)?.let { playChannel(it) }
                                 }
                             },
                             onDiagonal = { },
@@ -1238,10 +1239,11 @@ private fun EdayazTvApp() {
                                         onTripleTap = { categoryPicker = true; player.pause() },
                                         onLongPress = { fullScreen = true; overlayList = true; verticalOverlay = false },
                                         onSwipe = { direction ->
-                                            if (channels.isNotEmpty()) {
-                                                val target = (selected + direction).coerceIn(0, channels.lastIndex)
-                                                channels.getOrNull(target)?.let { playChannel(it) }
-                                            }
+                                            if (unlockedChannels.isNotEmpty()) {
+                                    val currentPosition = unlockedChannels.indexOfFirst { it.url == channels.getOrNull(selected)?.url }.coerceAtLeast(0)
+                                    val target = (currentPosition + direction).coerceIn(0, unlockedChannels.lastIndex)
+                                    unlockedChannels.getOrNull(target)?.let { playChannel(it) }
+                                }
                                         },
                                         onDiagonal = { },
                                         onVoice = { startVoiceSearch() },
