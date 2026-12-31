@@ -590,7 +590,7 @@ private fun EdayazTvApp() {
     }
     val fullBackupExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null) runCatching {
-            val bytes = TvBackupManager.create(context, serializeM3u(channels), favorites, lockedChannelUrls)
+            val bytes = TvBackupManager.create(context, serializeM3u(channels), favorites, lockedChannelUrls, serializeM3u(countryChannels), serializeM3u(worldChannels))
             context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: error("Yedek dosyası oluşturulamadı")
             val share = Intent(Intent.ACTION_SEND).apply {
                 type = "application/zip"; putExtra(Intent.EXTRA_STREAM, uri); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -607,6 +607,16 @@ private fun EdayazTvApp() {
             val existingUrls = channels.map { it.url }.toHashSet()
             val additions = imported.filter { existingUrls.add(it.url) }
             channels = (channels + additions).mapIndexed { index, ch -> ch.copy(number = index + 1) }
+            if (payload.countryPlaylist.isNotBlank()) {
+                val countryImported = parseM3u(payload.countryPlaylist)
+                val countryUrls = countryChannels.map { it.url }.toHashSet()
+                countryChannels = (countryChannels + countryImported.filter { countryUrls.add(it.url) }).mapIndexed { index, ch -> ch.copy(number = index + 1) }
+            }
+            if (payload.worldPlaylist.isNotBlank()) {
+                val worldImported = parseM3u(payload.worldPlaylist)
+                val worldUrls = worldChannels.map { it.url }.toHashSet()
+                worldChannels = (worldChannels + worldImported.filter { worldUrls.add(it.url) }).mapIndexed { index, ch -> ch.copy(number = index + 1) }
+            }
             favorites = favorites + payload.favorites
             lockedChannelUrls = lockedChannelUrls + payload.lockedUrls
             TvProtectionStore.saveLockedUrls(context, lockedChannelUrls)
@@ -783,6 +793,8 @@ private fun EdayazTvApp() {
                 qrTransferMode -> TvQrTransferScreen(
                     context = context,
                     playlist = serializeM3u(channels),
+                    countryPlaylist = serializeM3u(countryChannels),
+                    worldPlaylist = serializeM3u(worldChannels),
                     favorites = favorites,
                     lockedUrls = lockedChannelUrls,
                     onImport = { payload ->
@@ -790,6 +802,16 @@ private fun EdayazTvApp() {
                         val existingUrls = channels.map { it.url }.toHashSet()
                         val additions = imported.filter { existingUrls.add(it.url) }
                         channels = (channels + additions).mapIndexed { index, ch -> ch.copy(number = index + 1) }
+                        if (payload.countryPlaylist.isNotBlank()) {
+                            val countryImported = parseM3u(payload.countryPlaylist)
+                            val countryUrls = countryChannels.map { it.url }.toHashSet()
+                            countryChannels = (countryChannels + countryImported.filter { countryUrls.add(it.url) }).mapIndexed { index, ch -> ch.copy(number = index + 1) }
+                        }
+                        if (payload.worldPlaylist.isNotBlank()) {
+                            val worldImported = parseM3u(payload.worldPlaylist)
+                            val worldUrls = worldChannels.map { it.url }.toHashSet()
+                            worldChannels = (worldChannels + worldImported.filter { worldUrls.add(it.url) }).mapIndexed { index, ch -> ch.copy(number = index + 1) }
+                        }
                         favorites = favorites + payload.favorites
                         lockedChannelUrls = lockedChannelUrls + payload.lockedUrls
                         TvProtectionStore.saveLockedUrls(context, lockedChannelUrls)
