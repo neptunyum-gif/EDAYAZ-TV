@@ -94,6 +94,11 @@ internal class TvChannelCheckWorker(
             }
             val entry = entries[index]
             val reason = checkUrl(entry.url, timeout)
+            val afterCheckCaps = cm.getNetworkCapabilities(cm.activeNetwork)
+            if (afterCheckCaps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) != true) {
+                saveCheckpoint(index)
+                return@withContext Result.retry()
+            }
             if (reason != null) failures += Failure(entry.name, entry.url, reason)
             val done = index + 1
             saveCheckpoint(done)
