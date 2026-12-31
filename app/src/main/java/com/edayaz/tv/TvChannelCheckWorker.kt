@@ -129,7 +129,7 @@ internal class TvChannelCheckWorker(
             }
             code = connection.responseCode
             when (code) {
-                in 200..299, 206 -> null
+                in 200..299 -> null
                 in 400..499 -> "Sunucu HTTP $code yanıtı verdi"
                 in 500..599 -> "Yayın sunucusu yanıt vermiyor (HTTP $code)"
                 else -> "Beklenmeyen HTTP yanıtı: $code"
@@ -189,7 +189,13 @@ internal class TvChannelCheckWorker(
                     .append("\" t=\"inlineStr\"><is><t xml:space=\"preserve\">")
                     .append(xml(value)).append("</t></is></c></row>")
             }
-            cell("A1", "Kanal"); cell("B2", "Yayın URL"); cell("C3", "Hata nedeni")
+            append("<row r=\\"1\\">")
+            listOf("Kanal", "Yayın URL", "Hata nedeni").forEachIndexed { col, value ->
+                val letter = ('A'.code + col).toChar()
+                append("<c r=\\"").append(letter).append("1\\" t=\\"inlineStr\\"><is><t>")
+                    .append(xml(value)).append("</t></is></c>")
+            }
+            append("</row>")
             failures.forEachIndexed { i, f ->
                 val row = i + 2
                 append("<row r=\"").append(row).append("\">")
