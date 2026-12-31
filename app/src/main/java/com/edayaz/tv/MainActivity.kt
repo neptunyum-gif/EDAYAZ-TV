@@ -1451,6 +1451,7 @@ private fun CategoryScreen(categories: List<String>, onSelect: (String) -> Unit,
 @Composable
 private fun MultiViewScreen(channels: List<TvChannel>, page: Int, pages: Int, onPage: (Int) -> Unit, onSelect: (TvChannel) -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
+    val landscapeGrid = context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val players = remember(channels.map { it.url }) {
         channels.map { ExoPlayer.Builder(context.applicationContext).build().apply { volume = 0f } }
     }
@@ -1468,7 +1469,7 @@ private fun MultiViewScreen(channels: List<TvChannel>, page: Int, pages: Int, on
             IconButton(onClick = onClose) { Icon(Icons.Default.Close, null, tint = Color.White) }
         }
         var dragDistance by remember { mutableFloatStateOf(0f) }
-        LazyVerticalGrid(columns = GridCells.Fixed(2), modifier = Modifier.weight(1f).pointerInput(page, pages) {
+        LazyVerticalGrid(columns = GridCells.Fixed(if (landscapeGrid) 5 else 2), modifier = Modifier.weight(1f).pointerInput(page, pages) {
             detectHorizontalDragGestures(onDragEnd = {
                 if (dragDistance < -70f) onPage(1) else if (dragDistance > 70f) onPage(-1)
                 dragDistance = 0f
@@ -1476,9 +1477,16 @@ private fun MultiViewScreen(channels: List<TvChannel>, page: Int, pages: Int, on
         }, contentPadding = PaddingValues(3.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             items(channels.size) { i ->
                 val ch = channels[i]
+                fun tapTile() {
+                    if (audioIndex == i) onSelect(ch)
+                    else {
+                        audioIndex = i
+                        players.forEachIndexed { idx, p -> p.volume = if (idx == i) 1f else 0f }
+                    }
+                }
                 Column(Modifier.clip(RoundedCornerShape(10.dp)).background(Panel).border(1.dp, if (audioIndex == i) Orange else Color(0xFF34445A), RoundedCornerShape(10.dp))) {
-                    AndroidView(factory = { ctx -> PlayerView(ctx).apply { useController = false; resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM; setPlayer(players[i]) } }, update = { it.setPlayer(players[i]) }, modifier = Modifier.fillMaxWidth().aspectRatio(16f/9f).clickable { onSelect(ch) })
-                    Row(Modifier.fillMaxWidth().clickable { onSelect(ch) }.padding(horizontal = 7.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    AndroidView(factory = { ctx -> PlayerView(ctx).apply { useController = false; resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM; setPlayer(players[i]) } }, update = { it.setPlayer(players[i]) }, modifier = Modifier.fillMaxWidth().aspectRatio(16f/9f).clickable { tapTile() })
+                    Row(Modifier.fillMaxWidth().clickable { tapTile() }.padding(horizontal = 7.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(ch.name, color = Color.White, fontSize = 10.sp, maxLines = 1, modifier = Modifier.weight(1f))
                         IconButton(onClick = {
                             audioIndex = if (audioIndex == i) -1 else i
