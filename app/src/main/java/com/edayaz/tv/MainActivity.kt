@@ -618,6 +618,10 @@ private fun EdayazTvApp() {
             epgStatus = "${parsed.size} EPG programı yüklendi"
         }.onFailure { epgStatus = "EPG okunamadı: ${it.localizedMessage ?: "dosya hatası"}" }
     }
+    val activeEpgProgramme = epgPrograms.firstOrNull { programme ->
+        programme.channelId == channels.getOrNull(selected)?.tvgId &&
+            programme.startMillis <= System.currentTimeMillis() && programme.stopMillis > System.currentTimeMillis()
+    }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -1458,6 +1462,7 @@ private fun EdayazTvApp() {
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Text(status, color = if (isPlaying) Orange else Muted, fontSize = 10.sp, modifier = Modifier.weight(1f), maxLines = 1)
                                     Text(epgStatus, color = Muted, fontSize = 9.sp, maxLines = 1)
+                                    activeEpgProgramme?.let { Text("ŞİMDİ: ${it.title}", color = Color(0xFF24DCC8), fontSize = 10.sp, maxLines = 1) }
                                     TextButton(onClick = { epgPicker.launch(arrayOf("application/xml", "text/xml", "application/octet-stream", "*/*")) }) { Text("EPG yükle", color = Orange, fontSize = 10.sp) }
                                     IconButton(onClick = { fullScreen = true }) { Icon(Icons.Default.Fullscreen, "Tam ekran", tint = Orange) }
                                 }
