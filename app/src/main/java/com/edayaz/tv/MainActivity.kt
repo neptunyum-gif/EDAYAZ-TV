@@ -484,6 +484,17 @@ private fun EdayazTvApp() {
         }
     }
 
+    LaunchedEffect(Unit) {
+        val worldCache = java.io.File(context.filesDir, "world-pool.m3u")
+        val countryCache = java.io.File(context.filesDir, "world-country.m3u")
+        if (worldChannels.isEmpty() && worldCache.exists()) {
+            worldChannels = runCatching { parseM3u(worldCache.readText(Charsets.UTF_8)).mapIndexed { i, ch -> ch.copy(number = i + 1) } }.getOrDefault(emptyList())
+        }
+        if (countryChannels.isEmpty() && countryCache.exists()) {
+            countryChannels = runCatching { parseM3u(countryCache.readText(Charsets.UTF_8)).mapIndexed { i, ch -> ch.copy(number = i + 1) } }.getOrDefault(emptyList())
+        }
+    }
+
     fun playChannel(channel: TvChannel) {
         selected = channels.indexOfFirst { it.url == channel.url }
         streamUrl = channel.url
@@ -718,6 +729,7 @@ private fun EdayazTvApp() {
                     text = { Text("${pending.size} kanal bulundu. Bu ülkenin kanal listesini Dünya Kanalları bölümünde etkinleştirelim mi? Mevcut Türkiye kanal listeniz değiştirilmeyecek.") },
                     confirmButton = { TextButton(onClick = {
                         countryChannels = pending
+                        runCatching { java.io.File(context.filesDir, "world-country.m3u").writeText(serializeM3u(countryChannels), Charsets.UTF_8) }
                         currentCountryName = pendingCountryName
                         voiceQuery = ""; activeCategory = ""; groupPage = 0
                         countryMode = false; countryChannelsMode = true
@@ -942,7 +954,7 @@ private fun EdayazTvApp() {
                                         try { parseM3u(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }) }
                                         finally { connection.disconnect() }
                                     } }
-                                    result.onSuccess { loaded -> worldChannels = loaded.mapIndexed { i, ch -> ch.copy(number = i + 1) }; worldCategory = "Tümü"; status = "Dünya kanal havuzu: ${loaded.size} kanal" }
+                                    result.onSuccess { loaded -> worldChannels = loaded.mapIndexed { i, ch -> ch.copy(number = i + 1) }; runCatching { java.io.File(context.filesDir, "world-pool.m3u").writeText(serializeM3u(worldChannels), Charsets.UTF_8) }; worldCategory = "Tümü"; status = "Dünya kanal havuzu: ${loaded.size} kanal" }
                                         .onFailure { status = "Dünya listesi alınamadı: ${it.localizedMessage ?: "bağlantı hatası"}" }
                                     worldLoading = false
                                 }
@@ -1329,7 +1341,7 @@ private fun EdayazTvApp() {
                                             try { parseM3u(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }) }
                                             finally { connection.disconnect() }
                                         } }
-                                        result.onSuccess { loaded -> worldChannels = loaded.mapIndexed { i, ch -> ch.copy(number = i + 1) }; status = "Dünya kanal havuzu: ${loaded.size} kanal" }
+                                        result.onSuccess { loaded -> worldChannels = loaded.mapIndexed { i, ch -> ch.copy(number = i + 1) }; runCatching { java.io.File(context.filesDir, "world-pool.m3u").writeText(serializeM3u(worldChannels), Charsets.UTF_8) }; status = "Dünya kanal havuzu: ${loaded.size} kanal" }
                                             .onFailure { status = "Dünya listesi alınamadı: ${it.localizedMessage ?: "bağlantı hatası"}" }
                                         worldLoading = false
                                     }
