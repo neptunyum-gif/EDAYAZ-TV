@@ -133,7 +133,7 @@ internal fun XtreamImportScreen(
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
         )
-        Text("Bilgiler yalnızca bağlantı sırasında kullanılır; uygulama tarafından kaydedilmez. Yalnızca erişim izniniz olan hizmetleri ekleyin.", color = Color(0xFF9AA8BC), fontSize = 11.sp)
+        Text("Sunucu bilgileri ayrı ayar olarak saklanmaz. Ancak Xtream yayın URL'leri kullanıcı/parolayı içerebilir; kanal listesi ve yedekleri bu nedenle hassas kabul edin. Yalnızca erişim izniniz olan hizmetleri ekleyin.", color = Color(0xFF9AA8BC), fontSize = 11.sp)
         if (status.isNotBlank()) Text(status, color = Color(0xFF9AA8BC), fontSize = 12.sp)
         Spacer(Modifier.weight(1f))
         Button(
