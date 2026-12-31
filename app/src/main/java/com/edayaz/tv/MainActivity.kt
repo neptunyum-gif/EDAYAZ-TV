@@ -174,40 +174,34 @@ private fun categoryName(raw: String): String {
 }
 
 
-private fun fetchRadioBrowserStations(): List<TvChannel> {
-    // Andro Levo reference APK also uses Radio Browser's exact TR country-code endpoint.
-    // Keep this directory Turkey-only; never append global top-click stations here.
+private fun fetchRadioBrowserStations(countryCode: String = "TR", countryName: String = "Türkiye"): List<TvChannel> {
+    val code = countryCode.uppercase(java.util.Locale.ROOT)
+    require(code.matches(Regex("[A-Z]{2}"))) { "Geçersiz ülke kodu" }
     val endpoints = listOf(
-        "https://de1.api.radio-browser.info/json/stations/bycountrycodeexact/TR?hidebroken=true&limit=1000&order=clickcount&reverse=true",
-        "https://all.api.radio-browser.info/json/stations/search?countrycode=TR&hidebroken=true&limit=1000&order=clickcount&reverse=true"
+        "https://de1.api.radio-browser.info/json/stations/bycountrycodeexact/$code?hidebroken=true&limit=1000&order=clickcount&reverse=true",
+        "https://all.api.radio-browser.info/json/stations/search?countrycode=$code&hidebroken=true&limit=1000&order=clickcount&reverse=true"
     )
     val stations = linkedMapOf<String, TvChannel>()
-    endpoints.forEach { endpoint ->
-        if (stations.isNotEmpty()) return@forEach
+    for (endpoint in endpoints) {
+        if (stations.isNotEmpty()) break
         runCatching {
             val connection = (URL(endpoint).openConnection() as java.net.HttpURLConnection).apply {
-                connectTimeout = 12000
-                readTimeout = 18000
-                setRequestProperty("User-Agent", "EDAYAZ-TV/1.3 (Android radio directory)")
+                connectTimeout = 12000; readTimeout = 18000
+                setRequestProperty("User-Agent", "EDAYAZ-TV/1.4 (Android radio directory)")
                 setRequestProperty("Accept", "application/json")
             }
-            val payload = try { connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() } }
-                finally { connection.disconnect() }
+            val payload = try { connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() } } finally { connection.disconnect() }
             val array = org.json.JSONArray(payload)
             for (i in 0 until array.length()) {
                 val item = array.optJSONObject(i) ?: continue
                 val name = item.optString("name").trim()
                 val stream = item.optString("url_resolved").ifBlank { item.optString("url") }.trim()
-                val countryCode = item.optString("countrycode").uppercase()
-                val country = item.optString("country").ifBlank { "Türkiye" }
+                val returnedCode = item.optString("countrycode").uppercase()
+                val country = item.optString("country").ifBlank { countryName }
                 val codec = item.optString("codec").lowercase()
                 val tags = item.optString("tags")
                 val forbidden = Regex("\\b(tv|television|iptv|video)\\b", RegexOption.IGNORE_CASE)
-                if (name.isBlank() || stream.isBlank() ||
-                    !(stream.startsWith("http://", true) || stream.startsWith("https://", true)) ||
-                    (countryCode.isNotBlank() && countryCode != "TR") ||
-                    forbidden.containsMatchIn(name) || forbidden.containsMatchIn(tags) ||
-                    !item.optBoolean("lastcheckok", true)) continue
+                if (name.isBlank() || stream.isBlank() || !(stream.startsWith("http://", true) || stream.startsWith("https://", true)) || (returnedCode.isNotBlank() && returnedCode != code) || forbidden.containsMatchIn(name) || forbidden.containsMatchIn(tags) || !item.optBoolean("lastcheckok", true)) continue
                 if (codec.isNotBlank() && codec !in setOf("mp3", "aac", "ogg", "opus", "flac", "mpeg")) continue
                 val logo = item.optString("favicon").takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) }
                 val id = item.optString("stationuuid").ifBlank { stream.substringBefore("?") }
