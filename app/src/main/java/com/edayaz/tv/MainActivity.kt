@@ -961,7 +961,8 @@ private fun EdayazTvApp() {
                         if (worldChannels.isEmpty() && !worldLoading) {
                             Text("Tüm ülkelerin birleşik kanal havuzunu yüklemek için Yenile'ye dokunun.", color = Muted)
                         } else {
-                            ChannelList(worldVisible.filter { it.url !in lockedChannelUrls }, selected, Modifier.weight(1f), { playChannel(it) }, { editChannel = it; editOrder = it.number.toString() })
+                            ChannelList(worldVisible.filter { it.url !in lockedChannelUrls }, selected, Modifier.weight(1f), { playChannel(it) }, { editChannel = it; editOrder = it.number.toString() }, favorites,
+                                onFavorite = { url -> favorites = if (url in favorites) favorites - url else favorites + url })
                         }
                     }
                 }
