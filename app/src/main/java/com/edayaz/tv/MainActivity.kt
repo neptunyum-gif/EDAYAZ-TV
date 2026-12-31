@@ -167,6 +167,27 @@ private fun serializeM3u(channels: List<TvChannel>): String = buildString {
     }
 }
 
+private fun hasValidatedInternet(context: Context): Boolean {
+    val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+    val caps = manager.getNetworkCapabilities(manager.activeNetwork) ?: return false
+    return caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+        caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+}
+
+private fun diagnosePlaybackConnection(context: Context): String {
+    val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+    val network = manager.activeNetwork
+    val caps = network?.let(manager::getNetworkCapabilities)
+    if (caps == null) {
+        @Suppress("DEPRECATION")
+        val wifiEnabled = runCatching { (context.applicationContext.getSystemService(Context.WIFI_SERVICE) as android.net.wifi.WifiManager).isWifiEnabled }.getOrDefault(false)
+        return if (!wifiEnabled) "Wi-Fi kapalı ve etkin bir mobil bağlantı bulunamadı." else "Wi-Fi açık ancak ağa bağlı değil; internet bağlantısı yok."
+    }
+    if (!caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) ||
+        !caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)) return "Ağa bağlısınız ancak internet erişimi yok."
+    return "İnternet bağlantısı var ancak yayın sunucusu veya kanal akışı yanıt vermiyor."
+}
+
 private fun categoryName(raw: String): String {
     val s = raw.lowercase()
     return when {
@@ -379,7 +400,19 @@ private fun EdayazTvApp() {
     var lastFailedUrls by remember { mutableStateOf(context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).getStringSet("last_check_failed_urls", emptySet())?.toSet() ?: emptySet()) }
     var screenLocked by remember { mutableStateOf(false) }
     var castActive by remember { mutableStateOf(TvCastSupport.isConnected(context)) }
+    var validatedNetwork by remember { mutableStateOf(hasValidatedInternet(context)) }
     LaunchedEffect(Unit) { while (true) { castActive = TvCastSupport.isConnected(context); delay(1000) } }
+    LaunchedEffect(streamUrl) {
+        while (true) {
+            val nowValid = hasValidatedInternet(context)
+            if (nowValid && !validatedNetwork && streamUrl.isNotBlank() && !castActive) {
+                runCatching { player.setMediaItem(MediaItem.fromUri(streamUrl)); player.prepare(); player.playWhenReady = true }
+                status = "İnternet geri geldi; son kanal yeniden bağlanıyor…"
+            }
+            validatedNetwork = nowValid
+            delay(1800)
+        }
+    }
     var profileNameInput by remember { mutableStateOf("") }
     var savedProfileNames by remember { mutableStateOf(emptyList<String>()) }
 
@@ -674,7 +707,7 @@ private fun EdayazTvApp() {
             override fun onIsPlayingChanged(value: Boolean) { isPlaying = value; if (value) status = "CANLI YAYIN" }
             override fun onPlayerError(error: PlaybackException) {
                 isPlaying = false
-                status = "Yayın hatası (${error.errorCodeName}): bağlantıyı veya kanal adresini kontrol edin"
+                status = "Yayın hatası (${error.errorCodeName}). ${diagnosePlaybackConnection(context)}"
             }
             override fun onPlaybackStateChanged(state: Int) {
                 if (state == Player.STATE_BUFFERING) status = "Yayın yükleniyor…"
