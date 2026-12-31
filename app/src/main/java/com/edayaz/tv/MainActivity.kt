@@ -519,7 +519,12 @@ private fun EdayazTvApp() {
             playlistName = if (savedList.isNotEmpty()) "kanallar.m3u" else "EDAYAZ Birleşik Liste"
             if (!saved.exists() || savedList.isEmpty()) runCatching { saved.writeText(chosenText, Charsets.UTF_8) }
             if (!original.exists()) runCatching { original.writeText(chosenText, Charsets.UTF_8) }
-            status = "${channels.size} kanal hazır • ${playlistName}"
+            runCatching {
+                player.setMediaItem(MediaItem.fromUri(channels[selected].url))
+                player.prepare()
+                player.playWhenReady = true
+                status = "${channels[selected].name} yükleniyor…"
+            }.onFailure { status = "Son kanal açılamadı: ${it.localizedMessage ?: "yayın hatası"}" }
         } else {
             channels = emptyList()
             selected = -1
@@ -1112,7 +1117,10 @@ private fun EdayazTvApp() {
                             onFavorite = { url -> favorites = if (url in favorites) favorites - url else favorites + url })
                     }
                 }
-                radioMode -> RadioSection(channels.filter { it.category.contains("radio", true) || it.category.contains("radyo", true) }, player, streamUrl, isPlaying, { playRadioStation(it) }, { radioMode = false })
+                radioMode -> RadioSection(channels.filter { it.category.contains("radio", true) || it.category.contains("radyo", true) }, player, streamUrl, isPlaying, { playRadioStation(it) }, {
+                    radioMode = false
+                    channels.getOrNull(selected)?.let { playChannel(it) }
+                })
                 youtubeMode -> YoutubeSection(
                     query = youtubeQuery, onQuery = { youtubeQuery = it }, favorites = favorites,
                     onFavorite = { handle -> favorites = if (handle in favorites) favorites - handle else favorites + handle },
@@ -1433,7 +1441,7 @@ private fun EdayazTvApp() {
                                 HorizontalDivider(color = Color(0xFF334155))
                                 Text("DİĞER MEDYA", color = Orange, fontSize = 11.sp, fontWeight = FontWeight.Black)
                                 NavigationDrawerItem(label = { Text("YouTube") }, selected = false, onClick = { drawerOpen = false; radioMode = false; youtubeMode = true }, icon = { Text("▶") })
-                                NavigationDrawerItem(label = { Text("Radyo") }, selected = false, onClick = { drawerOpen = false; youtubeMode = false; radioMode = true }, icon = { Text("♫") })
+                                NavigationDrawerItem(label = { Text("Radyo") }, selected = false, onClick = { drawerOpen = false; youtubeMode = false; player.pause(); radioMode = true }, icon = { Text("♫") })
                                 NavigationDrawerItem(label = { Text("Sesli kanal ara") }, selected = false, onClick = { drawerOpen = false; startVoiceSearch() }, icon = { Icon(Icons.Default.Mic, null) })
                                 NavigationDrawerItem(label = { Text("kanallar.m3u yükle") }, selected = false, onClick = { drawerOpen = false; picker.launch(arrayOf("audio/x-mpegurl", "application/x-mpegURL", "text/plain", "*/*")) }, icon = { Icon(Icons.Default.Search, null) })
                                 NavigationDrawerItem(label = { Text("QR ile cihazlar arası aktarım") }, selected = false, onClick = { drawerOpen = false; qrTransferMode = true }, icon = { Text("▦") })
@@ -1916,6 +1924,7 @@ private fun YoutubeSection(query: String, onQuery: (String) -> Unit, favorites: 
 
 @Composable
 private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedUrl: String, isPlaying: Boolean, onPlay: (TvChannel) -> Unit, onBack: () -> Unit) {
+    BackHandler { onBack() }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs = remember { context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE) }
