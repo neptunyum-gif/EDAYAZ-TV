@@ -61,7 +61,7 @@ object XmlTvParser {
         val zone = match.groupValues[2].ifBlank { "+0000" }
         val formatter = SimpleDateFormat("yyyyMMddHHmmss", Locale.US).apply {
             isLenient = false
-            timeZone = TimeZone.getTimeZone(if (zone == "Z") "UTC" else "GMT$zone")
+            timeZone = TimeZone.getTimeZone(when { zone == "Z" -> "UTC"; zone.length == 5 -> "GMT${zone.substring(0, 3)}:${zone.substring(3)}"; else -> "UTC" })
         }
         return runCatching { formatter.parse(match.groupValues[1])?.time }.getOrNull()
     }
