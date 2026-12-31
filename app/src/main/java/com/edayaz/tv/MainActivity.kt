@@ -1389,7 +1389,7 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
         }
         matchesSearch && matchesFilter
     }
-    if (showWorldMap) { CountryMapScreen(onBack = { showWorldMap = false }, onCountrySelected = { code, name -> worldCountryCode = code; worldCountryName = name; radioRegion = "Dünya"; showWorldMap = false; active = null; activeFilter = "Tümü"; search = "" }); return }
+    if (showWorldMap) { CountryMapScreen(onBack = { showWorldMap = false }, title = "DÜNYA RADYO HARİTASI", onCountrySelected = { code, name -> worldCountryCode = code; worldCountryName = name; radioRegion = "Dünya"; showWorldMap = false; active = null; activeFilter = "Tümü"; search = "" }); return }
     Column(Modifier.fillMaxSize().background(Navy).padding(horizontal = 14.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Geri", tint = Color.White) }
