@@ -1258,13 +1258,42 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
     var permissionGranted by remember { mutableStateOf(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { permissionGranted = it }
     var active by remember { mutableStateOf<TvChannel?>(null) }
+    var radioRegion by remember { mutableStateOf("Türkiye") }
+    var worldCountryCode by remember { mutableStateOf("") }
+    var worldCountryName by remember { mutableStateOf("") }
+    var showWorldMap by remember { mutableStateOf(false) }
     var radioChannels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
     var radioLoading by remember { mutableStateOf(false) }
     var radioStatus by remember { mutableStateOf("Türkiye radyo istasyonları hazırlanıyor…") }
     var visualizerStyle by remember { mutableIntStateOf(prefs.getInt("radio_visualizer_style", 0).coerceIn(0, 3)) }
     var search by remember { mutableStateOf("") }
     var activeFilter by remember { mutableStateOf("Tümü") }
-    val filters = listOf("Tümü", "Haber", "Müzik", "Spor", "Kültür", "Diğer")
+    val filters = listOf("Tümü", "Türkçe Pop", "Pop", "Rock", "Jazz", "Türkü", "Arabesk", "Klasik", "Halk Müziği", "Elektronik", "Dans", "Hip-Hop", "Dini")
+    val speechLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+            if (spoken.isNotBlank()) { search = spoken.trim(); radioStatus = "Sesli arama: $search" }
+        }
+    }
+    val radioVoicePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "Radyo adı veya müzik türü söyleyin")
+            }
+            runCatching { speechLauncher.launch(intent) }.onFailure { radioStatus = "Sesli arama başlatılamadı" }
+        } else radioStatus = "Sesli arama için mikrofon izni gerekli"
+    }
+    fun startRadioVoiceSearch() {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Radyo adı veya müzik türü söyleyin")
+        }
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) runCatching { speechLauncher.launch(intent) }
+        else radioVoicePermission.launch(Manifest.permission.RECORD_AUDIO)
+    }
     val radioPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) runCatching {
             context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("Dosya okunamadı")
