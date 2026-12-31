@@ -395,7 +395,10 @@ private fun EdayazTvApp() {
                         editOrder = Regex("\\d+").find(spoken)?.value ?: editOrder
                         editVoiceStep = 0
                     }
-                    else -> { voiceQuery = spoken.trim(); overlayList = fullScreen; status = "Sesli arama: " + voiceQuery }
+                    else -> {
+                        if (worldPoolMode) worldSearch = spoken.trim() else voiceQuery = spoken.trim()
+                        overlayList = fullScreen; status = "Sesli arama: " + spoken.trim()
+                    }
                 }
             }
         }
@@ -624,9 +627,9 @@ private fun EdayazTvApp() {
 
     val unlockedChannels = channels.filter { it.url !in lockedChannelUrls }
     val normalizedVoiceQuery = voiceQuery.lowercase(java.util.Locale("tr", "TR"))
-    val visibleChannels = (if (normalizedVoiceQuery.isBlank()) unlockedChannels else unlockedChannels.filter { it.name.lowercase(java.util.Locale("tr", "TR")).contains(normalizedVoiceQuery) || it.category.lowercase(java.util.Locale("tr", "TR")).contains(normalizedVoiceQuery) })
     val categories = unlockedChannels.map { categoryName(it.category) }.distinct().sorted()
-    val categoryChannels = unlockedChannels.filter { categoryName(it.category) == activeCategory }
+    val categoryChannels = if (activeCategory.isBlank()) unlockedChannels else unlockedChannels.filter { categoryName(it.category) == activeCategory }
+    val visibleChannels = if (normalizedVoiceQuery.isBlank()) categoryChannels else categoryChannels.filter { it.name.lowercase(java.util.Locale("tr", "TR")).contains(normalizedVoiceQuery) || it.category.lowercase(java.util.Locale("tr", "TR")).contains(normalizedVoiceQuery) }
     val currentSet = if (activeCategory.isBlank()) unlockedChannels else categoryChannels
     val pageCount = (currentSet.size + 9) / 10
     val pageChannels = currentSet.drop(groupPage * 10).take(10)
@@ -892,7 +895,10 @@ private fun EdayazTvApp() {
                                 }
                             }) { Text("Yenile", color = Orange) }
                         }
-                        OutlinedTextField(worldSearch, { worldSearch = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Dünya genelinde kanal ara") })
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(worldSearch, { worldSearch = it }, modifier = Modifier.weight(1f), singleLine = true, label = { Text("Dünya genelinde kanal ara") })
+                            IconButton(onClick = { startVoiceSearch() }) { Icon(Icons.Default.Mic, "Sesli ara", tint = Orange) }
+                        }
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 8.dp)) {
                             items(worldCategories) { cat ->
                                 FilterChip(selected = worldCategory == cat, onClick = { worldCategory = cat }, label = { Text(cat) })
@@ -1218,10 +1224,17 @@ private fun EdayazTvApp() {
                                     IconButton(onClick = { fullScreen = true }) { Icon(Icons.Default.Fullscreen, "Tam ekran", tint = Orange) }
                                 }
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(if (voiceQuery.isBlank()) "KANALLAR • ${channels.size}" else voiceQuery + " • " + visibleChannels.size + " sonuç", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                    if (voiceQuery.isNotBlank()) TextButton(onClick = { voiceQuery = "" }) { Text("Temizle", color = Orange) }
+                                    OutlinedTextField(value = voiceQuery, onValueChange = { voiceQuery = it }, modifier = Modifier.weight(1f), singleLine = true, placeholder = { Text("Kanal ara") })
+                                    IconButton(onClick = { startVoiceSearch() }) { Icon(Icons.Default.Mic, "Sesli ara", tint = Orange) }
+                                    if (voiceQuery.isNotBlank()) IconButton(onClick = { voiceQuery = "" }) { Icon(Icons.Default.Close, "Aramayı temizle", tint = Muted) }
                                 }
-                                ChannelList(visibleChannels, selected, Modifier.weight(1.08f), { playChannel(it) }, { editChannel = it; editOrder = it.number.toString() })
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+                                    item { FilterChip(selected = activeCategory.isBlank(), onClick = { activeCategory = ""; groupPage = 0 }, label = { Text("Tümü") }) }
+                                    items(categories) { category -> FilterChip(selected = activeCategory == category, onClick = { activeCategory = category; groupPage = 0 }, label = { Text(category) }) }
+                                }
+                                Text("${visibleChannels.size} kanal", color = Muted, fontSize = 10.sp)
+                                ChannelList(visibleChannels, selected, Modifier.weight(1.08f), { playChannel(it) }, { editChannel = it; editOrder = it.number.toString() }, favorites,
+                                    onFavorite = { url -> favorites = if (url in favorites) favorites - url else favorites + url })
                             }
                         }
                         if (drawerOpen) {
