@@ -514,6 +514,32 @@ private fun EdayazTvApp() {
         }
     }
 
+    fun mergeBackupPreferences(payload: TvBackupPayload) {
+        val prefs = context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE)
+        val edit = prefs.edit()
+        payload.preferences.forEach { (key, value) ->
+            if (!prefs.contains(key)) when (value) {
+                is String -> edit.putString(key, value)
+                is Boolean -> edit.putBoolean(key, value)
+                is Int -> edit.putInt(key, value)
+                is Long -> edit.putLong(key, value)
+                is Double -> edit.putFloat(key, value.toFloat())
+                is Set<*> -> edit.putStringSet(key, value.filterIsInstance<String>().toSet())
+            }
+        }
+        edit.apply()
+        if (payload.profiles.isNotEmpty()) {
+            val dir = java.io.File(context.filesDir, "playlist_profiles").apply { mkdirs() }
+            payload.profiles.forEach { (name, contents) ->
+                if (name.matches(Regex("[A-Za-z0-9 _-]{1,60}\\.m3u"))) {
+                    val target = java.io.File(dir, name)
+                    if (!target.exists()) runCatching { target.writeText(contents, Charsets.UTF_8) }
+                }
+            }
+            refreshPlaylistProfiles()
+        }
+    }
+
     fun saveChannels() {
         runCatching { java.io.File(context.filesDir, "kanallar.m3u").writeText(serializeM3u(channels), Charsets.UTF_8) }
             .onSuccess { status = "Kanal sıralaması kaydedildi" }
@@ -584,12 +610,7 @@ private fun EdayazTvApp() {
             favorites = favorites + payload.favorites
             lockedChannelUrls = lockedChannelUrls + payload.lockedUrls
             TvProtectionStore.saveLockedUrls(context, lockedChannelUrls)
-            val prefs = context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).edit()
-            payload.preferences.forEach { (key, value) ->
-                if (key == "radio_visualizer_style") value.toIntOrNull()?.let { prefs.putInt(key, it) }
-                else prefs.putString(key, value)
-            }
-            prefs.apply()
+            mergeBackupPreferences(payload)
             java.io.File(context.filesDir, "kanallar.m3u").writeText(serializeM3u(channels), Charsets.UTF_8)
             status = "Yedek eklendi: ${additions.size} yeni kanal, ${imported.size - additions.size} aynı URL atlandı."
         }.onFailure { status = "Yedek aktarılamadı: ${it.localizedMessage}" }
@@ -772,6 +793,7 @@ private fun EdayazTvApp() {
                         favorites = favorites + payload.favorites
                         lockedChannelUrls = lockedChannelUrls + payload.lockedUrls
                         TvProtectionStore.saveLockedUrls(context, lockedChannelUrls)
+                        mergeBackupPreferences(payload)
                         java.io.File(context.filesDir, "kanallar.m3u").writeText(serializeM3u(channels), Charsets.UTF_8)
                         status = "QR yedeği eklendi: ${additions.size} yeni kanal; aynı URL'ler atlandı."
                     },
