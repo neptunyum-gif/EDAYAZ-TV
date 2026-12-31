@@ -1358,7 +1358,7 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
             "Müzik" -> listOf("music", "müzik", "pop", "rock", "dance", "jazz").any(category::contains)
             "Spor" -> listOf("sport", "spor").any(category::contains)
             "Kültür" -> listOf("culture", "kültür", "classical", "cultural").any(category::contains)
-            "Diğer" -> listOf("haber", "news", "talk", "music", "müzik", "pop", "rock", "dance", "jazz", "sport", "spor", "culture", "kültür", "classical", "cultural").none(category::contains)
+            "Diğer" -> station.tags.isNotBlank() && listOf("haber", "news", "talk", "music", "müzik", "pop", "rock", "dance", "jazz", "sport", "spor", "culture", "kültür", "classical", "cultural").none(category::contains)
             else -> true
         }
         matchesSearch && matchesFilter
@@ -1470,7 +1470,7 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
             Text("TÜRKİYE İSTASYONLARI • ${visibleStations.size}", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             if (radioLoading) CircularProgressIndicator(Modifier.size(15.dp), color = Orange, strokeWidth = 2.dp)
         }
-        if (radioStatus.isNotBlank()) Text(radioStatus, color = Muted, fontSize = 10.sp, maxLines = 1)
+        Text(when { radioLoading -> "Türkiye radyo listesi güncelleniyor…"; radioChannels.isNotEmpty() -> "${radioChannels.size} istasyon yüklendi • ${visibleStations.size} gösteriliyor"; else -> radioStatus }, color = Muted, fontSize = 10.sp, maxLines = 1)
         if (visibleStations.isEmpty()) {
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                 Text(if (radioLoading) "İstasyonlar yükleniyor…" else "Aramana uygun istasyon bulunamadı.", color = Muted, fontSize = 12.sp)
