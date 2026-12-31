@@ -647,6 +647,8 @@ private fun EdayazTvApp() {
             TvProtectionStore.saveLockedUrls(context, lockedChannelUrls)
             mergeBackupPreferences(payload)
             java.io.File(context.filesDir, "kanallar.m3u").writeText(serializeM3u(channels), Charsets.UTF_8)
+            if (countryChannels.isNotEmpty()) java.io.File(context.filesDir, "world-country.m3u").writeText(serializeM3u(countryChannels), Charsets.UTF_8)
+            if (worldChannels.isNotEmpty()) java.io.File(context.filesDir, "world-pool.m3u").writeText(serializeM3u(worldChannels), Charsets.UTF_8)
             status = "Yedek eklendi: ${additions.size} yeni kanal, ${imported.size - additions.size} aynı URL atlandı."
         }.onFailure { status = "Yedek aktarılamadı: ${it.localizedMessage}" }
     }
@@ -843,6 +845,8 @@ private fun EdayazTvApp() {
                         TvProtectionStore.saveLockedUrls(context, lockedChannelUrls)
                         mergeBackupPreferences(payload)
                         java.io.File(context.filesDir, "kanallar.m3u").writeText(serializeM3u(channels), Charsets.UTF_8)
+                        if (countryChannels.isNotEmpty()) java.io.File(context.filesDir, "world-country.m3u").writeText(serializeM3u(countryChannels), Charsets.UTF_8)
+                        if (worldChannels.isNotEmpty()) java.io.File(context.filesDir, "world-pool.m3u").writeText(serializeM3u(worldChannels), Charsets.UTF_8)
                         status = "QR yedeği eklendi: ${additions.size} yeni kanal; aynı URL'ler atlandı."
                     },
                     onBack = { qrTransferMode = false }
