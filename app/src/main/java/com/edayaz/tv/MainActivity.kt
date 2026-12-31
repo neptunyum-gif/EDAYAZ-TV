@@ -195,6 +195,7 @@ private fun EdayazTvApp() {
     var activeCategory by remember { mutableStateOf("") }
     var groupPage by remember { mutableIntStateOf(0) }
     var youtubeMode by remember { mutableStateOf(false) }
+    var radioMode by remember { mutableStateOf(false) }
     var countryMode by remember { mutableStateOf(false) }
     var countryChannelsMode by remember { mutableStateOf(false) }
     var currentCountryName by remember { mutableStateOf("") }
@@ -457,6 +458,7 @@ private fun EdayazTvApp() {
                     }
                     ChannelList(channels, selected, Modifier.weight(1f), { playChannel(it) }, { editChannel = it; editOrder = it.number.toString() })
                 }
+                radioMode -> RadioSection(channels.filter { it.category.contains("radio", true) || it.category.contains("radyo", true) }, player, streamUrl, isPlaying, { playChannel(it) }, { radioMode = false })
                 youtubeMode -> YoutubeSection(
                     query = youtubeQuery, onQuery = { youtubeQuery = it }, favorites = favorites,
                     onFavorite = { handle -> favorites = if (handle in favorites) favorites - handle else favorites + handle },
@@ -724,9 +726,14 @@ private fun EdayazTvApp() {
                                     IconButton(onClick = { drawerOpen = false }) { Icon(Icons.Default.Close, "Menüyü kapat", tint = Color.White) }
                                 }
                                 HorizontalDivider(color = Color(0xFF334155))
+                                Text("TELEVİZYON", color = Orange, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                                NavigationDrawerItem(label = { Text("Türkiye Kanalları") }, selected = false, onClick = { drawerOpen = false; radioMode = false; youtubeMode = false; countryMode = false; countryChannelsMode = false }, icon = { Text("🇹🇷") })
+                                NavigationDrawerItem(label = { Text("Dünya Kanalları") }, selected = false, onClick = { drawerOpen = false; countryChannelsMode = false; countryMode = true; fullScreen = false }, icon = { Text("🌍") })
+                                HorizontalDivider(color = Color(0xFF334155))
+                                Text("DİĞER MEDYA", color = Orange, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                                NavigationDrawerItem(label = { Text("YouTube") }, selected = false, onClick = { drawerOpen = false; radioMode = false; youtubeMode = true }, icon = { Text("▶") })
+                                NavigationDrawerItem(label = { Text("Radyo") }, selected = false, onClick = { drawerOpen = false; youtubeMode = false; radioMode = true }, icon = { Text("♫") })
                                 NavigationDrawerItem(label = { Text("Sesli kanal ara") }, selected = false, onClick = { drawerOpen = false; startVoiceSearch() }, icon = { Icon(Icons.Default.Mic, null) })
-                                NavigationDrawerItem(label = { Text("Dünya kanalları") }, selected = false, onClick = { drawerOpen = false; countryChannelsMode = false; countryMode = true; fullScreen = false }, icon = { Text("🌍") })
-                                NavigationDrawerItem(label = { Text("YouTube") }, selected = false, onClick = { drawerOpen = false; youtubeMode = true }, icon = { Text("▶") })
                                 NavigationDrawerItem(label = { Text("kanallar.m3u yükle") }, selected = false, onClick = { drawerOpen = false; picker.launch(arrayOf("audio/x-mpegurl", "application/x-mpegURL", "text/plain", "*/*")) }, icon = { Icon(Icons.Default.Search, null) })
                                 NavigationDrawerItem(label = { Text("Kanal sırasını kaydet") }, selected = false, onClick = { saveChannels(); drawerOpen = false }, icon = { Text("K") })
                                 NavigationDrawerItem(label = { Text("Listeyi dışa aktar") }, selected = false, onClick = { exportLauncher.launch("kanallar.m3u"); drawerOpen = false }, icon = { Text("D") })
@@ -966,6 +973,9 @@ private fun YoutubeSection(query: String, onQuery: (String) -> Unit, favorites: 
     val context = LocalContext.current
     val lastUrl = context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).getString("youtube_last_url", playlistUrl) ?: playlistUrl
     var speed by remember { mutableFloatStateOf(1f) }
+    var speedMenu by remember { mutableStateOf(false) }
+    var scaleMenu by remember { mutableStateOf(false) }
+    var gestureHint by remember { mutableStateOf("") }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     var pageTitle by remember { mutableStateOf("YouTube") }
     var loaded by remember { mutableStateOf(false) }
@@ -989,18 +999,32 @@ private fun YoutubeSection(query: String, onQuery: (String) -> Unit, favorites: 
                 }
             }
             Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Hız", color = Color.White, fontSize = 10.sp)
-                listOf(1f, 1.5f, 2f, 2.5f, 3f).forEach { rate ->
-                    TextButton(onClick = {
-                        speed = rate
-                        webViewRef?.evaluateJavascript("document.querySelectorAll('video').forEach(v=>v.playbackRate=" + rate + ")", null)
-                    }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
-                        Text(rate.toString() + "x", color = if (speed == rate) Orange else Color.White, fontSize = 10.sp)
+                Box {
+                    TextButton(onClick = { speedMenu = true }) { Text("Hız ${speed}x ▾", color = Orange, fontSize = 11.sp) }
+                    DropdownMenu(expanded = speedMenu, onDismissRequest = { speedMenu = false }) {
+                        listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f).forEach { rate ->
+                            DropdownMenuItem(text = { Text("${rate}x" + if (rate == 1f) " • Normal" else "") }, onClick = {
+                                speed = rate; speedMenu = false
+                                webViewRef?.evaluateJavascript("document.querySelectorAll('video').forEach(v=>v.playbackRate=" + rate + ")", null)
+                            })
+                        }
                     }
                 }
+                Box {
+                    TextButton(onClick = { scaleMenu = true }) { Text("Görüntü ▾", color = Color.White, fontSize = 11.sp) }
+                    DropdownMenu(expanded = scaleMenu, onDismissRequest = { scaleMenu = false }) {
+                        listOf("contain" to "Sığdır", "cover" to "Doldur", "fill" to "Genişlet", "none" to "Orijinal").forEach { (fit, label) ->
+                            DropdownMenuItem(text = { Text(label) }, onClick = {
+                                scaleMenu = false
+                                webViewRef?.evaluateJavascript("document.querySelectorAll('video').forEach(v=>{v.style.objectFit='" + fit + "';v.style.width='100%';v.style.height='100%'})", null)
+                            })
+                        }
+                    }
+                }
+                Spacer(Modifier.weight(1f))
                 TextButton(onClick = {
                     webViewRef?.evaluateJavascript("(function(){var b=[...document.querySelectorAll('button,[role=button]')].find(x=>/download|indir/i.test((x.getAttribute('aria-label')||'')+' '+(x.innerText||'')));if(b)b.click();else alert('YouTube bu video için resmî indirme sunmuyor.');})();", null)
-                }, contentPadding = PaddingValues(horizontal = 4.dp)) { Text("İndir", color = Orange, fontSize = 10.sp) }
+                }) { Text("İndir", color = Orange, fontSize = 10.sp) }
             }
             AndroidView(
                 factory = { ctx ->
@@ -1072,6 +1096,69 @@ private fun YoutubeSection(query: String, onQuery: (String) -> Unit, favorites: 
                 },
                 modifier = Modifier.fillMaxSize()
             )
+        }
+    }
+}
+
+
+@Composable
+private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedUrl: String, isPlaying: Boolean, onPlay: (TvChannel) -> Unit, onBack: () -> Unit) {
+    val context = LocalContext.current
+    var amplitude by remember { mutableFloatStateOf(0.08f) }
+    var permissionGranted by remember { mutableStateOf(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { permissionGranted = it }
+    var active by remember { mutableStateOf<TvChannel?>(null) }
+    LaunchedEffect(channels, selectedUrl) { active = channels.firstOrNull { it.url == selectedUrl } }
+    DisposableEffect(player.audioSessionId, permissionGranted, isPlaying) {
+        var visualizer: android.media.audiofx.Visualizer? = null
+        if (permissionGranted && isPlaying && player.audioSessionId > 0) {
+            runCatching {
+                visualizer = android.media.audiofx.Visualizer(player.audioSessionId).apply {
+                    captureSize = android.media.audiofx.Visualizer.getCaptureSizeRange()[1]
+                    setDataCaptureListener(object : android.media.audiofx.Visualizer.OnDataCaptureListener {
+                        override fun onWaveFormDataCapture(v: android.media.audiofx.Visualizer?, data: ByteArray?, samplingRate: Int) {
+                            if (data != null && data.isNotEmpty()) {
+                                var sum = 0.0
+                                data.forEach { b -> val x = (b.toInt() and 255) - 128; sum += x * x }
+                                amplitude = (kotlin.math.sqrt(sum / data.size) / 128.0).toFloat().coerceIn(0.04f, 1f)
+                            }
+                        }
+                        override fun onFftDataCapture(v: android.media.audiofx.Visualizer?, data: ByteArray?, samplingRate: Int) { }
+                    }, android.media.audiofx.Visualizer.getMaxCaptureRate() / 2, true, false)
+                    enabled = true
+                }
+            }
+        }
+        onDispose { runCatching { visualizer?.release() } }
+    }
+    Column(Modifier.fillMaxSize().background(Navy).padding(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Geri", tint = Color.White) }
+            Text("RADYO", color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp, modifier = Modifier.weight(1f))
+            Text(if (isPlaying) "CANLI" else "HAZIR", color = if (isPlaying) Orange else Muted, fontSize = 11.sp)
+        }
+        Spacer(Modifier.height(10.dp))
+        Box(Modifier.fillMaxWidth().weight(0.9f).clip(RoundedCornerShape(24.dp)).background(Panel).border(1.dp, Color(0xFF31435A), RoundedCornerShape(24.dp)), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (!active?.logo.isNullOrBlank()) AsyncImage(model = active?.logo, contentDescription = active?.name, modifier = Modifier.size(92.dp).clip(RoundedCornerShape(22.dp)))
+                else Box(Modifier.size(92.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF24364B)), contentAlignment = Alignment.Center) { Text("♫", color = Orange, fontSize = 46.sp) }
+                Text(active?.name ?: "Bir radyo kanalı seçin", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(active?.category ?: "Radyo yayınları", color = Muted, fontSize = 12.sp)
+                Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(72.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    repeat(32) { index ->
+                        val wave = kotlin.math.abs(kotlin.math.sin(index * 0.42f + amplitude * 7f)) * amplitude
+                        Box(Modifier.weight(1f).height((8 + wave * 62).dp).clip(RoundedCornerShape(5.dp)).background(Brush.verticalGradient(listOf(Orange, Color(0xFF08D7BD)))))
+                    }
+                }
+                if (!permissionGranted) TextButton(onClick = { permissionLauncher.launch(Manifest.permission.RECORD_AUDIO) }) { Text("Ses görselleştirmesini etkinleştir", color = Orange) }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Text("RADYO KANALLARI • ${channels.size}", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        if (channels.isEmpty()) Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            Text("Radyo listesi bulunamadı. Radyo / Radio kategorili bir M3U listesi yükleyin.", color = Muted)
+        } else LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            items(channels, key = { it.url }) { ch -> ChannelRow(ch, ch.url == selectedUrl, Modifier.fillMaxWidth(), { active = ch; onPlay(ch) }) }
         }
     }
 }
