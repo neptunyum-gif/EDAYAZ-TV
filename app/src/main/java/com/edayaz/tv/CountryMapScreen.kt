@@ -55,7 +55,7 @@ private class MapCountryBridge(private val callback: (String) -> Unit) {
 }
 
 @Composable
-fun CountryMapScreen(onBack: () -> Unit, onCountrySelected: (String, String) -> Unit) {
+fun CountryMapScreen(onBack: () -> Unit, onCountrySelected: (String, String) -> Unit, title: String = "DÜNYA TV HARİTASI") {
     val navy = Color(0xFF080D18)
     val panel = Color(0xFF111B2D)
     val orange = Color(0xFFFF8A24)
@@ -86,7 +86,7 @@ fun CountryMapScreen(onBack: () -> Unit, onCountrySelected: (String, String) -> 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, null, tint = Color.White) }
             Column(Modifier.weight(1f)) {
-                Text("DÜNYA TV HARİTASI", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
                 Text("Haritadan veya ülke listesinden seçim yap", color = muted, fontSize = 10.sp)
             }
             if (loading) CircularProgressIndicator(Modifier.size(22.dp), color = orange, strokeWidth = 2.dp)
