@@ -942,7 +942,8 @@ private fun EdayazTvApp() {
                         }
                         Text(currentCountryName + " • TV KANALLARI", color = Color.White, fontWeight = FontWeight.Black)
                     }
-                    ChannelList(channels, selected, Modifier.weight(1f), { playChannel(it) }, { editChannel = it; editOrder = it.number.toString() })
+                    ChannelList(countryChannels.filter { it.url !in lockedChannelUrls }, selected, Modifier.weight(1f), { playChannel(it) }, { editChannel = it; editOrder = it.number.toString() }, favorites,
+                        onFavorite = { url -> favorites = if (url in favorites) favorites - url else favorites + url })
                 }
                 radioMode -> RadioSection(channels.filter { it.category.contains("radio", true) || it.category.contains("radyo", true) }, player, streamUrl, isPlaying, { playChannel(it) }, { radioMode = false })
                 youtubeMode -> YoutubeSection(
