@@ -1262,10 +1262,6 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
     var worldCountryCode by remember { mutableStateOf("") }
     var worldCountryName by remember { mutableStateOf("") }
     var showWorldMap by remember { mutableStateOf(false) }
-    var radioRegion by remember { mutableStateOf("Türkiye") }
-    var worldCountryCode by remember { mutableStateOf("") }
-    var worldCountryName by remember { mutableStateOf("") }
-    var showWorldMap by remember { mutableStateOf(false) }
     var radioChannels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
     var radioLoading by remember { mutableStateOf(false) }
     var radioStatus by remember { mutableStateOf("Türkiye radyo istasyonları hazırlanıyor…") }
