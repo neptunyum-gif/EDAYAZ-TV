@@ -166,6 +166,78 @@ private fun categoryName(raw: String): String {
     }
 }
 
+
+private fun fetchRadioBrowserStations(): List<TvChannel> {
+    val endpoints = listOf(
+        "https://de1.api.radio-browser.info/json/stations/search?country=Turkey&hidebroken=true&order=clickcount&reverse=true&limit=120",
+        "https://de1.api.radio-browser.info/json/stations/topclick/120"
+    )
+    val stations = linkedMapOf<String, TvChannel>()
+    endpoints.forEachIndexed { index, endpoint ->
+        runCatching {
+            val connection = (URL(endpoint).openConnection() as java.net.HttpURLConnection).apply {
+                connectTimeout = 12000
+                readTimeout = 15000
+                setRequestProperty("User-Agent", "EDAYAZ-TV/1.2 (Android radio directory)")
+                setRequestProperty("Accept", "application/json")
+            }
+            val payload = try { connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() } }
+                finally { connection.disconnect() }
+            val array = org.json.JSONArray(payload)
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                val name = item.optString("name").trim()
+                val stream = item.optString("url_resolved").ifBlank { item.optString("url") }.trim()
+                val codec = item.optString("codec").lowercase()
+                val country = item.optString("country").ifBlank { if (index == 0) "Türkiye" else "Dünya" }
+                val tags = item.optString("tags")
+                val forbidden = Regex("\\b(tv|television|iptv|video)\\b", RegexOption.IGNORE_CASE)
+                if (name.isBlank() || stream.isBlank() || !stream.startsWith("http", true) ||
+                    forbidden.containsMatchIn(name) || forbidden.containsMatchIn(tags) ||
+                    !item.optBoolean("lastcheckok", true)) continue
+                if (codec.isNotBlank() && codec !in setOf("mp3", "aac", "ogg", "opus", "flac", "mpeg")) continue
+                val logo = item.optString("favicon").takeIf { it.startsWith("http", true) }
+                val id = stream.substringBefore("?")
+                stations.putIfAbsent(id, TvChannel(stations.size + 1, name, country, stream, logo))
+            }
+        }
+    }
+    return stations.values.toList().take(180).mapIndexed { i, station -> station.copy(number = i + 1) }
+}
+
+@Composable
+private fun RadioVisualizer(amplitude: Float, style: Int) {
+    val transition = rememberInfiniteTransition(label = "radio-visualizer")
+    val pulse by transition.animateFloat(0.65f, 1.0f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "pulse")
+    Box(Modifier.fillMaxWidth().height(82.dp), contentAlignment = Alignment.Center) {
+        when (style) {
+            0 -> Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(72.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                repeat(32) { i ->
+                    val h = (7 + kotlin.math.abs(kotlin.math.sin(i * 0.42f + amplitude * 7f)) * amplitude * 62).toFloat()
+                    Box(Modifier.weight(1f).height((h * pulse).dp).clip(RoundedCornerShape(5.dp)).background(Brush.verticalGradient(listOf(Orange, Color(0xFF08D7BD)))))
+                }
+            }
+            1 -> Column(Modifier.fillMaxWidth().padding(horizontal = 26.dp), verticalArrangement = Arrangement.spacedBy(7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                repeat(3) { line ->
+                    Box(Modifier.fillMaxWidth().height((3 + amplitude * 5).dp).graphicsLayer { scaleX = pulse; rotationZ = if (line == 1) 1.5f else -1.5f }.clip(RoundedCornerShape(50)).background(Brush.horizontalGradient(listOf(Color(0xFF08D7BD), Color(0xFF4C8DFF), Orange))))
+                }
+            }
+            2 -> Row(Modifier.fillMaxWidth().padding(horizontal = 40.dp).height(76.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                repeat(21) { i ->
+                    val h = (10 + kotlin.math.abs(kotlin.math.sin(i * 0.65f + amplitude * 8f)) * amplitude * 60).toFloat()
+                    Box(Modifier.width(5.dp).height((h * pulse).dp).clip(RoundedCornerShape(50)).background(Brush.verticalGradient(listOf(Color(0xFF9B5CFF), Color(0xFF08D7BD), Orange))))
+                }
+            }
+            else -> Row(Modifier.fillMaxWidth().padding(horizontal = 38.dp).height(76.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                repeat(18) { i ->
+                    val scale = 0.45f + kotlin.math.abs(kotlin.math.sin(i * 0.8f + amplitude * 9f)) * amplitude * 1.8f
+                    Box(Modifier.size((7 + scale * 8).dp).graphicsLayer { scaleX = pulse; scaleY = pulse }.clip(RoundedCornerShape(50)).background(if (i % 2 == 0) Orange else Color(0xFF08D7BD)))
+                }
+            }
+        }
+    }
+}
+
 class MainActivity : ComponentActivity() {
     @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -1145,7 +1217,10 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
     var permissionGranted by remember { mutableStateOf(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { permissionGranted = it }
     var active by remember { mutableStateOf<TvChannel?>(null) }
-    var radioChannels by remember { mutableStateOf(channels) }
+    var radioChannels by remember { mutableStateOf<List<TvChannel>>(emptyList()) }
+    var radioLoading by remember { mutableStateOf(false) }
+    var radioStatus by remember { mutableStateOf("Radyo istasyonları aranıyor…") }
+    var visualizerStyle by remember { mutableIntStateOf(context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).getInt("radio_visualizer_style", 0).coerceIn(0, 3)) }
     val radioPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) runCatching {
             context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("Dosya okunamadı")
@@ -1162,7 +1237,19 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
     }
     LaunchedEffect(Unit) {
         val saved = java.io.File(context.filesDir, "radyo.m3u")
-        if (saved.exists()) runCatching { parseM3u(saved.readText(Charsets.UTF_8)) }.onSuccess { if (it.isNotEmpty()) radioChannels = it }
+        if (saved.exists()) {
+            runCatching { parseM3u(saved.readText(Charsets.UTF_8)) }.onSuccess {
+                if (it.isNotEmpty()) { radioChannels = it; radioStatus = "${it.size} kayıtlı radyo istasyonu" }
+            }
+        }
+        if (radioChannels.isEmpty()) {
+            radioLoading = true
+            radioStatus = "Türkiye ve dünya radyoları yükleniyor…"
+            val found = withContext(Dispatchers.IO) { runCatching { fetchRadioBrowserStations() }.getOrDefault(emptyList()) }
+            radioChannels = found
+            radioLoading = false
+            radioStatus = if (found.isEmpty()) "Radyo dizinine ulaşılamadı. İnternet bağlantınızı kontrol edin." else "${found.size} radyo istasyonu bulundu"
+        }
     }
     LaunchedEffect(radioChannels, selectedUrl) { active = radioChannels.firstOrNull { it.url == selectedUrl } ?: active }
     DisposableEffect(player.audioSessionId, permissionGranted, isPlaying) {
@@ -1192,7 +1279,7 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Geri", tint = Color.White) }
             Text("RADYO", color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp, modifier = Modifier.weight(1f))
             TextButton(onClick = { radioPicker.launch(arrayOf("audio/x-mpegurl", "application/x-mpegURL", "text/plain", "*/*")) }) { Text("M3U yükle", color = Orange, fontSize = 11.sp) }
-            Text(if (isPlaying) "CANLI" else "HAZIR", color = if (isPlaying) Orange else Muted, fontSize = 11.sp)
+            Text(if (isPlaying && player.isPlaying) "CANLI" else "HAZIR", color = if (isPlaying && player.isPlaying) Orange else Muted, fontSize = 11.sp)
         }
         Spacer(Modifier.height(10.dp))
         Box(Modifier.fillMaxWidth().weight(0.9f).clip(RoundedCornerShape(24.dp)).background(Panel).border(1.dp, Color(0xFF31435A), RoundedCornerShape(24.dp)), contentAlignment = Alignment.Center) {
@@ -1201,19 +1288,25 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
                 else Box(Modifier.size(92.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xFF24364B)), contentAlignment = Alignment.Center) { Text("♫", color = Orange, fontSize = 46.sp) }
                 Text(active?.name ?: "Bir radyo kanalı seçin", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 Text(active?.category ?: "Radyo yayınları", color = Muted, fontSize = 12.sp)
-                Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(72.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    repeat(32) { index ->
-                        val wave = kotlin.math.abs(kotlin.math.sin(index * 0.42f + amplitude * 7f)) * amplitude
-                        Box(Modifier.weight(1f).height((8 + wave * 62).dp).clip(RoundedCornerShape(5.dp)).background(Brush.verticalGradient(listOf(Orange, Color(0xFF08D7BD)))))
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf("Neon", "Dalga", "Halka", "Parçacık").forEachIndexed { index, label ->
+                        FilterChip(
+                            selected = visualizerStyle == index,
+                            onClick = { visualizerStyle = index; context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).edit().putInt("radio_visualizer_style", index).apply() },
+                            label = { Text(label, fontSize = 9.sp, maxLines = 1) },
+                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Color(0xFF33415C), selectedLabelColor = Orange)
+                        )
                     }
                 }
+                RadioVisualizer(amplitude, visualizerStyle)
                 if (!permissionGranted) TextButton(onClick = { permissionLauncher.launch(Manifest.permission.RECORD_AUDIO) }) { Text("Ses görselleştirmesini etkinleştir", color = Orange) }
             }
         }
         Spacer(Modifier.height(12.dp))
-        Text("RADYO KANALLARI • ${radioChannels.size}", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text("RADYO İSTASYONLARI • ${radioChannels.size}", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        if (radioStatus.isNotBlank()) Text(radioStatus, color = Muted, fontSize = 11.sp)
         if (radioChannels.isEmpty()) Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-            Text("Radyo listesi bulunamadı. Radyo / Radio kategorili bir M3U listesi yükleyin.", color = Muted)
+            Text(if (radioLoading) "Radyo istasyonları yükleniyor…" else radioStatus, color = Muted)
         } else LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             items(radioChannels, key = { it.url }) { ch -> ChannelRow(ch, ch.url == selectedUrl, Modifier.fillMaxWidth(), { active = ch; onPlay(ch) }) }
         }
