@@ -91,7 +91,7 @@ internal object XtreamCodes {
             val category = categoryNames[categoryId] ?: "Xtream"
             val logo = item.optString("stream_icon").takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) }
             val tvgId = item.optString("epg_channel_id").ifBlank { item.optString("tvg_id") }
-            result.putIfAbsent(url, TvChannel(result.size + 1, name, category, url, logo, "", "", tvgId))
+            if (!result.containsKey(url)) result[url] = TvChannel(result.size + 1, name, category, url, logo, "", "", tvgId)
         }
         require(result.isNotEmpty()) { "Xtream sunucusundan kullanılabilir yayın adresi alınamadı." }
         return result.values.mapIndexed { index, channel -> channel.copy(number = index + 1) }
