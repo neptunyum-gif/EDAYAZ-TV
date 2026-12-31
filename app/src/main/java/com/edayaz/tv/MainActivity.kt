@@ -734,10 +734,11 @@ private fun EdayazTvApp() {
                                         batchCsvPath = info.outputData.getString("csv_path")
                                         batchXlsxPath = info.outputData.getString("xlsx_path")
                                         batchProgressText = "Tamamlandı: $batchDone kanal • Sorunlu: $batchFailed"
+                                        batchWorkId = null
                                         break
                                     }
-                                    WorkInfo.State.FAILED -> { batchProgressText = "Kontrol başarısız. Wi-Fi bağlantısını ve kanal dosyasını kontrol edin."; break }
-                                    WorkInfo.State.CANCELLED -> { batchProgressText = "Kontrol durduruldu."; break }
+                                    WorkInfo.State.FAILED -> { batchProgressText = "Kontrol başarısız. Wi-Fi bağlantısını ve kanal dosyasını kontrol edin."; batchWorkId = null; break }
+                                    WorkInfo.State.CANCELLED -> { batchProgressText = "Kontrol durduruldu. Devam et seçeneğiyle kaldığı yerden sürdürebilirsiniz."; batchWorkId = null; break }
                                     else -> Unit
                                 }
                             }
@@ -760,6 +761,11 @@ private fun EdayazTvApp() {
                         }
                         Text(batchProgressText, color = Color.White)
                         if (batchTotal > 0) LinearProgressIndicator(progress = { batchDone.toFloat() / batchTotal.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth())
+                        if (batchWorkId != null) OutlinedButton(onClick = {
+                            batchWorkId?.let { id -> runCatching { WorkManager.getInstance(context).cancelWorkById(java.util.UUID.fromString(id)) } }
+                            batchWorkId = null
+                            batchProgressText = "Duraklatma istendi. Yeniden başlatınca kayıtlı ilerlemeden devam eder."
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Kontrolü duraklat") }
                         Button(onClick = {
                             runCatching {
                                 val file = java.io.File(context.filesDir, "tv-batch-check.m3u")
@@ -769,7 +775,7 @@ private fun EdayazTvApp() {
                                 batchWorkId = request.id.toString(); batchDone = 0; batchFailed = 0; batchTotal = channels.size
                                 batchProgressText = "Kontrol kuyruğa alındı. Wi-Fi bekleniyor."
                             }.onFailure { batchProgressText = "Başlatılamadı: ${it.localizedMessage}" }
-                        }, enabled = channels.isNotEmpty() && batchWorkId == null, modifier = Modifier.fillMaxWidth()) { Text("Tüm listeyi kontrol et") }
+                        }, enabled = channels.isNotEmpty() && batchWorkId == null, modifier = Modifier.fillMaxWidth()) { Text(if (batchDone > 0) "Kontrolü başlat / sürdür" else "Tüm listeyi kontrol et") }
                         if (batchCsvPath != null) OutlinedButton(onClick = { batchCsvExportLauncher.launch("calismayan_kanallar.csv") }, modifier = Modifier.fillMaxWidth()) { Text("Çalışmayan kanalları CSV olarak kaydet") }
                         if (batchXlsxPath != null) OutlinedButton(onClick = { batchXlsxExportLauncher.launch("calismayan_kanallar.xlsx") }, modifier = Modifier.fillMaxWidth()) { Text("Excel raporunu kaydet") }
                         Text("Rapor yalnızca çalışmayan kanalları, yayın adreslerini ve hata nedenlerini içerir.", color = Muted, fontSize = 11.sp)
