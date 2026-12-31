@@ -372,16 +372,31 @@ private fun EdayazTvApp() {
 
     LaunchedEffect(Unit) {
         val saved = java.io.File(context.filesDir, "kanallar.m3u")
-        if (saved.exists()) {
-            runCatching { saved.readText(Charsets.UTF_8) }.onSuccess { data ->
-                val list = runCatching { parseM3u(data) }.getOrDefault(emptyList())
-                channels = list
-                val original = java.io.File(context.filesDir, "kanallar-orijinal.m3u")
-                if (list.isNotEmpty() && !original.exists()) runCatching { original.writeText(data, Charsets.UTF_8) }
-                if (list.isNotEmpty()) { selected = 0; streamUrl = list.first().url; status = "${list.size} kanal • kanallar.m3u" }
-                else status = "kanallar.m3u içinde geçerli kanal bulunamadı"
-            }.onFailure { status = "kanallar.m3u okunamadı: ${it.localizedMessage}" }
-        } else status = "Başlamak için menüden kanallar.m3u dosyasını yükleyin"
+        val original = java.io.File(context.filesDir, "kanallar-orijinal.m3u")
+        val bundled = runCatching {
+            val encoded = context.assets.open("edayaz-birlesik.m3u.gz.b64").bufferedReader(Charsets.UTF_8).readLines()
+                .filter { it.isNotBlank() && !it.startsWith("EDAYAZ-TV") }.joinToString("")
+            val compressed = Base64.decode(encoded, Base64.DEFAULT)
+            java.util.zip.GZIPInputStream(java.io.ByteArrayInputStream(compressed)).bufferedReader(Charsets.UTF_8).use { it.readText() }
+        }.getOrNull()
+        val savedText = if (saved.exists()) runCatching { saved.readText(Charsets.UTF_8) }.getOrNull() else null
+        val savedList = savedText?.let { runCatching { parseM3u(it) }.getOrNull() }.orEmpty()
+        val bundledList = bundled?.let { runCatching { parseM3u(it) }.getOrNull() }.orEmpty()
+        val chosenText = if (savedList.isNotEmpty()) savedText else bundled
+        val chosenList = if (savedList.isNotEmpty()) savedList else bundledList
+        if (chosenList.isNotEmpty() && chosenText != null) {
+            channels = chosenList.mapIndexed { index, channel -> channel.copy(number = index + 1) }
+            selected = 0
+            streamUrl = channels.first().url
+            playlistName = if (savedList.isNotEmpty()) "kanallar.m3u" else "EDAYAZ Birleşik Liste"
+            if (!saved.exists() || savedList.isEmpty()) runCatching { saved.writeText(chosenText, Charsets.UTF_8) }
+            if (!original.exists()) runCatching { original.writeText(chosenText, Charsets.UTF_8) }
+            status = "${channels.size} kanal hazır • ${playlistName}"
+        } else {
+            channels = emptyList()
+            selected = -1
+            status = "Dahili kanal listesi okunamadı. Menüden kanallar.m3u yükleyin."
+        }
     }
 
     fun playChannel(channel: TvChannel) {
