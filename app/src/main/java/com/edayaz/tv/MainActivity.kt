@@ -426,6 +426,44 @@ private fun EdayazTvApp() {
             .onSuccess { status = "Kanal sıralaması kaydedildi" }
             .onFailure { status = "Kaydetme başarısız: " + (it.localizedMessage ?: "dosya hatası") }
     }
+    fun refreshPlaylistProfiles() {
+        val dir = java.io.File(context.filesDir, "playlist_profiles")
+        savedProfileNames = dir.listFiles()?.filter { it.isFile && it.extension.equals("m3u", true) }?.map { it.nameWithoutExtension }?.sorted() ?: emptyList()
+    }
+    fun savePersonalPlaylist() {
+        val clean = profileNameInput.trim().replace(Regex("[^A-Za-z0-9 _-]"), "").replace(Regex("\\s+"), " ")
+        if (clean.isBlank()) { status = "Kişisel liste için bir ad girin"; return }
+        runCatching {
+            val dir = java.io.File(context.filesDir, "playlist_profiles").apply { mkdirs() }
+            val safe = clean.replace(Regex("[^A-Za-z0-9_-]"), "_").take(48).ifBlank { "Kisisel_Liste" }
+            java.io.File(dir, safe + ".m3u").writeText(serializeM3u(channels), Charsets.UTF_8)
+            refreshPlaylistProfiles(); profileNameInput = ""; status = "Kişisel liste kaydedildi: " + clean
+        }.onFailure { status = "Kişisel liste kaydedilemedi: " + (it.localizedMessage ?: "dosya hatası") }
+    }
+    fun loadPersonalPlaylist(name: String) {
+        val safe = name.replace(Regex("[^A-Za-z0-9_-]"), "_").take(48)
+        runCatching {
+            val file = java.io.File(java.io.File(context.filesDir, "playlist_profiles"), safe + ".m3u")
+            val loaded = parseM3u(file.readText(Charsets.UTF_8))
+            require(loaded.isNotEmpty()) { "Listede kanal bulunamadı" }
+            channels = loaded.mapIndexed { index, ch -> ch.copy(number = index + 1) }
+            selected = 0; playlistName = name
+            java.io.File(context.filesDir, "kanallar.m3u").writeText(serializeM3u(channels), Charsets.UTF_8)
+            streamUrl = channels.first().url; status = name + " kişisel listesi açıldı"; showPlaylistManager = false
+        }.onFailure { status = "Liste açılamadı: " + (it.localizedMessage ?: "dosya hatası") }
+    }
+    fun restoreOriginalPlaylist() {
+        runCatching {
+            val original = java.io.File(context.filesDir, "kanallar-orijinal.m3u")
+            require(original.exists()) { "Henüz orijinal liste yedeği yok. Önce bir M3U listesi yükleyin." }
+            val restored = parseM3u(original.readText(Charsets.UTF_8))
+            require(restored.isNotEmpty()) { "Orijinal yedek boş veya geçersiz." }
+            channels = restored.mapIndexed { index, ch -> ch.copy(number = index + 1) }
+            selected = 0; playlistName = "Orijinal Kanal Listesi"
+            java.io.File(context.filesDir, "kanallar.m3u").writeText(serializeM3u(channels), Charsets.UTF_8)
+            streamUrl = channels.first().url; status = "Orijinal kanal listesine dönüldü"; showPlaylistManager = false
+        }.onFailure { status = "Orijinal liste geri yüklenemedi: " + (it.localizedMessage ?: "dosya hatası") }
+    }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/x-mpegurl")) { uri ->
         if (uri != null) runCatching {
             context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(serializeM3u(channels)) }
@@ -488,6 +526,30 @@ private fun EdayazTvApp() {
                         Text("Kanal satırına 2 saniye bas: sıralamayı düzenle")
                     } },
                     confirmButton = { TextButton(onClick = { showGestureGuide = false; context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).edit().putBoolean("gesture_guide_seen_v2", true).apply() }) { Text("Başla") } }
+                )
+            }
+            if (showPlaylistManager) {
+                AlertDialog(
+                    onDismissRequest = { showPlaylistManager = false },
+                    title = { Text("Kanal listelerim") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Orijinal liste ayrı yedeklenir; kişisel listeler bağımsız saklanır.", color = Muted, fontSize = 11.sp)
+                            OutlinedTextField(value = profileNameInput, onValueChange = { profileNameInput = it }, label = { Text("Yeni kişisel liste adı") }, singleLine = true)
+                            Button(onClick = { savePersonalPlaylist() }, modifier = Modifier.fillMaxWidth(), enabled = channels.isNotEmpty() && profileNameInput.isNotBlank()) { Text("Mevcut kanalları kişisel liste olarak kaydet") }
+                            Text("KAYITLI KİŞİSEL LİSTELER", color = Orange, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            if (savedProfileNames.isEmpty()) Text("Henüz kişisel liste kaydedilmedi.", color = Muted, fontSize = 12.sp)
+                            else savedProfileNames.forEach { name ->
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(name, color = Color.White, modifier = Modifier.weight(1f), maxLines = 1)
+                                    TextButton(onClick = { loadPersonalPlaylist(name) }) { Text("AÇ", color = Orange) }
+                                }
+                            }
+                            HorizontalDivider(color = Color(0xFF334155))
+                            OutlinedButton(onClick = { restoreOriginalPlaylist() }, modifier = Modifier.fillMaxWidth()) { Text("Orijinal Kanal Listesine Geri Dön") }
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { showPlaylistManager = false }) { Text("Kapat") } }
                 )
             }
             editChannel?.let { target ->
@@ -859,6 +921,7 @@ private fun EdayazTvApp() {
                                 NavigationDrawerItem(label = { Text("Radyo") }, selected = false, onClick = { drawerOpen = false; youtubeMode = false; radioMode = true }, icon = { Text("♫") })
                                 NavigationDrawerItem(label = { Text("Sesli kanal ara") }, selected = false, onClick = { drawerOpen = false; startVoiceSearch() }, icon = { Icon(Icons.Default.Mic, null) })
                                 NavigationDrawerItem(label = { Text("kanallar.m3u yükle") }, selected = false, onClick = { drawerOpen = false; picker.launch(arrayOf("audio/x-mpegurl", "application/x-mpegURL", "text/plain", "*/*")) }, icon = { Icon(Icons.Default.Search, null) })
+                                NavigationDrawerItem(label = { Text("Kanal listelerim / Orijinale dön") }, selected = false, onClick = { drawerOpen = false; refreshPlaylistProfiles(); showPlaylistManager = true }, icon = { Text("≡") })
                                 NavigationDrawerItem(label = { Text("Kanal sırasını kaydet") }, selected = false, onClick = { saveChannels(); drawerOpen = false }, icon = { Text("K") })
                                 NavigationDrawerItem(label = { Text("Listeyi dışa aktar") }, selected = false, onClick = { exportLauncher.launch("kanallar.m3u"); drawerOpen = false }, icon = { Text("D") })
                                 Text("YAYIN ADRESİ", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
