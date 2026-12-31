@@ -381,6 +381,21 @@ private fun EdayazTvApp() {
     var profileNameInput by remember { mutableStateOf("") }
     var savedProfileNames by remember { mutableStateOf(emptyList<String>()) }
 
+    fun enqueueBatchCheck() {
+        runCatching {
+            val file = java.io.File(context.filesDir, "tv-batch-check.m3u")
+            file.writeText(serializeM3u(channels), Charsets.UTF_8)
+            val request = TvChannelCheckWorker.request(file, batchProfile)
+            WorkManager.getInstance(context).enqueueUniqueWork("edayaz-tv-channel-check", ExistingWorkPolicy.KEEP, request)
+            batchWorkId = request.id.toString(); batchDone = 0; batchFailed = 0; batchTotal = channels.size
+            batchProgressText = "Kontrol kuyruğa alındı. Yalnız doğrulanmış Wi-Fi bağlantısı kullanılır."
+        }.onFailure { batchProgressText = "Başlatılamadı: ${it.localizedMessage}" }
+    }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted) status = "Bildirim izni verilmedi; kontrol çalışır ancak tamamlanma bildirimi görünmeyebilir."
+        enqueueBatchCheck()
+    }
+
     val speechLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == android.app.Activity.RESULT_OK) {
             val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
@@ -897,14 +912,9 @@ private fun EdayazTvApp() {
                             batchProgressText = "Duraklatma istendi. Yeniden başlatınca kayıtlı ilerlemeden devam eder."
                         }, modifier = Modifier.fillMaxWidth()) { Text("Kontrolü duraklat") }
                         Button(onClick = {
-                            runCatching {
-                                val file = java.io.File(context.filesDir, "tv-batch-check.m3u")
-                                file.writeText(serializeM3u(channels), Charsets.UTF_8)
-                                val request = TvChannelCheckWorker.request(file, batchProfile)
-                                WorkManager.getInstance(context).enqueueUniqueWork("edayaz-tv-channel-check", ExistingWorkPolicy.KEEP, request)
-                                batchWorkId = request.id.toString(); batchDone = 0; batchFailed = 0; batchTotal = channels.size
-                                batchProgressText = "Kontrol kuyruğa alındı. Wi-Fi bekleniyor."
-                            }.onFailure { batchProgressText = "Başlatılamadı: ${it.localizedMessage}" }
+                            if (android.os.Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else enqueueBatchCheck()
                         }, enabled = channels.isNotEmpty() && batchWorkId == null, modifier = Modifier.fillMaxWidth()) { Text(if (batchDone > 0) "Kontrolü başlat / sürdür" else "Tüm listeyi kontrol et") }
                         if (batchCsvPath != null) OutlinedButton(onClick = { batchCsvExportLauncher.launch("calismayan_kanallar.csv") }, modifier = Modifier.fillMaxWidth()) { Text("Çalışmayan kanalları CSV olarak kaydet") }
                         if (batchXlsxPath != null) OutlinedButton(onClick = { batchXlsxExportLauncher.launch("calismayan_kanallar.xlsx") }, modifier = Modifier.fillMaxWidth()) { Text("Excel raporunu kaydet") }
