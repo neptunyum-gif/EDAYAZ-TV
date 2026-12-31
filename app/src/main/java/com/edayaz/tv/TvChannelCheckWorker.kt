@@ -68,17 +68,41 @@ internal class TvChannelCheckWorker(
         setForeground(foregroundInfo("Kanal kontrolü başlıyor", 0, entries.size))
         val profile = inputData.getInt(KEY_PROFILE, 1).coerceIn(0, 2)
         val timeout = when (profile) { 0 -> 2500; 2 -> 7000; else -> 4500 }
+        val checkpoint = File(applicationContext.filesDir, "channel_check_checkpoint.json")
         val failures = mutableListOf<Failure>()
-        entries.forEachIndexed { index, entry ->
-            if (isStopped) return@withContext Result.failure()
+        var startIndex = 0
+        runCatching {
+            val saved = org.json.JSONObject(checkpoint.readText(Charsets.UTF_8))
+            startIndex = saved.optInt("done", 0).coerceIn(0, entries.size)
+            val savedFailures = saved.optJSONArray("failures") ?: org.json.JSONArray()
+            for (i in 0 until savedFailures.length()) {
+                val item = savedFailures.optJSONObject(i) ?: continue
+                failures += Failure(item.optString("name"), item.optString("url"), item.optString("reason"))
+            }
+        }
+        fun saveCheckpoint(done: Int) {
+            val array = org.json.JSONArray()
+            failures.forEach { failure -> array.put(org.json.JSONObject().put("name", failure.name).put("url", failure.url).put("reason", failure.reason)) }
+            checkpoint.writeText(org.json.JSONObject().put("done", done).put("failures", array).toString(), Charsets.UTF_8)
+        }
+        for (index in startIndex until entries.size) {
+            if (isStopped) { saveCheckpoint(index); return@withContext Result.failure() }
+            val currentCaps = cm.getNetworkCapabilities(cm.activeNetwork)
+            if (currentCaps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) != true) {
+                saveCheckpoint(index)
+                return@withContext Result.retry()
+            }
+            val entry = entries[index]
             val reason = checkUrl(entry.url, timeout)
             if (reason != null) failures += Failure(entry.name, entry.url, reason)
             val done = index + 1
+            saveCheckpoint(done)
             setProgress(workDataOf("done" to done, "total" to entries.size, "failed" to failures.size))
             if (done % 5 == 0 || done == entries.size) {
                 setForeground(foregroundInfo("Kontrol: $done / ${entries.size} • Hatalı: ${failures.size}", done, entries.size))
             }
         }
+        checkpoint.delete()
 
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.ROOT).format(Date())
         val reportDir = File(applicationContext.filesDir, "channel_reports").apply { mkdirs() }
