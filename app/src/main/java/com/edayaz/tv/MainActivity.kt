@@ -349,7 +349,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@OptIn(UnstableApi::class)
+@UnstableApi
 @Composable
 private fun EdayazTvApp() {
     val context = LocalContext.current
