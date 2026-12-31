@@ -368,7 +368,7 @@ class MainActivity : ComponentActivity() {
                     appendLine("İş parçacığı: ${thread.name}")
                     appendLine("Zaman: ${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date())}")
                     appendLine()
-                    error.printStackTrace(java.io.PrintWriter(this))
+                    append(error.stackTraceToString())
                 }
                 java.io.File(filesDir, crashFileName).writeText(report, Charsets.UTF_8)
             }
