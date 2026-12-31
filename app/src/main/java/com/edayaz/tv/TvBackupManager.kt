@@ -13,7 +13,8 @@ internal data class TvBackupPayload(
     val playlist: String,
     val favorites: Set<String>,
     val lockedUrls: Set<String>,
-    val preferences: Map<String, String>
+    val preferences: Map<String, Any>,
+    val profiles: Map<String, String>
 )
 
 internal object TvBackupManager {
@@ -33,8 +34,14 @@ internal object TvBackupManager {
             put("favorites", JSONArray(favorites.toList()))
             put("lockedUrls", JSONArray(lockedUrls.toList()))
             put("preferences", JSONObject().apply {
-                listOf("tv_last_channel_url", "tv_last_channel_name", "youtube_last_url", "radio_visualizer_style")
-                    .forEach { key -> if (prefs.contains(key)) put(key, prefs.all[key]) }
+                prefs.all.forEach { (key, value) ->
+                    if (key != "tv_favorites" && key != "nonworking_channel_urls" && key != "channel_failure_counts") {
+                        when (value) {
+                            is Set<*> -> put(key, JSONArray(value.filterIsInstance<String>()))
+                            is String, is Boolean, is Int, is Long, is Float -> put(key, value)
+                        }
+                    }
+                }
             })
         }.toString()
         val out = ByteArrayOutputStream()
@@ -60,7 +67,7 @@ internal object TvBackupManager {
             while (true) {
                 val entry = zip.nextEntry ?: break
                 if (!entry.isDirectory) {
-                    require(entry.name.startsWith("/") .not() && !entry.name.contains("..")) { "Yedek dosyasında geçersiz yol var." }
+                    require(!entry.name.startsWith("/") && !entry.name.contains("..")) { "Yedek dosyasında geçersiz yol var." }
                     val buffer = ByteArrayOutputStream()
                     val chunk = ByteArray(8192)
                     var total = 0
@@ -82,12 +89,22 @@ internal object TvBackupManager {
         require(metadata.optString("format") == "EDAYAZ-TV-BACKUP") { "Yedek dosya biçimi tanınmadı." }
         val favorites = metadata.optJSONArray("favorites").toStringSet()
         val locked = metadata.optJSONArray("lockedUrls").toStringSet()
-        val preferences = linkedMapOf<String, String>()
+        val preferences = linkedMapOf<String, Any>()
         val prefObject = metadata.optJSONObject("preferences") ?: JSONObject()
-        listOf("tv_last_channel_url", "tv_last_channel_name", "youtube_last_url", "radio_visualizer_style").forEach { key ->
-            if (prefObject.has(key)) preferences[key] = prefObject.opt(key).toString()
+        val keys = prefObject.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            val value = prefObject.opt(key)
+            when (value) {
+                is String, is Boolean, is Int, is Long, is Double -> preferences[key] = value
+                is org.json.JSONArray -> preferences[key] = value.toStringSet()
+            }
         }
-        return TvBackupPayload(playlist, favorites, locked, preferences)
+        val profiles = entries.filterKeys { it.startsWith("profiles/") }
+            .mapKeys { it.key.removePrefix("profiles/") }
+            .mapValues { it.value.toString(Charsets.UTF_8) }
+            .filterKeys { it.matches(Regex("[A-Za-z0-9 _-]{1,60}\\.m3u")) }
+        return TvBackupPayload(playlist, favorites, locked, preferences, profiles)
     }
 
     private fun JSONArray?.toStringSet(): Set<String> {
