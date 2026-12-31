@@ -57,10 +57,10 @@ internal object XtreamCodes {
             }
             val trimmed = payload.trim()
             if (trimmed.startsWith("{")) {
-                val error = JSONObject(trimmed)
-                val userInfo = error.optJSONObject("user_info")
+                val errorObject = JSONObject(trimmed)
+                val userInfo = errorObject.optJSONObject("user_info")
                 if (userInfo?.optInt("auth", 1) == 0) error("Xtream kullanıcı adı veya parola doğrulanamadı.")
-                error(error.optString("message").ifBlank { "Xtream API beklenmeyen bir yanıt verdi." })
+                error(errorObject.optString("message").ifBlank { "Xtream API beklenmeyen bir yanıt verdi." })
             }
             return JSONArray(trimmed)
         }
