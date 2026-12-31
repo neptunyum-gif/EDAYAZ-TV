@@ -1171,7 +1171,18 @@ private fun EdayazTvApp() {
                                         Text(status, color = if (isPlaying) Orange else Muted, fontSize = 11.sp, modifier = Modifier.padding(vertical = 5.dp))
                                         Button(onClick = { fullScreen = true }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.Fullscreen, null); Text(" Tam ekran") }
                                     }
-                                    ChannelList(visibleChannels, selected, Modifier.weight(1f), { playChannel(it) }, { editChannel = it; editOrder = it.number.toString() })
+                                    Column(Modifier.weight(1f)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            OutlinedTextField(voiceQuery, { voiceQuery = it }, modifier = Modifier.weight(1f), singleLine = true, placeholder = { Text("Kanal ara") })
+                                            IconButton(onClick = { startVoiceSearch() }) { Icon(Icons.Default.Mic, "Sesli ara", tint = Orange) }
+                                        }
+                                        LazyRow(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+                                            item { FilterChip(selected = activeCategory.isBlank(), onClick = { activeCategory = "" }, label = { Text("Tümü") }) }
+                                            items(categories) { category -> FilterChip(selected = activeCategory == category, onClick = { activeCategory = category }, label = { Text(category) }) }
+                                        }
+                                        ChannelList(visibleChannels, selected, Modifier.weight(1f), { playChannel(it) }, { editChannel = it; editOrder = it.number.toString() }, favorites,
+                                            onFavorite = { url -> favorites = if (url in favorites) favorites - url else favorites + url })
+                                    }
                                 }
                             } else {
                                 Box(Modifier.fillMaxWidth().weight(0.92f).clip(RoundedCornerShape(14.dp))) {
