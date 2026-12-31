@@ -1226,13 +1226,24 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
             context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("Dosya okunamadı")
         }.onSuccess { data ->
             runCatching { parseM3u(data) }.onSuccess { parsed ->
-                if (parsed.isEmpty()) active = null
-                else {
-                    radioChannels = parsed
-                    runCatching { java.io.File(context.filesDir, "radyo.m3u").writeText(data, Charsets.UTF_8) }
-                    active = parsed.first()
+                val radioOnly = parsed.filter { station ->
+                    val group = station.category.lowercase()
+                    val name = station.name.lowercase()
+                    val radioGroup = listOf("radio", "radyo", "fm", "music", "müzik", "audio").any(group::contains)
+                    val looksLikeTv = Regex("\\b(tv|television|iptv|video)\\b", RegexOption.IGNORE_CASE).containsMatchIn(name) ||
+                        Regex("\\b(tv|television|iptv|video)\\b", RegexOption.IGNORE_CASE).containsMatchIn(group)
+                    radioGroup && !looksLikeTv
                 }
-            }
+                if (radioOnly.isEmpty()) {
+                    radioStatus = "Bu dosyada doğrulanabilir radyo kategorisi bulunamadı. TV listesi radyo listesine eklenmedi."
+                } else {
+                    radioChannels = radioOnly
+                    val safeM3u = serializeM3u(radioOnly)
+                    runCatching { java.io.File(context.filesDir, "radyo.m3u").writeText(safeM3u, Charsets.UTF_8) }
+                    active = null
+                    radioStatus = "${radioOnly.size} radyo istasyonu içe aktarıldı"
+                }
+            }.onFailure { radioStatus = "Radyo listesi okunamadı: ${it.localizedMessage ?: "dosya hatası"}" }
         }
     }
     LaunchedEffect(Unit) {
@@ -1278,6 +1289,16 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Geri", tint = Color.White) }
             Text("RADYO", color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp, modifier = Modifier.weight(1f))
+            TextButton(onClick = {
+                radioLoading = true
+                radioStatus = "Radyo istasyonları yenileniyor…"
+                scope.launch {
+                    val found = withContext(Dispatchers.IO) { runCatching { fetchRadioBrowserStations() }.getOrDefault(emptyList()) }
+                    if (found.isNotEmpty()) { radioChannels = found; radioStatus = "${found.size} radyo istasyonu bulundu" }
+                    else radioStatus = "Radyo dizinine ulaşılamadı; kayıtlı liste korunuyor."
+                    radioLoading = false
+                }
+            }, enabled = !radioLoading) { Text("Yenile", color = Orange, fontSize = 11.sp) }
             TextButton(onClick = { radioPicker.launch(arrayOf("audio/x-mpegurl", "application/x-mpegURL", "text/plain", "*/*")) }) { Text("M3U yükle", color = Orange, fontSize = 11.sp) }
             Text(if (isPlaying && player.isPlaying) "CANLI" else "HAZIR", color = if (isPlaying && player.isPlaying) Orange else Muted, fontSize = 11.sp)
         }
