@@ -294,15 +294,23 @@ private fun RadioVisualizer(spectrum: List<Float>, style: Int) {
                 }
             }
             else -> {
-                val gap = 3.dp.toPx()
-                val half = count / 2
-                val barWidth = ((size.width - gap * (half - 1)) / half).coerceAtLeast(2f)
-                values.take(half).forEachIndexed { index, raw ->
-                    val h = (raw.coerceIn(0.035f, 1f) * maxValue * 1.8f).coerceAtLeast(4.dp.toPx())
-                    val x = index * (barWidth + gap)
-                    drawRoundRect(Color(0xFF24DCC8), Offset(x, centerY - h), androidx.compose.ui.geometry.Size(barWidth, h), androidx.compose.ui.geometry.CornerRadius(barWidth / 2f))
-                    drawRoundRect(Color(0xFFFF8A24), Offset(x, centerY), androidx.compose.ui.geometry.Size(barWidth, h), androidx.compose.ui.geometry.CornerRadius(barWidth / 2f))
+                // Particle field: each FFT bin drives a point's orbit radius and size.
+                val maxRadius = minOf(size.width, size.height) * 0.43f
+                values.take(count).forEachIndexed { index, raw ->
+                    val level = raw.coerceIn(0.035f, 1f)
+                    val angle = (Math.PI * 2.0 * index / count - Math.PI / 2.0).toFloat()
+                    val radius = maxRadius * (0.28f + level * 0.68f)
+                    val point = Offset(centerX + kotlin.math.cos(angle) * radius, centerY + kotlin.math.sin(angle) * radius)
+                    val dotRadius = (1.8f + level * 3.2f).dp.toPx()
+                    val color = when (index % 3) {
+                        0 -> Color(0xFF24DCC8)
+                        1 -> Color(0xFF6D8FFF)
+                        else -> Color(0xFFFF8A24)
+                    }
+                    drawCircle(color.copy(alpha = 0.22f), dotRadius * 2.1f, point)
+                    drawCircle(color, dotRadius, point)
                 }
+                drawCircle(Color(0xFF24DCC8).copy(alpha = 0.35f), maxRadius * 0.18f, Offset(centerX, centerY), style = Stroke(width = 1.dp.toPx()))
             }
         }
     }
@@ -2080,7 +2088,7 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(active?.name ?: "Bir istasyon seçin", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text(active?.category ?: "Türkiye radyo istasyonları", color = Muted, fontSize = 11.sp, maxLines = 1)
+                Text(active?.category ?: if (radioRegion == "Türkiye") "Türkiye radyo istasyonları" else "${worldCountryName.ifBlank { "Dünya" }} radyo istasyonları", color = Muted, fontSize = 11.sp, maxLines = 1)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box(Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(if (isPlaying && player.isPlaying) Color(0xFF20D9A2) else Muted))
                     Text(if (isPlaying && player.isPlaying) "CANLI YAYIN" else "OYNATMAYA HAZIR", color = if (isPlaying && player.isPlaying) Color(0xFF20D9A2) else Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
@@ -2110,7 +2118,7 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
             }
             RadioVisualizer(spectrum.toList(), visualizerStyle)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                listOf("Spektrum", "Dalga", "Radyal", "Ayna").forEachIndexed { index, label ->
+                listOf("Neon", "Dalga", "Halka", "Parçacık").forEachIndexed { index, label ->
                     FilterChip(
                         selected = visualizerStyle == index,
                         onClick = { visualizerStyle = index; prefs.edit().putInt("radio_visualizer_style", index).apply() },
@@ -2145,10 +2153,10 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
         }
         Spacer(Modifier.height(5.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("TÜRKİYE İSTASYONLARI • ${visibleStations.size}", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("${if (radioRegion == "Türkiye") "TÜRKİYE" else worldCountryName.ifBlank { "DÜNYA" }} İSTASYONLARI • ${visibleStations.size}", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             if (radioLoading) CircularProgressIndicator(Modifier.size(15.dp), color = Orange, strokeWidth = 2.dp)
         }
-        Text(when { radioLoading -> "Türkiye radyo listesi güncelleniyor…"; radioChannels.isNotEmpty() -> "${radioChannels.size} istasyon yüklendi • ${visibleStations.size} gösteriliyor"; else -> radioStatus }, color = Muted, fontSize = 10.sp, maxLines = 1)
+        Text(when { radioLoading -> "${if (radioRegion == "Türkiye") "Türkiye" else worldCountryName.ifBlank { "Dünya" }} radyo listesi güncelleniyor…"; radioChannels.isNotEmpty() -> "${radioChannels.size} istasyon yüklendi • ${visibleStations.size} gösteriliyor"; else -> radioStatus }, color = Muted, fontSize = 10.sp, maxLines = 1)
         if (visibleStations.isEmpty()) {
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                 Text(if (radioLoading) "İstasyonlar yükleniyor…" else "Aramana uygun istasyon bulunamadı.", color = Muted, fontSize = 12.sp)
