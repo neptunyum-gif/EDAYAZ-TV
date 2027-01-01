@@ -290,10 +290,14 @@ private fun fetchVerifiedTvLogoMap(context: Context): Map<String, TvLogoRecord> 
             val url = item.optString("logo").trim()
             if (id.isBlank() || name.isBlank() || !url.startsWith("https://", true)) continue
             val record = TvLogoRecord(id, url)
-            putIfAbsent("id:$id", record)
-            normalizeTvLogoKey(name).takeIf { it.isNotBlank() }?.let { putIfAbsent("name:$it", record) }
+            if (!containsKey("id:$id")) put("id:$id", record)
+            normalizeTvLogoKey(name).takeIf { it.isNotBlank() }?.let { key ->
+                if (!containsKey("name:$key")) put("name:$key", record)
+            }
             item.optString("alt_names").split(';').map(::normalizeTvLogoKey)
-                .filter(String::isNotBlank).forEach { putIfAbsent("name:$it", record) }
+                .filter(String::isNotBlank).forEach { key ->
+                    if (!containsKey("name:$key")) put("name:$key", record)
+                }
         }
     }
 }.getOrDefault(emptyMap())
@@ -704,7 +708,7 @@ private fun EdayazTvApp() {
             channels = chosenList.mapIndexed { index, channel -> channel.copy(number = index + 1) }
             // Fill only missing logos from the bundled Turkish channel catalogue.
             // Prefer an exact source channel ID; fall back to a conservative normalized channel-name match.
-            val verifiedLogos = fetchVerifiedTvLogoMap(context)
+            val verifiedLogos = withContext(Dispatchers.IO) { fetchVerifiedTvLogoMap(context) }
             if (verifiedLogos.isNotEmpty()) {
                 val completed = channels.map { channel ->
                     if (!channel.logo.isNullOrBlank()) channel
