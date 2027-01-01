@@ -843,8 +843,20 @@ private fun UrlControls(url: String, onUrl: (String) -> Unit, onPlay: () -> Unit
 
 @Composable
 private fun ChannelList(channels: List<TvChannel>, selected: Int, modifier: Modifier, onSelect: (TvChannel) -> Unit, onLongPress: (TvChannel) -> Unit) {
-    LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
-        items(channels, key = { it.number }) { ch -> ChannelRow(ch, selected == ch.number - 1, Modifier.fillMaxWidth(), { onSelect(ch) }, { onLongPress(ch) }) }
+    Column(modifier) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("SIRA", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(38.dp))
+            Text("LOGO", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(54.dp))
+            Text("KANAL ADI", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
+            items(channels, key = { it.number }) { ch ->
+                ChannelRow(ch, selected == ch.number - 1, Modifier.fillMaxWidth(), { onSelect(ch) }, { onLongPress(ch) })
+            }
+        }
     }
 }
 
@@ -880,16 +892,22 @@ private fun ChannelRow(ch: TvChannel, selected: Boolean, modifier: Modifier, onC
                     if (!moved) onClick()
                 }
             }
-        }.padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (!ch.logo.isNullOrBlank()) AsyncImage(model = ch.logo, contentDescription = null, modifier = Modifier.size(34.dp).clip(RoundedCornerShape(7.dp)))
-        else Box(Modifier.size(34.dp).clip(RoundedCornerShape(7.dp)).background(Color(0xFF263449)), contentAlignment = Alignment.Center) {
-            Text(ch.number.toString(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(ch.number.toString().padStart(2, '0'), color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.width(38.dp))
+        if (!ch.logo.isNullOrBlank()) {
+            AsyncImage(model = ch.logo, contentDescription = ch.name,
+                modifier = Modifier.size(width = 44.dp, height = 36.dp).clip(RoundedCornerShape(6.dp)),
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+        } else {
+            Box(Modifier.size(width = 44.dp, height = 36.dp).clip(RoundedCornerShape(6.dp))
+                .background(Color(0xFF263449)), contentAlignment = Alignment.Center) {
+                Text("TV", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
         }
-        Spacer(Modifier.width(9.dp))
-        Column(Modifier.weight(1f)) {
-            Text(ch.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1)
-            Text(ch.category, color = Muted, fontSize = 10.sp, maxLines = 1)
-        }
+        Spacer(Modifier.width(10.dp))
+        Text(ch.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
+            maxLines = 1, modifier = Modifier.weight(1f))
         if (selected) Text("●", color = Orange)
     }
 }
