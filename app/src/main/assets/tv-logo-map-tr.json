@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source": "iptv-org/database (Unlicense), active logos only; priority: publisher website host, Wikimedia Commons, other HTTPS sources; Logopedia/Fandom-only entries omitted.",
+  "source": "iptv-org/database (Unlicense), active logos only; priority: publisher website host, Wikimedia Commons, other HTTPS sources; Logopedia/Fandom-only entries omitted. Includes verified IDs for selected international channels present in the EDAYAZ playlist.",
   "channels": [
     {
       "id": "24TV.tr",
@@ -3797,6 +3797,42 @@
       "alt_names": "",
       "website": "https://zaroktv.com.tr/",
       "logo": "https://i.imgur.com/o0eevnb.png",
+      "logo_source": "i.imgur.com",
+      "format": "PNG"
+    },
+    {
+      "id": "CBC.az",
+      "name": "CBC (Azerbaijan)",
+      "alt_names": "",
+      "website": "http://www.cbc.az/",
+      "logo": "https://i.imgur.com/wVT0dwO.png",
+      "logo_source": "i.imgur.com",
+      "format": "PNG"
+    },
+    {
+      "id": "CBCSport.az",
+      "name": "CBC Sport",
+      "alt_names": "",
+      "website": "http://www.cbcsport.tv/",
+      "logo": "https://i.imgur.com/3mEdjuq.png",
+      "logo_source": "i.imgur.com",
+      "format": "PNG"
+    },
+    {
+      "id": "CartoonitoMENA.uk",
+      "name": "Cartoonito MENA Turkiye",
+      "alt_names": "Cartoonito MENA",
+      "website": "https://www.cartoonitomena.com/",
+      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Cartoonito_-_Logo_2021.svg/960px-Cartoonito_-_Logo_2021.svg.png",
+      "logo_source": "upload.wikimedia.org",
+      "format": "PNG"
+    },
+    {
+      "id": "RTGint.ru",
+      "name": "RTG int.",
+      "alt_names": "",
+      "website": "http://www.rtgtv.ru/channels/rtgint",
+      "logo": "https://i.imgur.com/ZpUNou4.png",
       "logo_source": "i.imgur.com",
       "format": "PNG"
     }
