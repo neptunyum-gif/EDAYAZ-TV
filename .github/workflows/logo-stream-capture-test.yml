@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - feature/radio-youtube-media-center
-    paths:
-      - '.github/workflows/logo-stream-capture-test.yml'
 
 permissions:
   contents: read
