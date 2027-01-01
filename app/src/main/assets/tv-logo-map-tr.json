@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source": "iptv-org/database (Unlicense); URLs selected from in_use=true logos; publisher-host matches preferred, then Wikimedia Commons, then other HTTPS sources. Fandom/Logopedia-only records omitted.",
+  "source": "iptv-org/database (Unlicense), active logos only; priority: publisher website host, Wikimedia Commons, other HTTPS sources; Logopedia/Fandom-only entries omitted.",
   "channels": [
     {
       "id": "24TV.tr",
@@ -8,7 +8,7 @@
       "alt_names": "",
       "website": "https://www.yirmidort.tv/",
       "logo": "https://i.imgur.com/8FO41es.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -17,7 +17,7 @@
       "alt_names": "",
       "website": "https://www.tv360.com.tr/",
       "logo": "https://i.imgur.com/agn47sQ.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -26,7 +26,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/Jdu5L7P.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -35,7 +35,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/xdxke6m.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -44,7 +44,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/VczPSlg.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -53,7 +53,7 @@
       "alt_names": "",
       "website": "https://4utv.tv/en/",
       "logo": "https://i.imgur.com/PexhKwp.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -62,7 +62,7 @@
       "alt_names": "",
       "website": "https://www.atv.com.tr/a2tv",
       "logo": "https://iatv.tmgrup.com.tr/site/v2/a2tv/i/a2tv-logo.png",
-      "logo_source": "",
+      "logo_source": "iatv.tmgrup.com.tr",
       "format": "PNG"
     },
     {
@@ -71,7 +71,7 @@
       "alt_names": "",
       "website": "https://afroturktv.com/",
       "logo": "https://i.imgur.com/fWlLvRA.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -80,7 +80,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.ibb.co/tXbD8Sz/8A1HOMZ.png",
-      "logo_source": "",
+      "logo_source": "i.ibb.co",
       "format": "PNG"
     },
     {
@@ -89,7 +89,7 @@
       "alt_names": "",
       "website": "https://www.agrotv.com.tr/",
       "logo": "https://i.imgur.com/ls9NLa4.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -98,7 +98,7 @@
       "alt_names": "",
       "website": "http://www.ahaber.com.tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/7/7c/Ahaber_Logo.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -107,7 +107,7 @@
       "alt_names": "",
       "website": "https://www.ahitv.com.tr/",
       "logo": "https://i.imgur.com/5LIIZct.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -116,7 +116,7 @@
       "alt_names": "",
       "website": "https://www.akilli.tv/",
       "logo": "https://i.imgur.com/fpdUdDO.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -125,7 +125,7 @@
       "alt_names": "",
       "website": "https://www.akittv.com.tr/",
       "logo": "https://i.imgur.com/oGto929.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -134,7 +134,7 @@
       "alt_names": "",
       "website": "https://www.aksutv.com.tr/",
       "logo": "https://i.imgur.com/mgDCKiy.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -143,7 +143,7 @@
       "alt_names": "",
       "website": "https://www.alanyapostatv.com/",
       "logo": "https://i.imgur.com/a3w9eFe.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -152,7 +152,7 @@
       "alt_names": "",
       "website": "https://almahriah.net/",
       "logo": "https://i.imgur.com/GgEeTNr.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -161,7 +161,7 @@
       "alt_names": "",
       "website": "https://alqanat9.com/",
       "logo": "https://i.imgur.com/HC91Mho.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -170,7 +170,7 @@
       "alt_names": "",
       "website": "https://alrafidain.tv/",
       "logo": "https://i.imgur.com/rjXDCN5.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -179,7 +179,7 @@
       "alt_names": "",
       "website": "http://www.altastv.com.tr/",
       "logo": "https://i.imgur.com/XaJ7fp6.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -188,7 +188,7 @@
       "alt_names": "",
       "website": "https://alzahra.tv/",
       "logo": "https://i.imgur.com/QEHKGnG.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -197,7 +197,7 @@
       "alt_names": "Asian Music Channel TV",
       "website": "https://amc.wns.live/",
       "logo": "https://yt3.googleusercontent.com/Y2IRtAvvD_XR5pHphr1NmomnO314b6DremGbfjM2xN8Sxzu49UPR-n4Pjjn0w-c17JjfXdz7Sg=s160-c-k-c0x00ffffff-no-rj",
-      "logo_source": "",
+      "logo_source": "yt3.googleusercontent.com",
       "format": "JPEG"
     },
     {
@@ -206,7 +206,7 @@
       "alt_names": "",
       "website": "http://www.aa.com.tr/",
       "logo": "https://i.imgur.com/dWElJll.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -215,7 +215,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/taaRzdO.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -224,7 +224,7 @@
       "alt_names": "",
       "website": "https://www.anadolunettv.com/",
       "logo": "https://www.anadolunettv.com/d/r/logo.png",
-      "logo_source": "",
+      "logo_source": "anadolunettv.com",
       "format": "PNG"
     },
     {
@@ -233,7 +233,7 @@
       "alt_names": "",
       "website": "https://www.anews.com.tr/",
       "logo": "https://i.imgur.com/6tWCzTp.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -242,7 +242,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/2018_Animal_Planet_logo.svg/960px-2018_Animal_Planet_logo.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -251,7 +251,7 @@
       "alt_names": "",
       "website": "http://www.apara.com.tr/",
       "logo": "https://i.imgur.com/GjHnq0c.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -260,7 +260,7 @@
       "alt_names": "",
       "website": "http://aras.tv/",
       "logo": "https://i.imgur.com/JsDCyWG.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -269,7 +269,7 @@
       "alt_names": "",
       "website": "https://asftv.com.tr/",
       "logo": "https://asftv.com.tr/config/api/file.php?path=uploads%2Fbiz-logo-20260926213839-7535.png",
-      "logo_source": "",
+      "logo_source": "asftv.com.tr",
       "format": "PNG"
     },
     {
@@ -278,7 +278,7 @@
       "alt_names": "",
       "website": "https://www.aspor.com.tr/",
       "logo": "https://i.imgur.com/ZhkZzLf.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -287,7 +287,7 @@
       "alt_names": "",
       "website": "https://astv.com.tr/",
       "logo": "https://asset.artidijitalmedya.com/image/188x188/channels/v1/logo_13.png",
-      "logo_source": "",
+      "logo_source": "asset.artidijitalmedya.com",
       "format": "PNG"
     },
     {
@@ -296,7 +296,7 @@
       "alt_names": "",
       "website": "https://www.aturk.tv/",
       "logo": "https://i.imgur.com/je5wQ3G.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -305,7 +305,7 @@
       "alt_names": "",
       "website": "https://www.atv.com.tr/",
       "logo": "https://i.imgur.com/HyVUwFC.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -314,7 +314,7 @@
       "alt_names": "",
       "website": "https://www.alanyatelevizyonu.com.tr/iletisim",
       "logo": "https://i.imgur.com/bUwarR0.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -323,7 +323,7 @@
       "alt_names": "",
       "website": "https://www.atvavrupa.tv/",
       "logo": "https://i.tmgrup.com.tr/aav/site/v1/i/atv-avrupa-logo.png",
-      "logo_source": "",
+      "logo_source": "i.tmgrup.com.tr",
       "format": "PNG"
     },
     {
@@ -332,7 +332,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/qRPuSFv.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -341,7 +341,7 @@
       "alt_names": "BAKA TV",
       "website": "https://baskatv.blogspot.com/",
       "logo": "https://i.imgur.com/bGf3CHA.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -350,7 +350,7 @@
       "alt_names": "",
       "website": "https://beykenttv.com.tr/",
       "logo": "https://i.imgur.com/kxblVVy.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -359,7 +359,7 @@
       "alt_names": "",
       "website": "http://www.digiturk.com.tr/",
       "logo": "https://i.imgur.com/MGrJFVN.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -368,7 +368,7 @@
       "alt_names": "",
       "website": "http://www.digiturk.com.tr/",
       "logo": "https://i.imgur.com/Kg7oOcO.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -377,7 +377,7 @@
       "alt_names": "",
       "website": "http://www.digiturk.com.tr/",
       "logo": "https://i.imgur.com/5NZur1S.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -386,7 +386,7 @@
       "alt_names": "",
       "website": "http://www.beingurme.com/",
       "logo": "https://i.imgur.com/Q8ITIMl.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -395,7 +395,7 @@
       "alt_names": "",
       "website": "http://www.digiturk.com.tr/home-and-entertainment",
       "logo": "https://i.imgur.com/QmVitgD.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -404,7 +404,7 @@
       "alt_names": "",
       "website": "http://www.beiniz.com/",
       "logo": "https://i.imgur.com/K8HU6aQ.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -413,7 +413,7 @@
       "alt_names": "",
       "website": "http://www.digiturk.com.tr/",
       "logo": "https://i.imgur.com/AUWa7bk.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -422,7 +422,7 @@
       "alt_names": "",
       "website": "http://www.digiturk.com.tr/",
       "logo": "https://i.imgur.com/wFIQoB4.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -431,7 +431,7 @@
       "alt_names": "",
       "website": "http://www.digiturk.com.tr/",
       "logo": "https://i.imgur.com/PVUclcU.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -440,7 +440,7 @@
       "alt_names": "",
       "website": "http://www.digiturk.com.tr/",
       "logo": "https://i.imgur.com/SVwK50e.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -449,7 +449,7 @@
       "alt_names": "",
       "website": "http://www.digiturk.com.tr/",
       "logo": "https://i.imgur.com/4Uuxk4T.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -458,7 +458,7 @@
       "alt_names": "",
       "website": "http://www.digiturk.com.tr/",
       "logo": "https://i.imgur.com/eryPkrT.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -467,7 +467,7 @@
       "alt_names": "",
       "website": "http://www.digiturk.com.tr/",
       "logo": "https://i.imgur.com/nw8Sa2z.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -476,7 +476,7 @@
       "alt_names": "",
       "website": "http://www.digiturk.com.tr/",
       "logo": "https://i.imgur.com/nl36Kcy.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -485,7 +485,7 @@
       "alt_names": "",
       "website": "http://www.digiturk.com.tr/",
       "logo": "https://i.imgur.com/eRSAkFZ.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -494,7 +494,7 @@
       "alt_names": "",
       "website": "http://www.digiturk.com.tr/",
       "logo": "https://i.imgur.com/kfbWKod.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -503,53 +503,8 @@
       "alt_names": "",
       "website": "http://www.digiturk.com.tr/",
       "logo": "https://i.imgur.com/hgWKp9a.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
-    },
-    {
-      "id": "beINSports1Turk.tr",
-      "name": "beIN Sports 1 Turk",
-      "alt_names": "",
-      "website": "",
-      "logo": "https://static.wikia.nocookie.net/logopedia/images/2/27/BeinSports1.svg/revision/latest?cb=20230910184457",
-      "logo_source": "",
-      "format": "SVG"
-    },
-    {
-      "id": "beINSports2Turk.tr",
-      "name": "beIN Sports 2 Turk",
-      "alt_names": "",
-      "website": "",
-      "logo": "https://static.wikia.nocookie.net/logopedia/images/4/40/BeinSports2.svg/revision/latest?cb=20230910185720",
-      "logo_source": "",
-      "format": "SVG"
-    },
-    {
-      "id": "beINSports3Turk.tr",
-      "name": "beIN Sports 3 Turk",
-      "alt_names": "",
-      "website": "",
-      "logo": "https://static.wikia.nocookie.net/logopedia/images/5/53/BeIN_Sports_3_2017_Rectangle.png/revision/latest/scale-to-width-down/1000?cb=20251213114000",
-      "logo_source": "",
-      "format": "WebP"
-    },
-    {
-      "id": "beINSports4Turk.tr",
-      "name": "beIN Sports 4 Turk",
-      "alt_names": "",
-      "website": "",
-      "logo": "https://static.wikia.nocookie.net/logopedia/images/9/96/Logo_bein_sports_4.png/revision/latest/scale-to-width-down/1000?cb=20251213115820",
-      "logo_source": "",
-      "format": "WebP"
-    },
-    {
-      "id": "beINSports5Turk.tr",
-      "name": "beIN Sports 5 Turk",
-      "alt_names": "",
-      "website": "",
-      "logo": "https://static.wikia.nocookie.net/logopedia/images/1/14/BeIN%2Bsports%2B5.png/revision/latest/scale-to-width-down/1000?cb=20251214104942",
-      "logo_source": "",
-      "format": "WebP"
     },
     {
       "id": "beINSportsHaber.tr",
@@ -557,7 +512,7 @@
       "alt_names": "",
       "website": "https://beinsports.com.tr/",
       "logo": "https://i.imgur.com/QWo0x7S.jpg",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "JPEG"
     },
     {
@@ -566,7 +521,7 @@
       "alt_names": "",
       "website": "https://www.benguturk.com/",
       "logo": "https://i.imgur.com/p3ON1oX.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -575,7 +530,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/BxxH8wE.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -584,7 +539,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.ibb.co/bRhnM6W/qti5aea.png",
-      "logo_source": "",
+      "logo_source": "i.ibb.co",
       "format": "PNG"
     },
     {
@@ -593,7 +548,7 @@
       "alt_names": "",
       "website": "http://www.beyaztv.com.tr/",
       "logo": "https://i.imgur.com/uykIdML.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -602,7 +557,7 @@
       "alt_names": "",
       "website": "https://www.beykenttv.com.tr/",
       "logo": "https://i.imgur.com/Zv65ns5.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -611,7 +566,7 @@
       "alt_names": "",
       "website": "https://www.bikanal.com/canli-yayin",
       "logo": "https://www.bikanal.com/frontend/img/logo.webp",
-      "logo_source": "",
+      "logo_source": "bikanal.com",
       "format": "WebP"
     },
     {
@@ -620,7 +575,7 @@
       "alt_names": "",
       "website": "https://birtv.tv/",
       "logo": "https://birtv.tv/assets/upload/637f83951df60.png",
-      "logo_source": "",
+      "logo_source": "birtv.tv",
       "format": "PNG"
     },
     {
@@ -629,7 +584,7 @@
       "alt_names": "",
       "website": "https://bitlistv.com.tr/",
       "logo": "https://i.imgur.com/6szaMoX.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -638,7 +593,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/eJa6sFY.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -647,7 +602,7 @@
       "alt_names": "",
       "website": "https://www.bloomberght.com/tv",
       "logo": "https://i.imgur.com/bmkXfIE.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -656,7 +611,7 @@
       "alt_names": "",
       "website": "https://bodrumbelediyesi.tv/",
       "logo": "https://i.imgur.com/xToOMS9.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -665,7 +620,7 @@
       "alt_names": "",
       "website": "http://www.boomerangtv.com.tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/Boomerang_2014_logo.svg/960px-Boomerang_2014_logo.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -674,7 +629,7 @@
       "alt_names": "",
       "website": "http://www.itp.tv.tr/",
       "logo": "https://i.imgur.com/TXDV1ty.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -683,7 +638,7 @@
       "alt_names": "",
       "website": "https://www.brtv.com.tr/",
       "logo": "https://i.imgur.com/U3qlEAp.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -692,7 +647,7 @@
       "alt_names": "",
       "website": "https://www.bursatv.com.tr/",
       "logo": "https://i.imgur.com/9cl1MR8.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -701,7 +656,7 @@
       "alt_names": "",
       "website": "https://cantv.tv/",
       "logo": "https://i.imgur.com/oIMtuwB.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -710,7 +665,7 @@
       "alt_names": "",
       "website": "http://www.cartoonnetwork.com.tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Cartoon_Network_2010_logo.svg/960px-Cartoon_Network_2010_logo.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -719,7 +674,7 @@
       "alt_names": "",
       "website": "https://www.caytv.com.tr/",
       "logo": "https://i.imgur.com/ndupxwu.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -728,7 +683,7 @@
       "alt_names": "",
       "website": "https://www.bbcturkiye.com/kanallar/cbeebies",
       "logo": "https://upload.wikimedia.org/wikipedia/en/thumb/1/16/CBeebies.svg/960px-CBeebies.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -737,7 +692,7 @@
       "alt_names": "",
       "website": "https://www.cekmekoy.bel.tr/web-tv",
       "logo": "https://i.imgur.com/sjAGFWu.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -746,7 +701,7 @@
       "alt_names": "",
       "website": "http://www.cemtv.com.tr/",
       "logo": "https://i.imgur.com/x5YNUfz.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -755,7 +710,7 @@
       "alt_names": "",
       "website": "https://puhutv.com/cgtn-documentary-canli-yayin-detay",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/CGTN_Documentary_logo.png/960px-CGTN_Documentary_logo.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -764,7 +719,7 @@
       "alt_names": "",
       "website": "https://www.ciftcitv.com/",
       "logo": "https://i.imgur.com/CLzP4vL.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -773,7 +728,7 @@
       "alt_names": "",
       "website": "https://www.cine1.com.tr/",
       "logo": "https://www.cine1.com.tr/img/cine1loogo.png",
-      "logo_source": "",
+      "logo_source": "cine1.com.tr",
       "format": "PNG"
     },
     {
@@ -782,7 +737,7 @@
       "alt_names": "",
       "website": "http://cine5tv.com.tr/",
       "logo": "https://i.imgur.com/AmcOAIY.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -791,7 +746,7 @@
       "alt_names": "",
       "website": "https://www.cine5tv.com/",
       "logo": "https://www.cine5tv.com/wp-content/uploads/2025/10/cinelogo.png",
-      "logo_source": "",
+      "logo_source": "cine5tv.com",
       "format": "PNG"
     },
     {
@@ -799,8 +754,8 @@
       "name": "CNBC-e",
       "alt_names": "",
       "website": "https://cnbce.com/",
-      "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dc/CNBC-e_2025.svg/960px-CNBC-e_2025.svg.png",
-      "logo_source": "",
+      "logo": "https://s.cnbce.com/dist/images/logo-nav.png",
+      "logo_source": "s.cnbce.com",
       "format": "PNG"
     },
     {
@@ -809,7 +764,7 @@
       "alt_names": "",
       "website": "https://www.cnnturk.com/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/CNN_T%C3%BCrk_logo.svg/960px-CNN_T%C3%BCrk_logo.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -818,7 +773,7 @@
       "alt_names": "",
       "website": "https://www.dsmart.com.tr/",
       "logo": "https://i.imgur.com/8xxO1FE.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -827,7 +782,7 @@
       "alt_names": "",
       "website": "https://cosmobluemedia.com/cosmo-en/",
       "logo": "https://cosmobluemedia.com/wp-content/uploads/elementor/thumbs/CosmoEN_Logo_White-1-ri2q9ehpitjq0jmyrvz3htjkkkmjvwu7pxfsjppce2.png",
-      "logo_source": "",
+      "logo_source": "cosmobluemedia.com",
       "format": "PNG"
     },
     {
@@ -836,7 +791,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.ibb.co/xXjjbq6/yhzxKnt.png",
-      "logo_source": "",
+      "logo_source": "i.ibb.co",
       "format": "PNG"
     },
     {
@@ -845,7 +800,7 @@
       "alt_names": "",
       "website": "http://www.daawah.tv/",
       "logo": "https://i.imgur.com/IIpgub8.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -854,7 +809,7 @@
       "alt_names": "",
       "website": "https://kentdeha.com.tr/",
       "logo": "https://i.imgur.com/Dlsm9XP.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -863,7 +818,7 @@
       "alt_names": "",
       "website": "https://www.denizpostasi.com/",
       "logo": "https://i.imgur.com/Mm8hdfx.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -872,7 +827,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/wFTl8aQ.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -881,7 +836,7 @@
       "alt_names": "",
       "website": "https://www.dha.com.tr/",
       "logo": "https://i.imgur.com/VZhag2x.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -890,7 +845,7 @@
       "alt_names": "",
       "website": "http://www.digiturk.com.tr/urunler-servisler/4k-teknolojisi",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Digiturk4K_Logo.png/960px-Digiturk4K_Logo.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -899,7 +854,7 @@
       "alt_names": "",
       "website": "https://dimtv.tv/",
       "logo": "https://i.imgur.com/X4QFDhk.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -908,7 +863,7 @@
       "alt_names": "",
       "website": "http://www.discoverychannel.com.tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/2019_Discovery_logo.svg/960px-2019_Discovery_logo.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -917,7 +872,7 @@
       "alt_names": "",
       "website": "http://www.disneyturkiye.com.tr/disney-tv/disney-channel/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/3/3d/2022_Disney_Channel_logo.svg",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "SVG"
     },
     {
@@ -926,7 +881,7 @@
       "alt_names": "Playhouse Disney",
       "website": "",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/e/e3/2024_Disney_Jr._Logo.svg",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "SVG"
     },
     {
@@ -935,7 +890,7 @@
       "alt_names": "",
       "website": "https://www.diyanet.tv/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/43/Diyanet_TV_logo.svg/960px-Diyanet_TV_logo.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -944,7 +899,7 @@
       "alt_names": "",
       "website": "https://www.diyartv.com.tr/",
       "logo": "https://i.imgur.com/qWkHjRA.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -953,7 +908,7 @@
       "alt_names": "",
       "website": "https://www.dsmart.com.tr/",
       "logo": "https://i.imgur.com/mb3jM28.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -962,7 +917,7 @@
       "alt_names": "",
       "website": "https://www.dsmart.com.tr/",
       "logo": "https://i.imgur.com/geku2QD.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -971,7 +926,7 @@
       "alt_names": "",
       "website": "https://www.dmax.com.tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/DMAX_BLACK.svg/960px-DMAX_BLACK.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -980,7 +935,7 @@
       "alt_names": "",
       "website": "https://www.dosttv.com/",
       "logo": "https://dosttv.com/wp-content/uploads/2022/02/dost_logo.png",
-      "logo_source": "",
+      "logo_source": "dosttv.com",
       "format": "PNG"
     },
     {
@@ -989,7 +944,7 @@
       "alt_names": "",
       "website": "https://www.dreamturk.com.tr/",
       "logo": "https://i.imgur.com/vJ8VaZi.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -998,7 +953,7 @@
       "alt_names": "",
       "website": "https://www.drttv.com.tr/",
       "logo": "https://i.imgur.com/ZLX2RB7.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1007,7 +962,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/IVh3YST.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1016,7 +971,7 @@
       "alt_names": "",
       "website": "http://www.edessatv.com/",
       "logo": "https://i.imgur.com/rhU6j9I.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1025,7 +980,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/TLUKrMb.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1034,7 +989,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/LnNcvqE.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1043,7 +998,7 @@
       "alt_names": "",
       "website": "https://www.ekoturk.com/",
       "logo": "https://www.dsmart.com.tr/epg/images/0x60/5ffc18c6cfef0b15933a8b65",
-      "logo_source": "",
+      "logo_source": "dsmart.com.tr",
       "format": "PNG"
     },
     {
@@ -1052,7 +1007,7 @@
       "alt_names": "",
       "website": "https://www.elmas67.com/",
       "logo": "https://i.imgur.com/czuCrzW.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1061,7 +1016,7 @@
       "alt_names": "",
       "website": "http://elsharq.tv/",
       "logo": "https://i.imgur.com/8vmfZb5.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1070,7 +1025,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/0cdpsdz.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1079,7 +1034,7 @@
       "alt_names": "",
       "website": "http://www.ertv.com.tr/",
       "logo": "https://i.imgur.com/VDGEPrD.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1088,7 +1043,7 @@
       "alt_names": "",
       "website": "https://erzurumwebtv.com/",
       "logo": "https://i.imgur.com/HF7N4Li.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1097,7 +1052,7 @@
       "alt_names": "",
       "website": "http://www.estv.com.tr/",
       "logo": "https://i.imgur.com/epAEBrp.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1106,7 +1061,7 @@
       "alt_names": "Edirne Televizyonu",
       "website": "https://www.edirnetv.com/",
       "logo": "https://i.imgur.com/rSQXAdl.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1115,7 +1070,7 @@
       "alt_names": "",
       "website": "https://www.etvkayseri.com/",
       "logo": "https://yt3.googleusercontent.com/ytc/AIdro_msPtG6zfPKIJIIdvG4dehXLoVoXcHM2-2HL9YxsNYzGQ=s512-c-k-c0x00ffffff-no-rj",
-      "logo_source": "",
+      "logo_source": "yt3.googleusercontent.com",
       "format": "JPEG"
     },
     {
@@ -1124,7 +1079,7 @@
       "alt_names": "",
       "website": "https://www.etvmanisa.com/",
       "logo": "https://i.ibb.co/QKXtdkz/sOd3INg.png",
-      "logo_source": "",
+      "logo_source": "i.ibb.co",
       "format": "PNG"
     },
     {
@@ -1133,7 +1088,7 @@
       "alt_names": "",
       "website": "https://euro90tv.com/",
       "logo": "https://i.imgur.com/91u1yrQ.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1142,7 +1097,7 @@
       "alt_names": "",
       "website": "http://eurod.kanald.com.tr/",
       "logo": "https://i.imgur.com/x9kHsXo.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1151,7 +1106,7 @@
       "alt_names": "",
       "website": "https://tr.euronews.com/",
       "logo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Euronews_2016_logo.svg/330px-Euronews_2016_logo.svg.png",
-      "logo_source": "",
+      "logo_source": "thumb.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -1160,7 +1115,7 @@
       "alt_names": "",
       "website": "http://www.eurostartv.com.tr/",
       "logo": "https://i.imgur.com/kb165Ot.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1169,7 +1124,7 @@
       "alt_names": "",
       "website": "https://www.fenerbahce.org/fbtv/",
       "logo": "https://i.imgur.com/qBVqtYd.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1178,7 +1133,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.ibb.co/wBwmB1T/iY0osc7.png",
-      "logo_source": "",
+      "logo_source": "i.ibb.co",
       "format": "PNG"
     },
     {
@@ -1187,7 +1142,7 @@
       "alt_names": "",
       "website": "https://flashtv.com.tr/",
       "logo": "https://i.imgur.com/L0NHKBM.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1196,7 +1151,7 @@
       "alt_names": "",
       "website": "https://www.fmtelevizyonu.com/",
       "logo": "https://i.imgur.com/nCzpHWM.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1205,7 +1160,7 @@
       "alt_names": "",
       "website": "http://www.fortunatv.com/",
       "logo": "https://i.imgur.com/ZbUSlOC.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1214,7 +1169,7 @@
       "alt_names": "FOX TV",
       "website": "http://fox.com.tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/95/FOX_wordmark-red.svg/960px-FOX_wordmark-red.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -1223,7 +1178,7 @@
       "alt_names": "",
       "website": "https://www.foxchannels.com.tr/",
       "logo": "https://i.imgur.com/htrPojY.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1232,7 +1187,7 @@
       "alt_names": "",
       "website": "http://foxlife.com.tr/",
       "logo": "https://i.imgur.com/O2miSLA.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1241,7 +1196,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://upload.wikimedia.org/wikipedia/tr/f/fd/Fox_turk.jpg",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "JPEG"
     },
     {
@@ -1250,7 +1205,7 @@
       "alt_names": "",
       "website": "https://www.fxturkiye.com.tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/FX_International_logo.svg/960px-FX_International_logo.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -1259,7 +1214,7 @@
       "alt_names": "",
       "website": "https://www.galatasaray.com",
       "logo": "https://i.postimg.cc/d3k5nDBJ/galatasaray-sk.png",
-      "logo_source": "",
+      "logo_source": "i.postimg.cc",
       "format": "PNG"
     },
     {
@@ -1268,7 +1223,7 @@
       "alt_names": "",
       "website": "https://www.olaymedya.com/",
       "logo": "https://i.imgur.com/uUFlrma.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1277,7 +1232,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://i.imgur.com/8LgdPst.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1286,7 +1241,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://i.imgur.com/Zcu2xxN.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1295,7 +1250,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://gemgroup.tv/assets/images/channels/icon_4.png",
-      "logo_source": "",
+      "logo_source": "gemgroup.tv",
       "format": "PNG"
     },
     {
@@ -1304,7 +1259,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://gemgroup.tv/assets/images/channels/icon_10.png",
-      "logo_source": "",
+      "logo_source": "gemgroup.tv",
       "format": "PNG"
     },
     {
@@ -1313,7 +1268,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://i.imgur.com/2XASeBk.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1322,7 +1277,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://i.imgur.com/25BhuOf.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1331,7 +1286,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://i.imgur.com/FuscfJW.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1340,7 +1295,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://i.imgur.com/CS5ugji.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1349,7 +1304,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://i.imgur.com/k2pGyRH.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1358,7 +1313,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://gemgroup.tv/assets/images/channels/icon_7.png",
-      "logo_source": "",
+      "logo_source": "gemgroup.tv",
       "format": "PNG"
     },
     {
@@ -1367,7 +1322,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://www.gemgroup.tv/assets/images/channels/icon_8.png",
-      "logo_source": "",
+      "logo_source": "gemgroup.tv",
       "format": "PNG"
     },
     {
@@ -1376,7 +1331,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://i.imgur.com/nrFz3LU.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1385,7 +1340,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://i.imgur.com/7FQxaII.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1394,7 +1349,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://i.imgur.com/SMtSinK.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1403,7 +1358,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://i.imgur.com/jK8yzj2.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1412,7 +1367,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://i.imgur.com/ArkjaFk.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1421,7 +1376,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://gemgroup.tv/assets/images/channels/icon_20.png",
-      "logo_source": "",
+      "logo_source": "gemgroup.tv",
       "format": "PNG"
     },
     {
@@ -1430,7 +1385,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://i.imgur.com/gI8qePa.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1439,7 +1394,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://i.imgur.com/qlI7o7V.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1448,7 +1403,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://i.imgur.com/8FIAqR5.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1457,7 +1412,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://www.gemgroup.tv/assets/images/channels/icon_23.png",
-      "logo_source": "",
+      "logo_source": "gemgroup.tv",
       "format": "PNG"
     },
     {
@@ -1466,7 +1421,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://i.imgur.com/ENvOMDQ.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1475,7 +1430,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://i.imgur.com/gXRIAw4.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1484,7 +1439,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://i.ibb.co/Q3tkbPrn/icon-27.png",
-      "logo_source": "",
+      "logo_source": "i.ibb.co",
       "format": "PNG"
     },
     {
@@ -1493,7 +1448,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://i.imgur.com/bgIhE4i.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1502,7 +1457,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://i.imgur.com/yJ6f1B6.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1511,7 +1466,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://gemgroup.tv/assets/images/channels/icon_29.png",
-      "logo_source": "",
+      "logo_source": "gemgroup.tv",
       "format": "PNG"
     },
     {
@@ -1520,7 +1475,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://i.imgur.com/cDjOj58.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1529,7 +1484,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://gemgroup.tv/assets/images/channels/icon_31.png",
-      "logo_source": "",
+      "logo_source": "gemgroup.tv",
       "format": "PNG"
     },
     {
@@ -1538,7 +1493,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://i.imgur.com/M0WMDXm.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1547,7 +1502,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://gemgroup.tv/assets/images/channels/icon_33.png",
-      "logo_source": "",
+      "logo_source": "gemgroup.tv",
       "format": "PNG"
     },
     {
@@ -1556,7 +1511,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://www.gemgroup.tv/assets/images/channels/icon_34.png",
-      "logo_source": "",
+      "logo_source": "gemgroup.tv",
       "format": "PNG"
     },
     {
@@ -1565,7 +1520,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://i.imgur.com/eQkBb4G.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1574,7 +1529,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://gemgroup.tv/assets/images/channels/icon_16.png",
-      "logo_source": "",
+      "logo_source": "gemgroup.tv",
       "format": "PNG"
     },
     {
@@ -1583,7 +1538,7 @@
       "alt_names": "",
       "website": "https://www.gemgroup.tv/",
       "logo": "https://gemgroup.tv/assets/images/channels/icon_17.png",
-      "logo_source": "",
+      "logo_source": "gemgroup.tv",
       "format": "PNG"
     },
     {
@@ -1592,7 +1547,7 @@
       "alt_names": "",
       "website": "https://go2travel.tv/live/#/?playlistId=0&videoId=0",
       "logo": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQXOXOD_HyYqXWUcHbDcNdwuYtdJmw9_gMaoS4q6xJ80Ss7VhYx6Bx1h6FsbbhUoDncekY&usqp=CAU",
-      "logo_source": "",
+      "logo_source": "encrypted-tbn0.gstatic.com",
       "format": "PNG"
     },
     {
@@ -1601,7 +1556,7 @@
       "alt_names": "",
       "website": "http://www.goncatv.com.tr/",
       "logo": "https://i.imgur.com/TwqIJwo.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1610,7 +1565,7 @@
       "alt_names": "",
       "website": "https://www.grt.com.tr/",
       "logo": "https://i.imgur.com/eRR0gkC.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1619,7 +1574,7 @@
       "alt_names": "",
       "website": "https://galatasaray.com/",
       "logo": "https://i.imgur.com/fC3KuwT.jpg",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "JPEG"
     },
     {
@@ -1628,7 +1583,7 @@
       "alt_names": "",
       "website": "http://www.guneydogutv.com/",
       "logo": "https://i.imgur.com/JT5pp3Y.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1637,7 +1592,7 @@
       "alt_names": "",
       "website": "https://www.guneytv.com.tr/",
       "logo": "https://i.imgur.com/solQ9nj.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1646,7 +1601,7 @@
       "alt_names": "GZT TV",
       "website": "https://www.gzt.com/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/GZT_logo.svg/960px-GZT_logo.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -1655,7 +1610,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/2a2XUKl.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1664,7 +1619,7 @@
       "alt_names": "",
       "website": "https://www.haberglobal.com.tr/",
       "logo": "https://i.imgur.com/fu6XeGS.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1673,7 +1628,7 @@
       "alt_names": "",
       "website": "https://tv.haberturk.com/",
       "logo": "https://i.imgur.com/6Tw3rUp.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1682,7 +1637,7 @@
       "alt_names": "",
       "website": "http://habitattv.com.tr/",
       "logo": "https://i.imgur.com/tTBWIj2.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1691,7 +1646,7 @@
       "alt_names": "",
       "website": "https://halabtodaytv.net/",
       "logo": "https://i.imgur.com/fY8UKs7.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1700,7 +1655,7 @@
       "alt_names": "",
       "website": "https://halktv.com.tr/",
       "logo": "https://i.imgur.com/xM0HA30.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1709,7 +1664,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/3RLLmqq.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1718,7 +1673,7 @@
       "alt_names": "HT SPOR",
       "website": "https://www.htspor.com/canli-yayin",
       "logo": "https://www.htspor.com/images/manifest/social-share-logo.png",
-      "logo_source": "",
+      "logo_source": "htspor.com",
       "format": "PNG"
     },
     {
@@ -1727,7 +1682,7 @@
       "alt_names": "",
       "website": "https://hunattv.com/",
       "logo": "https://i.imgur.com/NrxHGnb.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1736,7 +1691,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/aXxAz84.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1745,7 +1700,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/CGwImKv.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1754,7 +1709,7 @@
       "alt_names": "",
       "website": "https://www.ilketv.com.tr",
       "logo": "https://ilketv.com.tr/wp-content/uploads/2024/06/logo.png",
-      "logo_source": "",
+      "logo_source": "ilketv.com.tr",
       "format": "PNG"
     },
     {
@@ -1763,7 +1718,7 @@
       "alt_names": "",
       "website": "https://www.turksatkablo.com.tr/",
       "logo": "https://i.imgur.com/6BC3M4C.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1772,7 +1727,7 @@
       "alt_names": "",
       "website": "https://www.kadirga.com.tr/",
       "logo": "https://i.imgur.com/J4zra7Y.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1781,7 +1736,7 @@
       "alt_names": "Kanal 1 HD",
       "website": "https://www.kanal1.com.tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/tr/thumb/d/d9/Kanal_1_logosu.png/960px-Kanal_1_logosu.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -1790,7 +1745,7 @@
       "alt_names": "",
       "website": "https://www.kanal12.net/",
       "logo": "https://i.imgur.com/51xCkXG.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1799,7 +1754,7 @@
       "alt_names": "",
       "website": "https://www.kanal15.com.tr/",
       "logo": "https://i.imgur.com/wb1Cdc9.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1808,7 +1763,7 @@
       "alt_names": "",
       "website": "https://www.kanal23.com/",
       "logo": "https://i.imgur.com/3br8RCq.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1817,7 +1772,7 @@
       "alt_names": "",
       "website": "http://www.kanal26.tv/",
       "logo": "https://i.imgur.com/Mr7XPii.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1826,7 +1781,7 @@
       "alt_names": "",
       "website": "http://kanal3.com.tr/",
       "logo": "https://i.imgur.com/eXErSv0.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1835,7 +1790,7 @@
       "alt_names": "",
       "website": "http://www.kanal33.com.tr/",
       "logo": "https://i.imgur.com/5WYaoFZ.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1844,7 +1799,7 @@
       "alt_names": "",
       "website": "https://kanal34.tv/",
       "logo": "https://i.imgur.com/SIaI6Sj.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1853,7 +1808,7 @@
       "alt_names": "",
       "website": "https://www.kanal38.com.tr/",
       "logo": "https://i.imgur.com/WvtZ7Xd.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1862,7 +1817,7 @@
       "alt_names": "",
       "website": "https://www.kanal42haber.com/",
       "logo": "https://i.imgur.com/THKbFfE.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1871,7 +1826,7 @@
       "alt_names": "",
       "website": "https://kanal58.com.tr/",
       "logo": "https://i.imgur.com/Rgc66sv.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1880,7 +1835,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/5y7K9SS.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1889,7 +1844,7 @@
       "alt_names": "",
       "website": "https://www.kanal7.com/",
       "logo": "https://i.imgur.com/0gq9xOm.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1898,7 +1853,7 @@
       "alt_names": "",
       "website": "https://www.kanal7avrupa.com/",
       "logo": "https://i.imgur.com/wlfyj5l.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1907,7 +1862,7 @@
       "alt_names": "",
       "website": "https://www.kanal7.com/",
       "logo": "https://i.imgur.com/bIGk6RN.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1916,7 +1871,7 @@
       "alt_names": "",
       "website": "http://www.kanalb.com.tr/",
       "logo": "https://i.imgur.com/bUsbxTQ.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1925,7 +1880,7 @@
       "alt_names": "",
       "website": "https://www.kanald.com.tr/",
       "logo": "https://i.imgur.com/9o1atM6.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1934,7 +1889,7 @@
       "alt_names": "",
       "website": "https://kanalddrama.com/",
       "logo": "https://i.imgur.com/WIeZMKT.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1943,7 +1898,7 @@
       "alt_names": "",
       "website": "https://kanalfirat.com.tr/",
       "logo": "https://i.imgur.com/3o8Rokp.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1952,7 +1907,7 @@
       "alt_names": "",
       "website": "https://kanalhayat.com/",
       "logo": "https://i.imgur.com/eikZj19.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1961,7 +1916,7 @@
       "alt_names": "",
       "website": "https://www.kanals.com.tr/",
       "logo": "https://i.imgur.com/DN6gdg2.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1970,7 +1925,7 @@
       "alt_names": "",
       "website": "http://www.kanalturk.com.tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/tr/thumb/2/24/Kanalt%C3%BCrk_logosu.png/960px-Kanalt%C3%BCrk_logosu.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -1979,7 +1934,7 @@
       "alt_names": "",
       "website": "https://kanalurfa.com/",
       "logo": "https://i.imgur.com/EvgQmoT.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1988,7 +1943,7 @@
       "alt_names": "",
       "website": "https://www.kanalv.com.tr/",
       "logo": "https://i.imgur.com/7RNjTno.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -1997,7 +1952,7 @@
       "alt_names": "Kanal 67",
       "website": "https://www.kanalz.com.tr/",
       "logo": "https://i.imgur.com/Kr8960d.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2006,7 +1961,7 @@
       "alt_names": "",
       "website": "http://www.karadeniztv.com.tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/tr/b/bb/Karadeniz_TV_logosu.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -2015,7 +1970,7 @@
       "alt_names": "",
       "website": "http://kardelentv.com.tr/",
       "logo": "https://i.imgur.com/0RATxcN.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2024,7 +1979,7 @@
       "alt_names": "",
       "website": "https://www.kayitv.tv/canli-yayin.html",
       "logo": "https://www.kayitv.tv/assets/kayi-tv-logo.png",
-      "logo_source": "",
+      "logo_source": "kayitv.tv",
       "format": "PNG"
     },
     {
@@ -2033,7 +1988,7 @@
       "alt_names": "",
       "website": "https://www.kaytv.com.tr/",
       "logo": "https://i.imgur.com/MymuDJ1.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2042,7 +1997,7 @@
       "alt_names": "",
       "website": "https://www.kentturktv.com/",
       "logo": "https://i.imgur.com/FQKPjsm.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2051,7 +2006,7 @@
       "alt_names": "",
       "website": "https://www.kocaelitv.com.tr/",
       "logo": "https://i.imgur.com/LeTP4zq.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2060,7 +2015,7 @@
       "alt_names": "",
       "website": "http://www.kontv.com.tr/",
       "logo": "https://i.imgur.com/ex67TP8.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2069,7 +2024,7 @@
       "alt_names": "",
       "website": "https://www.konyaolaytv.com/",
       "logo": "https://www.konyaolaytv.com/upload/tema/20230307__5154687762.jpg",
-      "logo_source": "",
+      "logo_source": "konyaolaytv.com",
       "format": "PNG"
     },
     {
@@ -2078,7 +2033,7 @@
       "alt_names": "",
       "website": "https://www.koytv.tv/",
       "logo": "https://i.imgur.com/RcjEHAG.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2087,7 +2042,7 @@
       "alt_names": "",
       "website": "https://kozatv.com.tr/",
       "logo": "https://i.imgur.com/1NoidcM.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2096,7 +2051,7 @@
       "alt_names": "",
       "website": "https://www.kralmuzik.com.tr/tv/kral-pop-tv",
       "logo": "https://i.imgur.com/ch365lh.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2105,7 +2060,7 @@
       "alt_names": "",
       "website": "http://www.kraltv.com.tr/",
       "logo": "https://i.imgur.com/GeEDOPN.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2114,7 +2069,7 @@
       "alt_names": "",
       "website": "http://www.krttv.com.tr/",
       "logo": "https://i.imgur.com/9ZKqdQJ.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2123,7 +2078,7 @@
       "alt_names": "",
       "website": "https://www.kudustv.com.tr/",
       "logo": "https://i.imgur.com/lwRA84B.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2132,7 +2087,7 @@
       "alt_names": "",
       "website": "https://lalegultv.com.tr/",
       "logo": "https://i.imgur.com/wwCysFs.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2141,7 +2096,7 @@
       "alt_names": "",
       "website": "https://liderhaber.com.tr/",
       "logo": "https://i.imgur.com/5B42KwY.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2150,7 +2105,7 @@
       "alt_names": "",
       "website": "https://lidertv.com.tr/",
       "logo": "https://i.imgur.com/CLw14zf.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2159,7 +2114,7 @@
       "alt_names": "",
       "website": "http://lifetv.com.tr/",
       "logo": "https://i.imgur.com/lWeJxm0.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2168,7 +2123,7 @@
       "alt_names": "",
       "website": "https://linehaber.com.tr/",
       "logo": "https://i.imgur.com/6GNp7f8.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2177,7 +2132,7 @@
       "alt_names": "",
       "website": "http://luys.tv/",
       "logo": "https://i.imgur.com/9EruWIQ.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2186,7 +2141,7 @@
       "alt_names": "",
       "website": "https://www.malatyavuslattv.com/",
       "logo": "https://i.imgur.com/FUaWv4s.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2195,7 +2150,7 @@
       "alt_names": "",
       "website": "https://www.manisatv.com.tr/",
       "logo": "https://i.imgur.com/S5sYyGG.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2204,7 +2159,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/jKNtAlX.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2213,7 +2168,7 @@
       "alt_names": "",
       "website": "http://www.mavikaradeniztv.com.tr/",
       "logo": "https://i.imgur.com/wyWappU.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2222,7 +2177,7 @@
       "alt_names": "",
       "website": "http://medmuzik.tv/",
       "logo": "https://i.imgur.com/gtUFmCD.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2231,7 +2186,7 @@
       "alt_names": "MedyaEvim HD",
       "website": "https://www.socialcreator.com/medyaevimtv",
       "logo": "https://watch.viloud.tv/resources/TedSDCudxQwhVHsaS1QtOcJzlmUlQN4K/website/wwzzHL8m/logo.png",
-      "logo_source": "",
+      "logo_source": "watch.viloud.tv",
       "format": "PNG"
     },
     {
@@ -2240,7 +2195,7 @@
       "alt_names": "",
       "website": "https://www.medyahaber.info/",
       "logo": "https://i.imgur.com/l1E2Pha.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2249,7 +2204,7 @@
       "alt_names": "",
       "website": "https://www.mekameleen.tv/",
       "logo": "https://i.imgur.com/q7iVchl.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2258,7 +2213,7 @@
       "alt_names": "",
       "website": "http://www.meltemtv.com.tr/",
       "logo": "https://i.imgur.com/C3m6w5S.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2267,7 +2222,7 @@
       "alt_names": "",
       "website": "http://www.mercan.tv/",
       "logo": "https://i.imgur.com/3CWV8bS.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2276,7 +2231,7 @@
       "alt_names": "",
       "website": "https://mgm.gov.tr/eng/forecast-5days.aspx",
       "logo": "https://i.imgur.com/kQ6YrrX.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2285,7 +2240,7 @@
       "alt_names": "",
       "website": "https://www.milyontv.com/",
       "logo": "https://i.imgur.com/lEIFDwo.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2294,7 +2249,7 @@
       "alt_names": "",
       "website": "http://www.minikacocuk.com.tr/",
       "logo": "https://i.imgur.com/VCywMTv.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2303,7 +2258,7 @@
       "alt_names": "",
       "website": "http://www.minikago.com.tr/",
       "logo": "https://i.imgur.com/qIoipDq.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2312,7 +2267,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/wTU2hFG.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2321,7 +2276,7 @@
       "alt_names": "",
       "website": "https://mojtv.wns.live/",
       "logo": "https://tvmoj.com/wp-content/uploads/2026/02/logojadidmoj-1-300x143.png",
-      "logo_source": "",
+      "logo_source": "tvmoj.com",
       "format": "PNG"
     },
     {
@@ -2330,7 +2285,7 @@
       "alt_names": "",
       "website": "https://www.dsmart.com.tr/",
       "logo": "https://i.imgur.com/e6qYcCS.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2339,7 +2294,7 @@
       "alt_names": "",
       "website": "https://www.dsmart.com.tr/",
       "logo": "https://i.imgur.com/R8tNn0G.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2348,7 +2303,7 @@
       "alt_names": "",
       "website": "https://www.dsmart.com.tr/",
       "logo": "https://i.imgur.com/hz1StvU.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2357,7 +2312,7 @@
       "alt_names": "",
       "website": "https://www.dsmart.com.tr/",
       "logo": "https://i.imgur.com/DWN9ulT.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2366,7 +2321,7 @@
       "alt_names": "",
       "website": "https://www.mturktv.com/",
       "logo": "https://i.imgur.com/xj1gvrq.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2375,7 +2330,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/New_NatGeo_People_logo.svg/960px-New_NatGeo_People_logo.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -2384,7 +2339,7 @@
       "alt_names": "",
       "website": "http://www.natgeotv.com/tr",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Natgeologo.svg/960px-Natgeologo.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -2393,7 +2348,7 @@
       "alt_names": "",
       "website": "http://natgeotv.com/tr/wild",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/National_Geographic_Wild_logo.svg/960px-National_Geographic_Wild_logo.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -2402,7 +2357,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/rfcJ674.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2411,7 +2366,7 @@
       "alt_names": "",
       "website": "http://www.nickelodeon.com.tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Nickelodeon_2023_logo_%28outline%29.svg/1280px-Nickelodeon_2023_logo_%28outline%29.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -2420,7 +2375,7 @@
       "alt_names": "",
       "website": "http://www.nickjr.com/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Nick_Jr._logo_2023_(outline).svg/960px-Nick_Jr._logo_2023_(outline).svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -2429,7 +2384,7 @@
       "alt_names": "",
       "website": "http://nicktoons.nick.com/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/d/d8/Nicktoons_UK_Logo_2014.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -2438,7 +2393,7 @@
       "alt_names": "",
       "website": "https://noratelevizyonu.com/",
       "logo": "https://yt3.googleusercontent.com/f3FBYMxUi6GsQ7ZbWn9nlOezmu7tEynB5e5ilk3MpI3tPU5Rd_zFZdAeyBZDyTzCygvT8Gi3=s160-c-k-c0x00ffffff-no-rj",
-      "logo_source": "",
+      "logo_source": "yt3.googleusercontent.com",
       "format": "JPEG"
     },
     {
@@ -2447,7 +2402,7 @@
       "alt_names": "",
       "website": "https://www.nowtv.com.tr",
       "logo": "https://i.imgur.com/5EYjWK7.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2456,7 +2411,7 @@
       "alt_names": "Afroturk TV",
       "website": "https://ntrtv.com.tr/",
       "logo": "https://i.imgur.com/6DnwS5i.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2465,7 +2420,7 @@
       "alt_names": "",
       "website": "https://www.ntv.com.tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/NTV_%28Turkey%29_logo.svg/960px-NTV_%28Turkey%29_logo.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -2474,7 +2429,7 @@
       "alt_names": "",
       "website": "http://www.ntvspor.net/",
       "logo": "https://i.imgur.com/5pvsIsL.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2483,7 +2438,7 @@
       "alt_names": "",
       "website": "https://www.numberone.com.tr/",
       "logo": "https://i.imgur.com/slwbux7.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2492,7 +2447,7 @@
       "alt_names": "",
       "website": "https://www.numberone.com.tr/",
       "logo": "https://i.imgur.com/rYtbAGZ.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2501,7 +2456,7 @@
       "alt_names": "",
       "website": "https://www.numberone.com.tr/",
       "logo": "https://i.imgur.com/ZM4PSyq.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2510,7 +2465,7 @@
       "alt_names": "",
       "website": "https://www.numberone.com.tr/",
       "logo": "https://i.imgur.com/18zjk3q.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2519,7 +2474,7 @@
       "alt_names": "",
       "website": "http://www.numberone.com.tr/",
       "logo": "https://i.imgur.com/02cDIBi.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2528,7 +2483,7 @@
       "alt_names": "",
       "website": "https://obbtv.com/",
       "logo": "https://obbtv.com/obbtv-yeni/assets/logo.png",
-      "logo_source": "",
+      "logo_source": "obbtv.com",
       "format": "PNG"
     },
     {
@@ -2537,7 +2492,7 @@
       "alt_names": "",
       "website": "https://www.olayturk.tv/",
       "logo": "https://i.imgur.com/e9ca6gc.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2546,7 +2501,7 @@
       "alt_names": "",
       "website": "http://www.on4.com.tr/",
       "logo": "https://i.imgur.com/qGRa1KI.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2555,7 +2510,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/k7rS2gC.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2564,7 +2519,7 @@
       "alt_names": "",
       "website": "https://www.oncurtv.com/",
       "logo": "https://i.imgur.com/TGPNYrD.jpg",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "JPEG"
     },
     {
@@ -2573,7 +2528,7 @@
       "alt_names": "",
       "website": "http://www.onmedya.com.tr/",
       "logo": "https://i.imgur.com/thvk3Py.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2582,7 +2537,7 @@
       "alt_names": "",
       "website": "http://pamukkaletv.com/",
       "logo": "https://i.imgur.com/8fHgTIr.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2591,7 +2546,7 @@
       "alt_names": "",
       "website": "https://patitv.com.tr/#canli",
       "logo": "https://patitv.com.tr/wp-content/themes/pati-tv/assets/img/logo-240.png",
-      "logo_source": "",
+      "logo_source": "patitv.com.tr",
       "format": "PNG"
     },
     {
@@ -2600,7 +2555,7 @@
       "alt_names": "",
       "website": "https://www.powerapp.com.tr/radios/powerdance/",
       "logo": "https://i.imgur.com/QpPteBO.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2609,7 +2564,7 @@
       "alt_names": "",
       "website": "https://www.powerapp.com.tr/radios/powerlove/",
       "logo": "https://i.imgur.com/0RzUswR.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2618,7 +2573,7 @@
       "alt_names": "",
       "website": "https://www.powerapp.com.tr/powerplus/",
       "logo": "https://i.imgur.com/susAPo6.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2627,7 +2582,7 @@
       "alt_names": "",
       "website": "https://www.powerapp.com.tr/radios/powerturkakustik/",
       "logo": "https://i.imgur.com/driabBO.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2636,7 +2591,7 @@
       "alt_names": "",
       "website": "https://www.powerapp.com.tr/radios/powerturkbestof/",
       "logo": "https://i.imgur.com/CM2Z9lg.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2645,7 +2600,7 @@
       "alt_names": "",
       "website": "https://www.powerapp.com.tr/radios/powerturkslow/",
       "logo": "https://i.imgur.com/tQSoQXW.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2654,7 +2609,7 @@
       "alt_names": "",
       "website": "https://www.powerapp.com.tr/radios/powerturktaptaze/",
       "logo": "https://i.imgur.com/a5nW3HU.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2663,7 +2618,7 @@
       "alt_names": "",
       "website": "https://www.powerapp.com.tr/powerturk/",
       "logo": "https://i.imgur.com/9OPoXQG.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2672,7 +2627,7 @@
       "alt_names": "",
       "website": "https://www.powerapp.com.tr/powerfm/sayfalar/power-tv.html",
       "logo": "https://i.imgur.com/XSL1gd7.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2681,7 +2636,7 @@
       "alt_names": "",
       "website": "https://www.qaf.tv/",
       "logo": "https://i.imgur.com/hrk7Uce.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2690,7 +2645,7 @@
       "alt_names": "GUNES FM",
       "website": "https://www.radyogunes.com",
       "logo": "https://www.radyogunes.com/radiodns/logos/gunes-fm-600x600.png",
-      "logo_source": "",
+      "logo_source": "radyogunes.com",
       "format": "PNG"
     },
     {
@@ -2699,7 +2654,7 @@
       "alt_names": "",
       "website": "https://www.rehbertv.com.tr/",
       "logo": "https://i.imgur.com/fpkaw78.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2708,7 +2663,7 @@
       "alt_names": "",
       "website": "http://www.rumelitv.com.tr/",
       "logo": "https://i.imgur.com/xpRPX3a.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2717,7 +2672,7 @@
       "alt_names": "",
       "website": "https://www.sabantv.net/",
       "logo": "https://www.sabantv.net/images/genel/logo_20260607_151024_1962.png",
-      "logo_source": "",
+      "logo_source": "sabantv.net",
       "format": "PNG"
     },
     {
@@ -2726,7 +2681,7 @@
       "alt_names": "",
       "website": "https://salammedia61.com/",
       "logo": "https://i.imgur.com/ivugNof.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2735,7 +2690,7 @@
       "alt_names": "",
       "website": "http://sariyer.tv.tr/",
       "logo": "https://i.imgur.com/lfHVabz.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2744,7 +2699,7 @@
       "alt_names": "",
       "website": "http://www.semerkandtv.com.tr/",
       "logo": "https://i.imgur.com/UVGGrQd.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2753,7 +2708,7 @@
       "alt_names": "",
       "website": "https://sercemtv.com.tr",
       "logo": "https://sercemtv.com.tr/sercemlogo.jpg",
-      "logo_source": "",
+      "logo_source": "sercemtv.com.tr",
       "format": "JPEG"
     },
     {
@@ -2762,7 +2717,7 @@
       "alt_names": "",
       "website": "http://www.showmax.com.tr/",
       "logo": "https://i.imgur.com/456FWA7.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2771,7 +2726,7 @@
       "alt_names": "",
       "website": "https://www.showturk.com.tr/",
       "logo": "https://i.imgur.com/fdZpGDj.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2780,7 +2735,7 @@
       "alt_names": "",
       "website": "https://www.showtv.com.tr/",
       "logo": "https://i.imgur.com/1l7SCCu.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2789,7 +2744,7 @@
       "alt_names": "",
       "website": "http://1001.sinematv.com.tr/",
       "logo": "https://i.imgur.com/OOMEELj.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2798,7 +2753,7 @@
       "alt_names": "",
       "website": "http://1002.sinematv.com.tr/",
       "logo": "https://i.imgur.com/BEFyizf.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2807,7 +2762,7 @@
       "alt_names": "",
       "website": "http://sinematv2.com.tr/",
       "logo": "https://i.imgur.com/mUjeqJM.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2816,7 +2771,7 @@
       "alt_names": "",
       "website": "http://sinematvaile.com.tr/",
       "logo": "https://i.imgur.com/2gTUEEC.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2825,7 +2780,7 @@
       "alt_names": "",
       "website": "http://aile2.sinematv.com.tr/",
       "logo": "https://i.imgur.com/EMJiBSb.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2834,7 +2789,7 @@
       "alt_names": "",
       "website": "http://aksiyon.sinematv.com.tr/",
       "logo": "https://i.imgur.com/kd1PUID.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2843,7 +2798,7 @@
       "alt_names": "",
       "website": "http://aksiyon2.sinematv.com.tr/",
       "logo": "https://i.imgur.com/oy8Nq1r.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2852,7 +2807,7 @@
       "alt_names": "",
       "website": "http://komedi.sinematv.com.tr/",
       "logo": "https://i.imgur.com/U4C7JId.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2861,7 +2816,7 @@
       "alt_names": "",
       "website": "http://komedi2.sinematv.com.tr/",
       "logo": "https://i.imgur.com/XsjPusN.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2870,7 +2825,7 @@
       "alt_names": "",
       "website": "http://sinematv.com.tr/",
       "logo": "https://i.imgur.com/qstBXDP.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2879,7 +2834,7 @@
       "alt_names": "",
       "website": "http://yerli.sinematv.com.tr/",
       "logo": "https://i.imgur.com/9nJvnMl.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2888,7 +2843,7 @@
       "alt_names": "",
       "website": "http://yerli2.sinematv.com.tr/",
       "logo": "https://i.imgur.com/C1aJK5t.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2897,7 +2852,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/CjgbQTk.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2906,7 +2861,7 @@
       "alt_names": "SZC TV",
       "website": "https://www.szctv.com.tr/",
       "logo": "https://i.imgur.com/BxpdvsG.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2915,7 +2870,7 @@
       "alt_names": "STOON;Space Toon TV",
       "website": "https://spacetoon.com.tr/tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/tr/2/2b/Spacetoon_logo.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -2924,7 +2879,7 @@
       "alt_names": "",
       "website": "https://www.dsmart.com.tr/",
       "logo": "https://i.imgur.com/blu6v6P.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2933,7 +2888,7 @@
       "alt_names": "",
       "website": "https://www.dsmart.com.tr/",
       "logo": "https://i.imgur.com/qyUKCUa.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2942,7 +2897,7 @@
       "alt_names": "",
       "website": "http://www.sportstv.com.tr/",
       "logo": "https://i.imgur.com/tGTVcVe.jpg",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "JPEG"
     },
     {
@@ -2951,7 +2906,7 @@
       "alt_names": "",
       "website": "https://www.ssport.tv/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/a/a9/S_Sport_logo1.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -2960,7 +2915,7 @@
       "alt_names": "",
       "website": "https://www.ssport.tv/",
       "logo": "https://i.imgur.com/2jIItAy.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2969,7 +2924,7 @@
       "alt_names": "",
       "website": "https://www.startv.com.tr/",
       "logo": "https://i.imgur.com/9O3DHRB.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2978,7 +2933,7 @@
       "alt_names": "",
       "website": "http://www.sunrtv.com.tr/",
       "logo": "https://i.imgur.com/64tph9N.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -2987,7 +2942,7 @@
       "alt_names": "",
       "website": "https://www.tabii.com/tr/watch/live/tabiispor6",
       "logo": "https://cms-tabii-public-image.tabii.com/int/w300/43020.jpeg",
-      "logo_source": "",
+      "logo_source": "cms-tabii-public-image.tabii.com",
       "format": "JPEG"
     },
     {
@@ -2996,7 +2951,7 @@
       "alt_names": "",
       "website": "http://tarihtv.com.tr/",
       "logo": "https://i.imgur.com/HbIGZUt.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3005,7 +2960,7 @@
       "alt_names": "",
       "website": "https://www.tarimtv.gov.tr/",
       "logo": "https://i.imgur.com/q30sFms.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3014,7 +2969,7 @@
       "alt_names": "",
       "website": "http://tatlises.tv/",
       "logo": "https://i.imgur.com/et1sbyq.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3023,7 +2978,7 @@
       "alt_names": "",
       "website": "https://www.tjk.org/",
       "logo": "https://www.dsmart.com.tr/api/v1/public/images/kanallar/tay_tv.png",
-      "logo_source": "",
+      "logo_source": "dsmart.com.tr",
       "format": "PNG"
     },
     {
@@ -3032,7 +2987,7 @@
       "alt_names": "",
       "website": "https://www.tbmm.gov.tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/TBMM_TV_logo.svg/960px-TBMM_TV_logo.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -3041,7 +2996,7 @@
       "alt_names": "",
       "website": "http://www.tekrumelitv.com/",
       "logo": "https://i.imgur.com/skeNzbc.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3050,7 +3005,7 @@
       "alt_names": "",
       "website": "https://tele1.com.tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/tr/4/43/Tele1_logosu.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -3059,7 +3014,7 @@
       "alt_names": "",
       "website": "http://www.tempo-tv.com/",
       "logo": "https://i.imgur.com/tZpx32y.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3068,7 +3023,7 @@
       "alt_names": "",
       "website": "https://www.tgrt.com.tr/",
       "logo": "https://i.imgur.com/4alcufM.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3077,7 +3032,7 @@
       "alt_names": "",
       "website": "https://www.tgrtbelgesel.com.tr/",
       "logo": "https://i.imgur.com/VwWTnf0.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3086,7 +3041,7 @@
       "alt_names": "",
       "website": "https://www.tgrteu.com/canliyayin/tgrteu.html",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/TGRT_EU.png/960px-TGRT_EU.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -3095,7 +3050,7 @@
       "alt_names": "",
       "website": "https://www.tgrthaber.com.tr/",
       "logo": "https://i.imgur.com/PrxwKDw.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3104,7 +3059,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/u02FSgI.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3113,7 +3068,7 @@
       "alt_names": "",
       "website": "https://tivi6.com.tr/",
       "logo": "https://i.imgur.com/Mbi0jbz.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3122,7 +3077,7 @@
       "alt_names": "",
       "website": "https://www.tivibu.com.tr/",
       "logo": "https://i.imgur.com/qvrKQY3.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3131,7 +3086,7 @@
       "alt_names": "",
       "website": "https://www.tivibu.com.tr/",
       "logo": "https://i.imgur.com/fZMSjNE.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3140,7 +3095,7 @@
       "alt_names": "",
       "website": "https://www.tivibu.com.tr/",
       "logo": "https://i.imgur.com/xLrgt2O.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3149,7 +3104,7 @@
       "alt_names": "",
       "website": "https://www.tivibu.com.tr/",
       "logo": "https://i.imgur.com/LgGxe7z.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3158,7 +3113,7 @@
       "alt_names": "",
       "website": "https://www.tjk.org/",
       "logo": "https://i.imgur.com/3zHdkYG.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3167,7 +3122,7 @@
       "alt_names": "",
       "website": "https://www.tjk.org/",
       "logo": "https://i.imgur.com/3zHdkYG.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3176,7 +3131,7 @@
       "alt_names": "",
       "website": "https://www.tlctv.com.tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/TLC_Logo.svg/960px-TLC_Logo.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -3185,7 +3140,7 @@
       "alt_names": "",
       "website": "https://www.tmb.tv/",
       "logo": "https://i.imgur.com/28AyWHe.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3194,7 +3149,7 @@
       "alt_names": "",
       "website": "https://www.tontv.com.tr/",
       "logo": "https://i.imgur.com/f0Soeob.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3203,7 +3158,7 @@
       "alt_names": "",
       "website": "https://www.toprak.tv/",
       "logo": "https://i.imgur.com/JGnS0qs.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3212,7 +3167,7 @@
       "alt_names": "",
       "website": "https://tr35.com.tr/",
       "logo": "https://i.imgur.com/pSXCROM.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3221,7 +3176,7 @@
       "alt_names": "",
       "website": "https://tbbweb.tv/",
       "logo": "https://tbbweb.tv/img/logo.png",
-      "logo_source": "",
+      "logo_source": "tbbweb.tv",
       "format": "PNG"
     },
     {
@@ -3230,7 +3185,7 @@
       "alt_names": "",
       "website": "https://trakyaturktv.com/canli-yayin",
       "logo": "https://trakyaturktv.com/uploads/library/2024/04/unnamed1.jpg",
-      "logo_source": "",
+      "logo_source": "trakyaturktv.com",
       "format": "JPEG"
     },
     {
@@ -3239,7 +3194,7 @@
       "alt_names": "",
       "website": "https://www.trt1.com.tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/TRT_1_logo_%282021-%29.svg/960px-TRT_1_logo_%282021-%29.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -3248,7 +3203,7 @@
       "alt_names": "",
       "website": "https://www.trt2.com.tr/",
       "logo": "https://i.imgur.com/iOCQdyD.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3257,7 +3212,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/JrWFwBd.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3266,7 +3221,7 @@
       "alt_names": "",
       "website": "http://www.trt.net.tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/TRT_4K.svg/960px-TRT_4K.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -3275,7 +3230,7 @@
       "alt_names": "",
       "website": "https://www.trtarabi.com/",
       "logo": "https://i.imgur.com/dEfI2M9.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3284,7 +3239,7 @@
       "alt_names": "",
       "website": "https://www.trtavaz.com.tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/TRT_Avaz_logo.svg/960px-TRT_Avaz_logo.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -3293,7 +3248,7 @@
       "alt_names": "",
       "website": "https://www.trtbelgesel.com.tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/TRT_Belgesel_logo_%282019-%29.svg/960px-TRT_Belgesel_logo_%282019-%29.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -3302,7 +3257,7 @@
       "alt_names": "",
       "website": "https://www.trtcocuk.net.tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/TRT_%C3%87ocuk_logo_%282021%29.svg/960px-TRT_%C3%87ocuk_logo_%282021%29.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -3311,7 +3266,7 @@
       "alt_names": "",
       "website": "http://www.trtcocuk.net.tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/TRT_%C3%87ocuk_logo_%282021%29.svg/960px-TRT_%C3%87ocuk_logo_%282021%29.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -3320,7 +3275,7 @@
       "alt_names": "",
       "website": "https://www.trtdiyanetcocuk.net.tr/",
       "logo": "https://i.imgur.com/8PmXz9t.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3329,7 +3284,7 @@
       "alt_names": "TRT EBA TV Ortaokul;TRT Okul",
       "website": "https://eba.gov.tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/TRT_EBA_TV_logo.svg/960px-TRT_EBA_TV_logo.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -3338,7 +3293,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/CRBfZi4.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3347,7 +3302,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/vj2L2L2.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3356,7 +3311,7 @@
       "alt_names": "",
       "website": "https://www.trtgenc.com.tr/",
       "logo": "https://i.imgur.com/fCHQYWS.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3365,7 +3320,7 @@
       "alt_names": "",
       "website": "https://www.trthaber.com/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/TRT_Haber_Eyl%C3%BCl_2020_Logo.svg/960px-TRT_Haber_Eyl%C3%BCl_2020_Logo.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -3374,7 +3329,7 @@
       "alt_names": "",
       "website": "https://trtkurdi.com.tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/TRT_Kurd%C3%AE_logo.svg/960px-TRT_Kurd%C3%AE_logo.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -3383,7 +3338,7 @@
       "alt_names": "",
       "website": "https://www.trtmuzik.net.tr/",
       "logo": "https://i.imgur.com/JgUzRH8.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3392,7 +3347,7 @@
       "alt_names": "",
       "website": "https://www.trtspor.com.tr/",
       "logo": "https://i.imgur.com/6tv0zxh.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3401,7 +3356,7 @@
       "alt_names": "",
       "website": "https://www.trtspor.com.tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/TRT_Spor_Y%C4%B1ld%C4%B1z_Logo.svg/960px-TRT_Spor_Y%C4%B1ld%C4%B1z_Logo.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -3410,7 +3365,7 @@
       "alt_names": "",
       "website": "https://www.trtturk.com.tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d2/TRT_T%C3%BCrk_logo.svg/960px-TRT_T%C3%BCrk_logo.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -3419,7 +3374,7 @@
       "alt_names": "",
       "website": "https://www.trtturk.com.tr/",
       "logo": "https://i.imgur.com/HE6AWCR.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3428,7 +3383,7 @@
       "alt_names": "",
       "website": "https://www.trtworld.com/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/TRT_World.svg/960px-TRT_World.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -3437,7 +3392,7 @@
       "alt_names": "",
       "website": "https://www.turkhabertv.com/",
       "logo": "https://i.imgur.com/2AcRKdL.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3446,7 +3401,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/T%C3%BCrksat_logo.svg/960px-T%C3%BCrksat_logo.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -3455,7 +3410,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/T%C3%BCrksat_logo.svg/960px-T%C3%BCrksat_logo.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -3464,7 +3419,7 @@
       "alt_names": "",
       "website": "http://www.tvbir.com.tr/",
       "logo": "https://i.imgur.com/8CtrYVb.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3473,7 +3428,7 @@
       "alt_names": "",
       "website": "https://www.tv100.com/",
       "logo": "https://upload.wikimedia.org/wikipedia/tr/thumb/0/0f/TV100_logo.png/960px-TV100_logo.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -3482,7 +3437,7 @@
       "alt_names": "Teve2",
       "website": "https://www.tv2.com.tr/",
       "logo": "https://i.imgur.com/rsoSLih.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3491,7 +3446,7 @@
       "alt_names": "",
       "website": "https://tv264.com.tr/",
       "logo": "https://i.imgur.com/tudXdOZ.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3500,7 +3455,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/uKmyysm.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3509,7 +3464,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/KDBXLqn.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3518,7 +3473,7 @@
       "alt_names": "",
       "website": "https://www.tv4.com.tr/",
       "logo": "https://i.imgur.com/UpsQsbd.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3527,7 +3482,7 @@
       "alt_names": "",
       "website": "http://tv41.com.tr/",
       "logo": "https://i.imgur.com/6T472LM.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3536,7 +3491,7 @@
       "alt_names": "",
       "website": "https://www.tv42.com.tr/",
       "logo": "https://www.tv42.com.tr/logo.png",
-      "logo_source": "",
+      "logo_source": "tv42.com.tr",
       "format": "PNG"
     },
     {
@@ -3545,7 +3500,7 @@
       "alt_names": "",
       "website": "https://www.tv5.com.tr/",
       "logo": "https://i.imgur.com/ENvv42b.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3554,7 +3509,7 @@
       "alt_names": "",
       "website": "http://www.tv52.com.tr/",
       "logo": "https://i.imgur.com/k4R5CzO.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3563,7 +3518,7 @@
       "alt_names": "",
       "website": "https://www.tv8.com.tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/tr/thumb/6/68/Tv8_Yeni_Logo.png/960px-Tv8_Yeni_Logo.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -3572,7 +3527,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/QuelSsc.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3581,7 +3536,7 @@
       "alt_names": "TV8 International",
       "website": "https://www.tv8.com.tr/sayfa-tv8-international",
       "logo": "https://upload.wikimedia.org/wikipedia/tr/c/c2/TV8_Int_logosu.jpg",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "JPEG"
     },
     {
@@ -3590,7 +3545,7 @@
       "alt_names": "",
       "website": "https://tvden.com.tr/",
       "logo": "https://i.imgur.com/Uhg95Ze.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3599,7 +3554,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://upload.wikimedia.org/wikipedia/tr/e/e9/TvEM_logosu.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -3608,7 +3563,7 @@
       "alt_names": "",
       "website": "https://tvkayseri.com.tr/",
       "logo": "https://i.imgur.com/2zsm7Jt.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3617,7 +3572,7 @@
       "alt_names": "",
       "website": "https://www.tvnet.com.tr/",
       "logo": "https://i.imgur.com/mQo8yWQ.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3626,7 +3581,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/sYjIU2e.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3635,7 +3590,7 @@
       "alt_names": "TYT",
       "website": "https://tytturk.com/",
       "logo": "https://tytturk.com/upload/tyt-logo.png",
-      "logo_source": "",
+      "logo_source": "tytturk.com",
       "format": "PNG"
     },
     {
@@ -3644,7 +3599,7 @@
       "alt_names": "",
       "website": "https://www.ucankus.com/",
       "logo": "https://i.imgur.com/4j8WrIu.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3653,7 +3608,7 @@
       "alt_names": "",
       "website": "https://www.ulketv.com.tr/",
       "logo": "https://i.imgur.com/wdWR7Qk.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3662,7 +3617,7 @@
       "alt_names": "",
       "website": "https://www.ulusal.com.tr/",
       "logo": "https://i.imgur.com/EwSg612.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3671,7 +3626,7 @@
       "alt_names": "",
       "website": "http://www.universaltv.com.tr/",
       "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Universal_TV_2018.svg/960px-Universal_TV_2018.svg.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -3680,7 +3635,7 @@
       "alt_names": "",
       "website": "https://www.universitetv.com.tr/",
       "logo": "https://i.imgur.com/KeauaSh.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3689,7 +3644,7 @@
       "alt_names": "",
       "website": "https://urfanatiktv.com/",
       "logo": "https://i.imgur.com/8KO0uxn.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3698,7 +3653,7 @@
       "alt_names": "",
       "website": "https://tv.uskudar.edu.tr/",
       "logo": "https://i.imgur.com/H5kOQz5.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3707,7 +3662,7 @@
       "alt_names": "",
       "website": "https://tv.uskudar.edu.tr/",
       "logo": "https://i.imgur.com/H5kOQz5.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3716,7 +3671,7 @@
       "alt_names": "",
       "website": "https://tv.uskudar.edu.tr/",
       "logo": "https://i.imgur.com/FjFjdY5.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3725,7 +3680,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/rJwZ0fd.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3734,7 +3689,7 @@
       "alt_names": "",
       "website": "https://van65tv.com/live.php",
       "logo": "https://van65tv.com/assets/images/logo/logo.png",
-      "logo_source": "",
+      "logo_source": "van65tv.com",
       "format": "PNG"
     },
     {
@@ -3743,7 +3698,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/xrZVgf6.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3752,7 +3707,7 @@
       "alt_names": "",
       "website": "https://www.vavtv.com.tr/",
       "logo": "https://i.imgur.com/jw0gB8L.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3761,7 +3716,7 @@
       "alt_names": "",
       "website": "https://www.viasatexplore.com.tr/",
       "logo": "https://i.imgur.com/DyT5pKB.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3770,7 +3725,7 @@
       "alt_names": "",
       "website": "https://viasathd.com.tr/",
       "logo": "https://i.imgur.com/wRP9XA7.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3779,7 +3734,7 @@
       "alt_names": "",
       "website": "http://www.vizyon58.com/",
       "logo": "https://i.imgur.com/tITBc59.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3788,7 +3743,7 @@
       "alt_names": "",
       "website": "https://www.vtv.net.tr/",
       "logo": "https://www.vtv.net.tr/uploads/logo/sitelogo_4.jpg",
-      "logo_source": "",
+      "logo_source": "vtv.net.tr",
       "format": "JPEG"
     },
     {
@@ -3797,7 +3752,7 @@
       "alt_names": "",
       "website": "",
       "logo": "https://i.imgur.com/5AiUlIJ.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3806,7 +3761,7 @@
       "alt_names": "",
       "website": "https://www.womantv.com.tr/",
       "logo": "https://i.imgur.com/f2zGoV3.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3815,7 +3770,7 @@
       "alt_names": "",
       "website": "https://worldturk.com.tr/world-turk-tv-canli-yayin-izle/",
       "logo": "https://worldturk.com.tr/wp-content/uploads/2025/01/wt-yeni-logov3.png",
-      "logo_source": "",
+      "logo_source": "worldturk.com.tr",
       "format": "PNG"
     },
     {
@@ -3824,7 +3779,7 @@
       "alt_names": "",
       "website": "https://www.yabantv.com/",
       "logo": "https://upload.wikimedia.org/wikipedia/tr/thumb/3/38/Yabantv_logo.png/960px-Yabantv_logo.png",
-      "logo_source": "",
+      "logo_source": "upload.wikimedia.org",
       "format": "PNG"
     },
     {
@@ -3833,7 +3788,7 @@
       "alt_names": "",
       "website": "http://www.yildiztv.com.tr/",
       "logo": "https://i.imgur.com/BaFcCP5.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     },
     {
@@ -3842,7 +3797,7 @@
       "alt_names": "",
       "website": "https://zaroktv.com.tr/",
       "logo": "https://i.imgur.com/o0eevnb.png",
-      "logo_source": "",
+      "logo_source": "i.imgur.com",
       "format": "PNG"
     }
   ]
