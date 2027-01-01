@@ -266,36 +266,37 @@ private fun fetchRadioBrowserStations(countryCode: String = "TR", countryName: S
     }
     return stations.values.toList().mapIndexed { index, station -> station.copy(number = index + 1) }
 }
-private fun fetchVerifiedTvLogoMap(context: Context): Map<String, String> {
-    val cache = java.io.File(context.cacheDir, "iptv-org-logos.json")
-    val json = if (cache.exists() && System.currentTimeMillis() - cache.lastModified() < 7L * 24 * 60 * 60 * 1000) {
-        runCatching { cache.readText(Charsets.UTF_8) }.getOrNull()
-    } else null
-    val payload = json ?: runCatching {
-        val connection = (URL("https://iptv-org.github.io/api/logos.json").openConnection() as java.net.HttpURLConnection).apply {
-            connectTimeout = 10000
-            readTimeout = 20000
-            setRequestProperty("User-Agent", "EDAYAZ-TV/1.4")
-            setRequestProperty("Accept", "application/json")
-        }
-        try {
-            connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-        } finally { connection.disconnect() }
-    }.getOrNull() ?: return emptyMap()
-    if (json == null) runCatching { cache.writeText(payload, Charsets.UTF_8) }
-    return runCatching {
-        val array = org.json.JSONArray(payload)
-        buildMap {
-            for (i in 0 until array.length()) {
-                val item = array.optJSONObject(i) ?: continue
-                val id = item.optString("channel").trim()
-                val url = item.optString("url").trim()
-                if (id.isNotBlank() && item.optBoolean("in_use", false) &&
-                    url.startsWith("https://", true) && !containsKey(id)) put(id, url)
-            }
-        }
-    }.getOrDefault(emptyMap())
+private data class TvLogoRecord(val id: String, val url: String)
+
+private fun normalizeTvLogoKey(value: String): String {
+    val cleaned = value
+        .replace(Regex("\\[[^\\]]*]"), " ")
+        .replace(Regex("\\((?=[^)]*(?:\\b\\d{3,4}p\\b|turkiye|turkey|geo-blocked|not 24/7))[^)]*\\)", RegexOption.IGNORE_CASE), " ")
+    val normalized = java.text.Normalizer.normalize(cleaned, java.text.Normalizer.Form.NFD)
+    return normalized.replace(Regex("\\p{M}+"), "")
+        .lowercase(java.util.Locale.ROOT)
+        .replace(Regex("[^a-z0-9]+"), "")
 }
+
+private fun fetchVerifiedTvLogoMap(context: Context): Map<String, TvLogoRecord> = runCatching {
+    val payload = context.assets.open("tv-logo-map-tr.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+    val root = org.json.JSONObject(payload)
+    val array = root.optJSONArray("channels") ?: return@runCatching emptyMap()
+    buildMap {
+        for (i in 0 until array.length()) {
+            val item = array.optJSONObject(i) ?: continue
+            val id = item.optString("id").trim()
+            val name = item.optString("name").trim()
+            val url = item.optString("logo").trim()
+            if (id.isBlank() || name.isBlank() || !url.startsWith("https://", true)) continue
+            val record = TvLogoRecord(id, url)
+            putIfAbsent("id:$id", record)
+            normalizeTvLogoKey(name).takeIf { it.isNotBlank() }?.let { putIfAbsent("name:$it", record) }
+            item.optString("alt_names").split(';').map(::normalizeTvLogoKey)
+                .filter(String::isNotBlank).forEach { putIfAbsent("name:$it", record) }
+        }
+    }
+}.getOrDefault(emptyMap())
 
 @Composable
 private fun RadioVisualizer(spectrum: List<Float>, style: Int) {
@@ -701,12 +702,18 @@ private fun EdayazTvApp() {
         val chosenList = if (savedList.isNotEmpty()) savedList else bundledList
         if (chosenList.isNotEmpty() && chosenText != null) {
             channels = chosenList.mapIndexed { index, channel -> channel.copy(number = index + 1) }
-            // Fill only missing TV logos using the exact tvg-id and currently-used logo records.
-            val verifiedLogos = withContext(Dispatchers.IO) { fetchVerifiedTvLogoMap(context) }
+            // Fill only missing logos from the bundled Turkish channel catalogue.
+            // Prefer an exact source channel ID; fall back to a conservative normalized channel-name match.
+            val verifiedLogos = fetchVerifiedTvLogoMap(context)
             if (verifiedLogos.isNotEmpty()) {
                 val completed = channels.map { channel ->
-                    if (!channel.logo.isNullOrBlank() || channel.tvgId.isBlank()) channel
-                    else channel.copy(logo = verifiedLogos[channel.tvgId])
+                    if (!channel.logo.isNullOrBlank()) channel
+                    else {
+                        val record = verifiedLogos["id:${channel.tvgId}"]
+                            ?: verifiedLogos["name:${normalizeTvLogoKey(channel.name)}"]
+                        if (record == null) channel
+                        else channel.copy(logo = record.url, tvgId = channel.tvgId.ifBlank { record.id })
+                    }
                 }
                 if (completed != channels) {
                     channels = completed
