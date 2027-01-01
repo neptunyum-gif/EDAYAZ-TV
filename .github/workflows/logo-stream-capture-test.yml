@@ -1,0 +1,68 @@
+name: EDAYAZ Logo Stream Capture Test
+
+on:
+  push:
+    branches:
+      - feature/radio-youtube-media-center
+    paths:
+      - '.github/workflows/logo-stream-capture-test.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffmpeg -version | head -n 1
+      - name: Probe and capture sample Turkish channels
+        shell: bash
+        run: |
+          mkdir -p captures
+          printf 'channel\turl\tstatus\tdetail\n' > captures/report.tsv
+          while IFS='|' read -r channel url; do
+            [ -z "$channel" ] && continue
+            safe=$(echo "$channel" | tr ' /()' '____' | tr -cd '[:alnum:]_.-')
+            echo "::group::$channel"
+            if timeout 35s ffmpeg -hide_banner -loglevel error \
+              -rw_timeout 12000000 -user_agent 'Mozilla/5.0 EDAYAZ-TV-logo-check' \
+              -i "$url" -map 0:v:0 -frames:v 1 -update 1 "captures/${safe}.png" -y; then
+              if file "captures/${safe}.png" | grep -q PNG; then
+                echo -e "${channel}\t${url}\tCAPTURED\tPNG extracted" >> captures/report.tsv
+                echo "CAPTURED: $channel"
+              else
+                rm -f "captures/${safe}.png"
+                echo -e "${channel}\t${url}\tFAILED\tNo valid PNG" >> captures/report.tsv
+                echo "FAILED: $channel (invalid PNG)"
+              fi
+            else
+              rc=$?
+              echo -e "${channel}\t${url}\tFAILED\tffmpeg exit $rc" >> captures/report.tsv
+              echo "FAILED: $channel (ffmpeg exit $rc)"
+            fi
+            echo "::endgroup::"
+          done <<'CHANNELS'
+          TRT Haber|https://tv-trthaber.medya.trt.com.tr/master.m3u8
+          Halk TV|https://halktv-live.daioncdn.net/halktv/halktv.m3u8
+          A Haber|https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/ahaber/ahaber.m3u8
+          Haberturk|https://rmtftbjlne.turknet.ercdn.net/bpeytmnqyp/haberturktv/haberturktv_1080p.m3u8
+          NTV|https://dogus.daioncdn.net/ntv/ntv.m3u8?app=ntv_web
+          TGRT Haber|https://canli.tgrthaber.com/tgrt.m3u8
+          24 TV|https://kanal24-live.lg.mncdn.com/kanal24_turkmedya/live.m3u8
+          360|https://360tv-live.lg.mncdn.com/tv360_turkmedya/live.m3u8
+          CHANNELS
+          echo '=== CAPTURE REPORT ==='
+          cat captures/report.tsv
+      - name: Upload captured frames and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: edayaz-logo-stream-capture-test
+          path: captures/
+          if-no-files-found: warn
+          retention-days: 7
