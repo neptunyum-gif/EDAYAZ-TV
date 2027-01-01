@@ -7,11 +7,15 @@
         <item name="android:windowLightStatusBar">false</item>
     </style>
 
-    <style name="CastButtonTheme" parent="@android:style/Theme.Material.NoActionBar">
-        <!-- MediaRouter reads AppCompat colorPrimary, not android:colorAccent. -->
+    <!-- MediaRouterThemeHelper resolves AppCompat color attributes when creating
+         its controller context. Use a real AppCompat parent and fully opaque colors
+         so Android 16 contrast validation never receives transparent #00000000. -->
+    <style name="CastButtonTheme" parent="Theme.AppCompat.NoActionBar">
         <item name="colorPrimary">#FF101827</item>
         <item name="colorPrimaryDark">#FF071426</item>
         <item name="colorAccent">#FFD9A441</item>
+        <item name="colorControlActivated">#FFD9A441</item>
+        <item name="colorControlHighlight">#33D9A441</item>
         <item name="android:colorBackground">#FF101827</item>
         <item name="android:windowBackground">#FF101827</item>
         <item name="android:colorAccent">#FFD9A441</item>
