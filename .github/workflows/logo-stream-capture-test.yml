@@ -61,6 +61,20 @@ jobs:
           Ekoturk|https://cdn.ekoturk.net/hls/master.m3u8
           Flash Haber TV|https://b01c02nl.mediatriple.net/videoonlylive/mtyycglqauzjhlive/broadcast_67c053c48829f.smil/playlist.m3u8
           Tele 1|https://tele1-live.ercdn.net/tele1/tele1.m3u8
+          KRT|https://krtdvr.blutv.com/blutv_krt_live_dvr/live_720p4350000kbps/index.m3u8
+          TurkHaber TV|https://edge.taksimbilisim.com/turkhaber/bant1/playlist.m3u8
+          TV Net|https://tvnet-live.lg.mncdn.com/tvnet/tvnet/playlist.m3u8
+          TRT 1|https://tv-trt1.medya.trt.com.tr/master.m3u8
+          Kanal D|https://demiroren.daioncdn.net/kanald/kanald.m3u8?app=kanald_web&ce=3
+          TV8|https://tv8.daioncdn.net/tv8/tv8.m3u8?app=7ddc255a-ef47-4e81-ab14-c0e5f2949788&ce=3
+          Show TV|https://ciner.daioncdn.net/showtv/showtv.m3u8?ce=3&app=4bc856ef-4c68-4a94-bc87-37dfaaa66558
+          ATV|https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/atv/atv_1080p.m3u8
+          Beyaz TV|https://beyaztv-live.daioncdn.net/beyaztv/beyaztv.m3u8
+          Kanal 7|https://kanal7-live.daioncdn.net/kanal7/kanal7.m3u8
+          NOW|https://uycyyuuzyh.turknet.ercdn.net/nphindgytw/nowtv/nowtv.m3u8
+          Star TV|https://dogus.daioncdn.net/startv/startv.m3u8?ce=3&app=1740db13-3ee9-4858-8d2c-b1a9cfaa3718
+          A Spor|https://rnttwmjcin.turknet.ercdn.net/lcpmvefbyo/aspor/aspor.m3u8
+          Ekol Sports|https://ekoltv-live.ercdn.net/ekolsport/ekolsport.m3u8
           CHANNELS
           echo '=== CAPTURE REPORT ==='
           cat captures/report.tsv
