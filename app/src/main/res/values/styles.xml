@@ -8,6 +8,10 @@
     </style>
 
     <style name="CastButtonTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <!-- MediaRouter reads AppCompat colorPrimary, not android:colorAccent. -->
+        <item name="colorPrimary">#FF101827</item>
+        <item name="colorPrimaryDark">#FF071426</item>
+        <item name="colorAccent">#FFD9A441</item>
         <item name="android:colorBackground">#FF101827</item>
         <item name="android:windowBackground">#FF101827</item>
         <item name="android:colorAccent">#FFD9A441</item>
