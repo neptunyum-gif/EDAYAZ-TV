@@ -1779,6 +1779,15 @@ private fun UrlControls(url: String, onUrl: (String) -> Unit, onPlay: () -> Unit
 }
 
 @Composable
+private fun ChannelListHeader() {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("SIRA", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(34.dp))
+        Text("LOGO", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(50.dp))
+        Text("KANAL ADI", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
 private fun ChannelList(
     channels: List<TvChannel>, selected: Int, modifier: Modifier,
     onSelect: (TvChannel) -> Unit, onLongPress: (TvChannel) -> Unit,
@@ -1790,6 +1799,7 @@ private fun ChannelList(
     val checked = if (checkedUrls.isEmpty()) prefs.getStringSet("last_check_checked_urls", emptySet())?.toSet() ?: emptySet() else checkedUrls
     val failed = if (failedUrls.isEmpty()) prefs.getStringSet("last_check_failed_urls", emptySet())?.toSet() ?: emptySet() else failedUrls
     LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
+        item { ChannelListHeader() }
         items(channels, key = { it.url }) { ch ->
             ChannelRow(ch, selected == ch.number - 1, Modifier.fillMaxWidth(), { onSelect(ch) }, { onLongPress(ch) },
                 favorite = ch.url in favorites, onFavorite = { onFavorite(ch.url) },
@@ -1854,21 +1864,14 @@ private fun ChannelRow(ch: TvChannel, selected: Boolean, modifier: Modifier, onC
                 }
             }
         }.padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (!ch.logo.isNullOrBlank()) AsyncImage(model = ch.logo, contentDescription = null, modifier = Modifier.size(34.dp).clip(RoundedCornerShape(7.dp)))
-        else {
-            val hue = (ch.name.hashCode().toLong().and(0x7fffffff) % 360).toFloat()
-            val initials = ch.name.trim().split(Regex("\\s+")).filter { it.isNotBlank() }.take(2).mapNotNull { it.firstOrNull()?.uppercaseChar() }.joinToString("").ifBlank { "TV" }
-            val mark = when (categoryName(ch.category)) { "Haber" -> "H"; "Spor" -> "S"; "Müzik" -> "♫"; "Belgesel" -> "D"; "Çocuk" -> "★"; else -> "TV" }
-            Box(Modifier.size(34.dp).clip(RoundedCornerShape(7.dp)).background(Color.hsv(hue, .58f, .62f)), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(initials, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Black)
-                    Text(mark, color = Color.White.copy(alpha = .85f), fontSize = 8.sp)
-                }
-            }
+        Text(ch.number.toString().padStart(3, '0'), color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(34.dp))
+        if (!ch.logo.isNullOrBlank()) {
+            AsyncImage(model = ch.logo, contentDescription = "${ch.name} orijinal kanal logosu", modifier = Modifier.size(40.dp).clip(RoundedCornerShape(7.dp)))
+        } else {
+            // Logo doğrulanamadıysa sahte/başka kanal logosu göstermeyip alanı boş bırak.
+            Spacer(Modifier.size(40.dp))
         }
-        val flag = countryFlag(ch.country)
-        if (flag.isNotBlank()) Text(flag, fontSize = 17.sp)
-        Spacer(Modifier.width(9.dp))
+        Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(ch.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1)
         }
@@ -2299,7 +2302,7 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
         Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Türkiye", "Dünya").forEach { region ->
-                FilterChip(selected = radioRegion == region, onClick = { radioRegion = region; activeFilter = "Tümü"; search = ""; active = null; if (region == "Dünya" && worldCountryCode.isBlank()) showWorldMap = true }, label = { Text(if (region == "Türkiye") "🇹🇷 Türkiye Radyosu" else "🌍 Dünya Radyosu", fontSize = 11.sp) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Color(0xFF33415C), selectedLabelColor = Orange))
+                FilterChip(selected = radioRegion == region, onClick = { radioRegion = region; activeFilter = "Tümü"; search = ""; active = null; if (region == "Dünya" && worldCountryCode.isBlank()) showWorldMap = true }, label = { Text(if (region == "Türkiye") "🇹🇷 Türkiye Kanalları" else "🌍 Dünya Kanalları", fontSize = 11.sp) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Color(0xFF33415C), selectedLabelColor = Orange))
             }
             if (radioRegion == "Dünya" && worldCountryCode.isNotBlank()) TextButton(onClick = { showWorldMap = true }) { Text("ÜLKE DEĞİŞTİR", color = Orange, fontSize = 9.sp) }
         }
@@ -2393,6 +2396,7 @@ private fun RadioSection(channels: List<TvChannel>, player: ExoPlayer, selectedU
             }
         } else {
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 10.dp)) {
+                item { ChannelListHeader() }
                 items(visibleStations, key = { it.url }) { station ->
                     ChannelRow(station, station.url == selectedUrl, Modifier.fillMaxWidth(), { active = station; onPlay(station) })
                 }
