@@ -266,6 +266,37 @@ private fun fetchRadioBrowserStations(countryCode: String = "TR", countryName: S
     }
     return stations.values.toList().mapIndexed { index, station -> station.copy(number = index + 1) }
 }
+private fun fetchVerifiedTvLogoMap(context: Context): Map<String, String> {
+    val cache = java.io.File(context.cacheDir, "iptv-org-logos.json")
+    val json = if (cache.exists() && System.currentTimeMillis() - cache.lastModified() < 7L * 24 * 60 * 60 * 1000) {
+        runCatching { cache.readText(Charsets.UTF_8) }.getOrNull()
+    } else null
+    val payload = json ?: runCatching {
+        val connection = (URL("https://iptv-org.github.io/api/logos.json").openConnection() as java.net.HttpURLConnection).apply {
+            connectTimeout = 10000
+            readTimeout = 20000
+            setRequestProperty("User-Agent", "EDAYAZ-TV/1.4")
+            setRequestProperty("Accept", "application/json")
+        }
+        try {
+            connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } finally { connection.disconnect() }
+    }.getOrNull() ?: return emptyMap()
+    if (json == null) runCatching { cache.writeText(payload, Charsets.UTF_8) }
+    return runCatching {
+        val array = org.json.JSONArray(payload)
+        buildMap {
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                val id = item.optString("channel").trim()
+                val url = item.optString("url").trim()
+                if (id.isNotBlank() && item.optBoolean("in_use", false) &&
+                    url.startsWith("https://", true) && !containsKey(id)) put(id, url)
+            }
+        }
+    }.getOrDefault(emptyMap())
+}
+
 @Composable
 private fun RadioVisualizer(spectrum: List<Float>, style: Int) {
     val values = if (spectrum.isEmpty()) List(40) { 0.08f } else spectrum
@@ -670,6 +701,18 @@ private fun EdayazTvApp() {
         val chosenList = if (savedList.isNotEmpty()) savedList else bundledList
         if (chosenList.isNotEmpty() && chosenText != null) {
             channels = chosenList.mapIndexed { index, channel -> channel.copy(number = index + 1) }
+            // Fill only missing TV logos using the exact tvg-id and currently-used logo records.
+            val verifiedLogos = withContext(Dispatchers.IO) { fetchVerifiedTvLogoMap(context) }
+            if (verifiedLogos.isNotEmpty()) {
+                val completed = channels.map { channel ->
+                    if (!channel.logo.isNullOrBlank() || channel.tvgId.isBlank()) channel
+                    else channel.copy(logo = verifiedLogos[channel.tvgId])
+                }
+                if (completed != channels) {
+                    channels = completed
+                    runCatching { saved.writeText(serializeM3u(completed), Charsets.UTF_8) }
+                }
+            }
             val rememberedUrl = context.getSharedPreferences("edayaz-tv", Context.MODE_PRIVATE).getString("tv_last_channel_url", null)
             selected = channels.indexOfFirst { it.url == rememberedUrl }.takeIf { it >= 0 } ?: 0
             streamUrl = channels[selected].url
