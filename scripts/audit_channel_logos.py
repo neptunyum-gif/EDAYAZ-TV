@@ -129,8 +129,12 @@ def check(record: dict) -> dict:
         result["status"] = "WARN" if exc.code in (403, 415, 429) or exc.code >= 500 else "FAILED"
         result["detail"] = f"HTTP {exc.code}: {exc.reason}"
     except Exception as exc:
-        result["status"] = "WARN" if isinstance(exc, urllib.error.URLError) else "FAILED"
-        result["detail"] = f"{type(exc).__name__}: {str(exc)[:240]}"
+        html_response = result["content_type"].lower().startswith(("text/html", "application/xhtml+xml"))
+        result["status"] = "WARN" if isinstance(exc, urllib.error.URLError) or html_response else "FAILED"
+        if html_response:
+            result["detail"] = f'HTTP {result["http_status"]} returned HTML instead of image bytes ({result["content_type"]})'
+        else:
+            result["detail"] = f"{type(exc).__name__}: {str(exc)[:240]}"
     return result
 
 
