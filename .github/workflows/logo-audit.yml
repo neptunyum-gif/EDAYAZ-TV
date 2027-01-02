@@ -1,0 +1,38 @@
+name: EDAYAZ Channel Logo Audit
+
+on:
+  push:
+    branches:
+      - feature/radio-youtube-media-center
+    paths:
+      - "app/src/main/assets/tv-logo-map-tr.json"
+      - "scripts/audit_channel_logos.py"
+      - ".github/workflows/logo-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install image decoder
+        run: python -m pip install --disable-pip-version-check Pillow
+      - name: Validate every mapped logo URL and image
+        run: python scripts/audit_channel_logos.py
+      - name: Upload logo audit report and contact sheets
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: edayaz-channel-logo-audit
+          path: logo-audit/
+          if-no-files-found: warn
+          retention-days: 14
