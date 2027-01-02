@@ -1,0 +1,96 @@
+# EDAYAZ-TV — AI Project Memory & Handoff
+
+> Purpose: this file is the durable, AI-readable project handoff. At the start of every new work session, read this file first, then inspect the latest Git history, source tree, workflow runs, artifacts and release. Never assume this document is newer than the repository: verify it.
+
+## Current source of truth
+
+- Repository: https://github.com/neptunyum-gif/EDAYAZ-TV
+- Active development branch: `feature/radio-youtube-media-center`
+- Default branch: `main`
+- Last verified branch head at the time this note was written: `c7969af5d35e7f0ceeb7caa5ade3ad8524664579`
+- Last verified Android workflow run: #249, run ID `53197429910`, conclusion `success`
+- Workflow: `.github/workflows/android.yml`
+- Last verified APK release asset: `app-debug.apk`, 24,527,027 bytes
+- Release tag: `debug-latest`
+- Direct APK: https://github.com/neptunyum-gif/EDAYAZ-TV/releases/download/debug-latest/app-debug.apk
+- Last verified artifact digest (release asset): `sha256:bdad4d6a7e7164f5b13e4ece450cf74651372609d05035b5f07d5574ff1ef976`
+- Actions artifact: `EDAYAZ-TV-debug-apk`, artifact ID `18425041089`, 22,807,121 bytes; not expired at last check.
+
+## Product intent and non-negotiable requirements
+
+- Build EDAYAZ-TV as a polished, reliable media center with Android APK delivery.
+- Keep the interface professional and TV-friendly, responsive across phone, tablet, desktop and Android TV.
+- Preserve the existing working features when making changes; do not regress television, radio or YouTube.
+- Prefer free/open-source solutions; avoid introducing paid services or future recurring costs without explicit approval.
+- Use only legal, publicly accessible/authorized streams. Do not bypass DRM, paywalls, access controls or subscription restrictions. Clearly label unavailable or unverified streams.
+- All visible controls must work; do not ship decorative/inert buttons.
+- Test builds and relevant behavior; report what was actually tested and what remains unverified.
+
+## Conversation decisions captured so far
+
+### Media center structure
+- Main navigation includes a Television section with two grouped areas: Türkiye Channels and World Channels.
+- YouTube remains a separate top-level section.
+- Radio is a separate top-level section.
+- Radio channel listing should follow the television listing's familiar organization and usability.
+- Radio lists should support Türkiye/World grouping and a clear order/layout using rank, logo and channel name.
+
+### Radio player and visualizers
+- The radio player needs a more visually convincing audio visualizer/equalizer.
+- Users must be able to change the visualizer appearance and choose from multiple ready-made visualizer designs.
+- The selected visualizer design must persist rather than resetting unexpectedly.
+- Previously discussed visualizer names include Ayna and Orbit; verify actual implementation in source before claiming availability.
+
+### Channels and logos
+- Preserve the integrated channel catalogue and its regional/sports coverage.
+- Logo accuracy and missing/broken logos need explicit verification; do not assume a successful build means every logo is correct.
+- Automated logo/stream capture tests have been added to the project; inspect their latest results and limitations.
+
+### Delivery and device expectations
+- User expects a directly downloadable APK from the project's GitHub build/release process, preferably shared in ChatGPT where technically possible.
+- Target device used for final compatibility checks: Vivo V2440, Android 16.
+- Chromecast behavior/fixes need device-level verification; a successful CI build alone is not proof of casting compatibility.
+- Give short progress updates during ongoing work, not only a final completion message.
+
+## Last known verified build state (2027-01-02 session check)
+
+- GitHub Actions run #249 completed successfully on 2027-01-01 20:51:49 UTC.
+- Commit message: "Add sports and regional Turkish channels to logo capture tests".
+- CI job steps reported success for lint, unit tests, assembleDebug, APK artifact upload and GitHub Release publishing.
+- Release asset size: 24,527,027 bytes.
+- Important: CI success proves those workflow steps passed; it does not prove installation, playback, logo correctness, Chromecast or Android 16 device behavior.
+
+## Open verification / next actions
+
+1. Inspect the complete source tree and recent commits on `feature/radio-youtube-media-center`; compare against this handoff.
+2. Inspect run #249 logs/jobs and the latest logo/stream capture workflow results. Identify what the tests truly validate and any failures/false positives.
+3. Audit the actual app implementation for the requested navigation: Television > Türkiye/World, separate YouTube, separate Radio.
+4. Audit radio catalogue grouping, ordering, playback, and visualizer choices/persistence (including Ayna and Orbit if present).
+5. Audit the channel catalogue and logo mappings, especially Turkish regional and sports channels; record verified counts and unresolved logos.
+6. Review Chromecast implementation and Android 16 compatibility risks. Clearly separate static code review from physical-device testing.
+7. Make focused changes on the feature branch, run relevant tests, and allow GitHub Actions to build. Do not overwrite or reset unrelated user work.
+8. Update this file in the same branch whenever a meaningful decision, change, test result, blocker or release occurs.
+
+## Session protocol for the AI assistant
+
+At the beginning of each session:
+1. Read this file and the latest commits.
+2. Fetch the latest branch head and workflow runs; this file may be stale.
+3. Inspect source and tests before asserting feature status.
+4. Resume the highest-priority unfinished item; do not ask the user to repeat requirements already recorded here.
+5. Send concise progress updates at meaningful milestones.
+
+Before ending a session:
+1. Record exact files changed and commit SHA.
+2. Record tests run and their actual results.
+3. Record latest workflow run ID, status, APK asset and digest if available.
+4. List remaining blockers and the next concrete action.
+5. Commit the updated handoff file.
+
+## Conversation archive policy
+
+This file is a structured record of decisions and project state, not a verbatim transcript of every ChatGPT conversation. Only conversation details actually available to the assistant may be recorded. Never fabricate missing dialogue or claim that a full transcript has been embedded. When a new conversation contains a durable project decision, add its date, decision, rationale (if known), and implementation status here. If exact transcripts are later supplied/exported, store them separately under `docs/conversation-archive/` and link them from this file. Keep secrets, tokens, private keys and personal data out of the repository.
+
+## Change log
+
+- 2027-01-02: Created this AI-readable project memory/handoff from available project context and a live GitHub check. Recorded branch, last verified CI run #249, APK release details, product requirements, conversation decisions, open checks and session protocol. This is a summarized handoff, not a verbatim chat archive.
