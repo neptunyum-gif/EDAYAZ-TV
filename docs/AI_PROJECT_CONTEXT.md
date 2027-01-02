@@ -170,3 +170,16 @@ This file is a structured record of decisions and project state, not a verbatim 
 - Source commit: `5f4abb2ec953112b9d2a83f70c2403d33ae8c934` (`ci: pace logo audit requests and retry throttled image hosts`).
 - Validation started for this commit: Android APK workflow run #268 (ID `53317218696`), logo audit run #10 (ID `53317218672`), stream capture run #24 (ID `53317218667`). At the time of this note all three were still in progress; no success or APK artifact should be claimed until their final states and artifacts are checked.
 - Remaining known logo candidates needing source/image verification: MedyaEvim TV, Pati TV, Şaban TV and Trakya Türk. Do not substitute a promotional banner, stream thumbnail, or unverified community artwork for a clean broadcaster logo. Pati TV's current official logo URL is indexed by iptv-org but the website now redirects direct access to a hosting-suspended page; seek a working, visually verified asset before changing it.
+
+
+## Logo remediation and APK delivery — 2027-01-02 (15:49 UTC)
+
+- Reconfirmed existing app requirements before editing: TV menu is grouped into Türkiye/Dünya channels, YouTube remains separate, Radio remains separate, and the radio visualizer already has six selectable styles persisted in SharedPreferences. Do not rewrite those working features without a demonstrated defect.
+- Logo audit script now applies per-host request pacing and bounded HTTP 429 retries. Audit #13 checked 426 mapped logos: 419 valid image responses, 6 temporary access/network warnings, and 1 broken URL (Şaban TV). The earlier baseline had 380 valid, 39 warnings and 7 broken URLs.
+- Pati TV: captured the real on-air paw logo from the live feed (stream-capture run #27), removed the green background, reviewed it in the contact sheet, and added the transparent asset at `app/src/main/assets/tv-logos/pati-tv.png`. The map now points to this repository-hosted image.
+- TYT Türk: the old official-site image URL returned 404. The live capture confirmed the current TYT Türk wordmark; the map now uses the clean logo image from an A24 article, visually checked against the live wordmark.
+- MedyaEvim TV: replaced the broken URL with the channel creator's published logo; it passed the audit and was visually checked in contact sheet #11.
+- Latest logo audit artifact: run #13, artifact ID `18475220580`. Contact sheets were reviewed for the changed Pati TV and TYT Türk entries.
+- Latest app-code release: Android build #274, commit `8ee419ef8a2cbef7d583a3a2ab97938898c343de`; lint, unit tests and debug APK build all passed. Release asset `debug-latest/app-debug.apk` SHA-256: `2edbf1a219262d62990277234bab006b9b0bd813f26ee2ab1e9a8f7a2b2f0d24`. App version remains `1.1.0` (versionCode 2).
+- Stream capture run #27 successfully captured Pati TV and TYT Türk. Its first Saban TV and Trakya Türk URLs failed. Additional Saban and Trakya feed variants were added to `.github/workflows/logo-stream-capture-test.yml`; run #31 was still in progress at the time of this note. Do not mark Saban or Trakya resolved until a frame is actually captured and reviewed.
+- Remaining hard failure: Şaban TV logo URL returns 404. Trakya Türk is currently a DNS/network warning. Six total audit warnings include D-Smart-protected logos and transient network failures; do not mislabel them as broken images.
