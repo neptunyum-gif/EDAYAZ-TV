@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Audit every bundled EDAYAZ-TV channel logo URL and build visual contact sheets."""
+from __future__ import annotations
+
+import csv
+import io
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = Path(__file__).resolve().parents[1]
+MAP_FILE = ROOT / "app/src/main/assets/tv-logo-map-tr.json"
+OUT = Path("logo-audit")
+OUT.mkdir(parents=True, exist_ok=True)
+MAX_BYTES = 12 * 1024 * 1024
+TIMEOUT = 18
+WORKERS = 12
+
+
+def check(record: dict) -> dict:
+    url = str(record.get("logo", "")).strip()
+    result = {
+        "id": record.get("id", ""),
+        "name": record.get("name", ""),
+        "url": url,
+        "status": "FAILED",
+        "http_status": "",
+        "content_type": "",
+        "format": "",
+        "width": "",
+        "height": "",
+        "bytes": 0,
+        "detail": "",
+        "_image": None,
+    }
+    if not url.startswith("https://"):
+        result["detail"] = "Missing or non-HTTPS logo URL"
+        return result
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": "EDAYAZ-TV-Logo-Audit/1.0 (+https://github.com/neptunyum-gif/EDAYAZ-TV)",
+            "Accept": "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8,*/*;q=0.1",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as response:
+            result["http_status"] = response.status
+            result["content_type"] = response.headers.get("Content-Type", "")
+            data = response.read(MAX_BYTES + 1)
+        if len(data) > MAX_BYTES:
+            result["detail"] = f"Image exceeds {MAX_BYTES} bytes"
+            return result
+        image = Image.open(io.BytesIO(data))
+        image.verify()
+        image = Image.open(io.BytesIO(data)).convert("RGBA")
+        result.update({
+            "status": "OK",
+            "format": image.format or "decoded",
+            "width": image.width,
+            "height": image.height,
+            "bytes": len(data),
+            "_image": image.copy(),
+            "detail": "HTTP response and image decode OK",
+        })
+    except urllib.error.HTTPError as exc:
+        result["http_status"] = exc.code
+        result["detail"] = f"HTTP {exc.code}: {exc.reason}"
+    except Exception as exc:
+        result["detail"] = f"{type(exc).__name__}: {str(exc)[:240]}"
+    return result
+
+
+def safe_name(value: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_.-]+", "_", value)[:70] or "channel"
+
+
+def make_sheets(rows: list[dict]) -> None:
+    valid = [r for r in rows if r["_image"] is not None]
+    font = ImageFont.load_default()
+    cols, cell_w, cell_h, per_sheet = 6, 190, 150, 60
+    for start in range(0, len(valid), per_sheet):
+        group = valid[start:start + per_sheet]
+        count_rows = (len(group) + cols - 1) // cols
+        sheet = Image.new("RGB", (cols * cell_w, count_rows * cell_h), "white")
+        draw = ImageDraw.Draw(sheet)
+        for idx, row in enumerate(group):
+            x, y = (idx % cols) * cell_w, (idx // cols) * cell_h
+            img = row["_image"].copy()
+            img.thumbnail((cell_w - 20, 98))
+            px = x + (cell_w - img.width) // 2
+            py = y + 4 + (98 - img.height) // 2
+            sheet.paste(img, (px, py), img if img.mode == "RGBA" else None)
+            label = f'{row["name"]} [{row["id"]}]'
+            draw.text((x + 6, y + 106), label[:31], fill="black", font=font)
+            draw.text((x + 6, y + 122), f'{row["width"]}x{row["height"]} | {row["format"]}', fill="black", font=font)
+        sheet.save(OUT / f"contact-sheet-{start // per_sheet + 1:02d}.jpg", quality=88)
+
+
+def main() -> int:
+    payload = json.loads(MAP_FILE.read_text(encoding="utf-8"))
+    channels = payload.get("channels", [])
+    results = [None] * len(channels)
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        futures = {pool.submit(check, item): i for i, item in enumerate(channels)}
+        for future in as_completed(futures):
+            results[futures[future]] = future.result()
+    rows = [r for r in results if r is not None]
+    with (OUT / "logo-url-report.csv").open("w", newline="", encoding="utf-8-sig") as f:
+        fields = ["id", "name", "url", "status", "http_status", "content_type", "format", "width", "height", "bytes", "detail"]
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({key: row.get(key, "") for key in fields})
+    make_sheets(rows)
+    ok = sum(r["status"] == "OK" for r in rows)
+    failed = len(rows) - ok
+    summary = (
+        f"EDAYAZ-TV LOGO URL AUDIT\n"
+        f"Checked: {len(rows)}\n"
+        f"Valid image responses: {ok}\n"
+        f"Failed/unavailable/invalid: {failed}\n"
+        f"Generated: {time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime())}\n"
+        f"Note: URL/image validity does not prove that the image depicts the correct channel logo. "
+        f"Review contact sheets for semantic accuracy.\n"
+    )
+    (OUT / "SUMMARY.txt").write_text(summary, encoding="utf-8")
+    print(summary)
+    for row in rows:
+        if row["status"] != "OK":
+            print(f'FAILED | {row["name"]} | {row["url"]} | {row["detail"]}')
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
