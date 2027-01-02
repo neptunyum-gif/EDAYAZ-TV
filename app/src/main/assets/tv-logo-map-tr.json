@@ -2547,8 +2547,8 @@
       "name": "Pati TV",
       "alt_names": "",
       "website": "https://patitv.com.tr/#canli",
-      "logo": "https://patitv.com.tr/wp-content/themes/pati-tv/assets/img/logo-240.png",
-      "logo_source": "patitv.com.tr",
+      "logo": "https://raw.githubusercontent.com/neptunyum-gif/EDAYAZ-TV/feature/radio-youtube-media-center/app/src/main/assets/tv-logos/pati-tv.png",
+      "logo_source": "Pati TV live on-air screen bug, captured and transparently cropped from the official live feed (2027-01-02)",
       "format": "PNG"
     },
     {
