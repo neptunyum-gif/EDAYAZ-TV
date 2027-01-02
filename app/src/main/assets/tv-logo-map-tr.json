@@ -1735,9 +1735,11 @@
       "name": "Kanal 1",
       "alt_names": "Kanal 1 HD",
       "website": "https://www.kanal1.com.tr/",
-      "logo": "https://upload.wikimedia.org/wikipedia/tr/thumb/d/d9/Kanal_1_logosu.png/960px-Kanal_1_logosu.png",
-      "logo_source": "upload.wikimedia.org",
-      "format": "PNG"
+      "logo": "https://upload.wikimedia.org/wikipedia/commons/d/d9/Kanal_1_logosu.png",
+      "logo_source": "Wikimedia Commons",
+      "format": "PNG",
+      "logo_license": "CC BY-SA 4.0",
+      "logo_author": "KanalFortza"
     },
     {
       "id": "Kanal12.tr",
