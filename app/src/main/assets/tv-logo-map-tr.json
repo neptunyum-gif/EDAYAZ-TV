@@ -934,8 +934,8 @@
       "name": "Dost TV",
       "alt_names": "",
       "website": "https://www.dosttv.com/",
-      "logo": "https://dosttv.com/wp-content/uploads/2022/02/dost_logo.png",
-      "logo_source": "dosttv.com",
+      "logo": "https://raw.githubusercontent.com/falsisdev/anthology/main/assets/canli/dosttv.png",
+      "logo_source": "falsisdev/anthology mirror of Dost TV logo",
       "format": "PNG"
     },
     {
