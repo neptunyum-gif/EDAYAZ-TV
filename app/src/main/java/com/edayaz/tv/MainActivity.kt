@@ -110,6 +110,7 @@ private val Navy = Color(0xFF080D18)
 private val Panel = Color(0xFF111B2D)
 private val Orange = Color(0xFFFF8A24)
 private val Muted = Color(0xFF9AA8BC)
+private const val TV_SCHEDULE_URL = "https://canlitv.com/yayin-akisi/"
 
 internal data class TvChannel(val number: Int, val name: String, val category: String, val url: String, val logo: String? = null, val tags: String = "", val country: String = "", val tvgId: String = "")
 private data class YoutubeChannel(val name: String, val category: String, val handle: String)
@@ -790,6 +791,14 @@ private fun EdayazTvApp() {
         if (!(u.startsWith("http://", true) || u.startsWith("https://", true))) { status = "Geçerli bir http/https yayın adresi girin"; return }
         runCatching { player.setMediaItem(MediaItem.fromUri(u)); player.prepare(); player.playWhenReady = true; status = "Yayın yükleniyor…" }
             .onFailure { status = "Yayın başlatılamadı: ${it.localizedMessage ?: "adres hatası"}" }
+    }
+
+    fun openTvSchedule() {
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(TV_SCHEDULE_URL)))
+        }.onFailure {
+            status = "Yayın akışı açılamadı: ${it.localizedMessage ?: "tarayıcı bulunamadı"}"
+        }
     }
 
     val epgPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -1647,6 +1656,7 @@ private fun EdayazTvApp() {
                                     Text(epgStatus, color = Muted, fontSize = 9.sp, maxLines = 1)
                                     activeEpgProgramme?.let { Text("ŞİMDİ: ${it.title}", color = Color(0xFF24DCC8), fontSize = 10.sp, maxLines = 1) }
                                     TextButton(onClick = { epgPicker.launch(arrayOf("application/xml", "text/xml", "application/octet-stream", "*/*")) }) { Text("EPG yükle", color = Orange, fontSize = 10.sp) }
+                                    TextButton(onClick = { openTvSchedule() }) { Text("Yayın akışı", color = Orange, fontSize = 10.sp) }
                                     IconButton(onClick = { fullScreen = true }) { Icon(Icons.Default.Fullscreen, "Tam ekran", tint = Orange) }
                                 }
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -1693,6 +1703,7 @@ private fun EdayazTvApp() {
                                         worldLoading = false
                                     }
                                 }, icon = { Text("🌐") })
+                                NavigationDrawerItem(label = { Text("Yayın Akışı • TV rehberi") }, selected = false, onClick = { drawerOpen = false; openTvSchedule() }, icon = { Text("▤") })
                                 NavigationDrawerItem(label = { Text("Xtream Codes") }, selected = false, onClick = { drawerOpen = false; radioMode = false; youtubeMode = false; fullScreen = false; xtreamMode = true }, icon = { Text("XT") })
                                 HorizontalDivider(color = Color(0xFF334155))
                                 Text("DİĞER MEDYA", color = Orange, fontSize = 11.sp, fontWeight = FontWeight.Black)
