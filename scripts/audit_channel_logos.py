@@ -9,6 +9,8 @@ import os
 import re
 import sys
 import time
+import threading
+from urllib.parse import urlsplit
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -24,6 +26,50 @@ OUT.mkdir(parents=True, exist_ok=True)
 MAX_BYTES = 12 * 1024 * 1024
 TIMEOUT = 18
 WORKERS = 12
+# Avoid bursting the same image host with concurrent requests. Some CDNs (notably
+# Wikimedia) throttle the audit and create false temporary warnings at high rates.
+_HOSTS_GUARD = threading.Lock()
+_HOST_STATES: dict[str, tuple[threading.Lock, float]] = {}
+MIN_HOST_INTERVAL = 0.25
+
+
+def fetch_image_response(url: str) -> tuple[int, str, bytes]:
+    host = urlsplit(url).netloc.lower()
+    with _HOSTS_GUARD:
+        host_lock, _ = _HOST_STATES.setdefault(host, (threading.Lock(), 0.0))
+
+    # Retry rate limiting only; a 403 or a genuine missing asset must remain visible.
+    for attempt in range(3):
+        with host_lock:
+            with _HOSTS_GUARD:
+                _, last_request = _HOST_STATES[host]
+            wait = MIN_HOST_INTERVAL - (time.monotonic() - last_request)
+            if wait > 0:
+                time.sleep(wait)
+            with _HOSTS_GUARD:
+                _HOST_STATES[host] = (host_lock, time.monotonic())
+            try:
+                with urllib.request.urlopen(
+                    urllib.request.Request(
+                        url,
+                        headers={
+                            "User-Agent": "EDAYAZ-TV-Logo-Audit/1.0 (+https://github.com/neptunyum-gif/EDAYAZ-TV)",
+                            "Accept": "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8,*/*;q=0.1",
+                        },
+                    ),
+                    timeout=TIMEOUT,
+                ) as response:
+                    return response.status, response.headers.get("Content-Type", ""), response.read(MAX_BYTES + 1)
+            except urllib.error.HTTPError as exc:
+                if exc.code != 429 or attempt == 2:
+                    raise
+                retry_after = exc.headers.get("Retry-After", "")
+                try:
+                    delay = min(15.0, max(1.0, float(retry_after)))
+                except (TypeError, ValueError):
+                    delay = 2.0 ** (attempt + 1)
+                time.sleep(delay)
+    raise RuntimeError("Image request retry loop ended unexpectedly")
 
 
 def check(record: dict) -> dict:
@@ -45,18 +91,10 @@ def check(record: dict) -> dict:
     if not url.startswith("https://"):
         result["detail"] = "Missing or non-HTTPS logo URL"
         return result
-    req = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": "EDAYAZ-TV-Logo-Audit/1.0 (+https://github.com/neptunyum-gif/EDAYAZ-TV)",
-            "Accept": "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8,*/*;q=0.1",
-        },
-    )
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as response:
-            result["http_status"] = response.status
-            result["content_type"] = response.headers.get("Content-Type", "")
-            data = response.read(MAX_BYTES + 1)
+        http_status, content_type, data = fetch_image_response(url)
+        result["http_status"] = http_status
+        result["content_type"] = content_type
         if len(data) > MAX_BYTES:
             result["detail"] = f"Image exceeds {MAX_BYTES} bytes"
             return result
