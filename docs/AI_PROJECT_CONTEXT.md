@@ -158,3 +158,15 @@ This file is a structured record of decisions and project state, not a verbatim 
 ## Change log
 
 - 2027-01-02: Created this AI-readable project memory/handoff from available project context and a live GitHub check. Recorded branch, last verified CI run #249, APK release details, product requirements, conversation decisions, open checks and session protocol. This is a summarized handoff, not a verbatim chat archive.
+
+
+## Work resumed — 2027-01-02 (15:25 UTC)
+
+- Re-read the latest branch source and handoff. The radio visualizer requirement is already implemented in `MainActivity.kt`: six selectable render styles (Neon, Dalga, Halka, Parçacık, Ayna, Orbit), selected state initialized from `radio_visualizer_style`, and each selection persisted to SharedPreferences. Do not rewrite this feature without a concrete defect.
+- Confirmed the main drawer already separates TELEVİZYON (Türkiye Kanalları, Dünya Kanalları/ülke seçimi, Tüm Dünya Kanalları, TV rehberi) from DİĞER MEDYA (YouTube and Radyo).
+- Downloaded and visually reviewed all seven contact sheets from the 07:22 UTC logo audit artifact. The sheets contain 380 successfully decoded images. A first visual pass found no clear wrong-channel substitution; URL validity and contact-sheet appearance are not proof of on-air correctness.
+- The 07:22 UTC audit artifact is an older snapshot, before the later Kanal 1, Dost TV and V TV URL commits. Its totals were 426 checked, 380 valid image responses, 39 temporary warnings and 7 broken URLs. Do not report these as the current branch's final totals.
+- Updated `scripts/audit_channel_logos.py` to pace requests per image host and retry HTTP 429 responses with bounded backoff. 403 responses and genuine missing/invalid assets remain visible rather than being retried as if they were rate limits.
+- Source commit: `5f4abb2ec953112b9d2a83f70c2403d33ae8c934` (`ci: pace logo audit requests and retry throttled image hosts`).
+- Validation started for this commit: Android APK workflow run #268 (ID `53317218696`), logo audit run #10 (ID `53317218672`), stream capture run #24 (ID `53317218667`). At the time of this note all three were still in progress; no success or APK artifact should be claimed until their final states and artifacts are checked.
+- Remaining known logo candidates needing source/image verification: MedyaEvim TV, Pati TV, Şaban TV and Trakya Türk. Do not substitute a promotional banner, stream thumbnail, or unverified community artwork for a clean broadcaster logo. Pati TV's current official logo URL is indexed by iptv-org but the website now redirects direct access to a hosting-suspended page; seek a working, visually verified asset before changing it.
