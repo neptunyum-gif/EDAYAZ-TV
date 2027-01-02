@@ -7,8 +7,8 @@
 - Repository: https://github.com/neptunyum-gif/EDAYAZ-TV
 - Active development branch: `feature/radio-youtube-media-center`
 - Default branch: `main`
-- Last verified branch head at the time this note was written: `c7969af5d35e7f0ceeb7caa5ade3ad8524664579`
-- Last verified Android workflow run: #249, run ID `53197429910`, conclusion `success`
+- Latest branch head at this handoff update: `1991966a27ab307a906f547ed29399c50a86b1b7`
+- Last fully completed Android workflow: #250, run ID `53256782923`, conclusion `success`; later builds are running for the logo-audit changes.
 - Workflow: `.github/workflows/android.yml`
 - Last verified APK release asset: `app-debug.apk`, 24,527,027 bytes
 - Release tag: `debug-latest`
@@ -60,9 +60,19 @@
 - Release asset size: 24,527,027 bytes.
 - Important: CI success proves those workflow steps passed; it does not prove installation, playback, logo correctness, Chromecast or Android 16 device behavior.
 
+## Logo audit work (2027-01-02)
+
+- Added `scripts/audit_channel_logos.py` and `.github/workflows/logo-audit.yml` to validate all 426 mapped logo URLs, decode PNG/JPEG/WebP and rasterize SVG previews, and upload CSV/contact-sheet artifacts.
+- The previous stream-capture workflow was not a logo audit: it probes 41 sample stream URLs and attempts one video-frame capture. Run #6 of that workflow still had 29/41 captures and 12 failures; this is separate from logo image validity.
+- Latest completed full logo audit before the newest URL corrections: run #6, ID `53265626003`, on commit `7f947a5f156d1d9f68837f795269fd985716b758`: 426 checked, 380 image responses valid, 39 temporary access/network warnings, 7 broken/invalid URLs. Warnings include Wikimedia HTTP 429 throttling and some 403/503/network timeouts; do not treat these as confirmed missing logos.
+- Confirmed fixes committed: GEM Pixel now points to the official GEM Group asset `https://gemgroup.tv/assets/images/channels/icon_27.png`; Dost TV uses an accessible PNG mirror; V TV has been changed to a community-referenced logo URL. These newest changes require the next audit run to confirm.
+- The seven hard failures in run #6 were Dost TV, Kanal 1, MedyaEvim TV, Pati TV, Saban TV, Trakya Turk and V TV. Dost TV and V TV were subsequently changed; the latest audit is pending. Kanal 1, MedyaEvim TV, Pati TV, Saban TV and Trakya Turk still need verified working image sources. Do not invent URLs or use unrelated placeholder logos.
+- The audit's HTTP/image decoding check does not prove semantic correctness. Review the generated contact sheets for wrong-channel logos, transparent/blank artwork, duplicates and poor resolution before calling the catalogue complete.
+- Latest known branch head after URL updates: `1991966a27ab307a906f547ed29399c50a86b1b7`; check Actions again for the matching audit and APK run.
+
 ## Open verification / next actions
 
-1. Inspect the complete source tree and recent commits on `feature/radio-youtube-media-center`; compare against this handoff.
+1. Inspect the complete source tree and recent commits on `feature/radio-youtube-media-center`; compare against this handoff.\n2. Finish the logo audit: check the latest run after GEM Pixel, Dost TV and V TV URL corrections; resolve the remaining hard failures using verified assets, and visually inspect all contact sheets.
 2. Inspect run #249 logs/jobs and the latest logo/stream capture workflow results. Identify what the tests truly validate and any failures/false positives.
 3. Audit the actual app implementation for the requested navigation: Television > Türkiye/World, separate YouTube, separate Radio.
 4. Audit radio catalogue grouping, ordering, playback, and visualizer choices/persistence (including Ayna and Orbit if present).
