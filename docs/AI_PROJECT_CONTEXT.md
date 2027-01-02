@@ -110,6 +110,20 @@
 - No logo-map URLs were changed during this research pass because no newly found direct image asset passed both identity and image validation.
 - Current task: extract image URLs from CanliTV page HTML/metadata or official page's DOM, compare against all 426 catalogue entries, and only update entries with a verified correct logo file. Re-run the 426 URL audit after confirmed changes.
 
+## CanliTV vs 426-entry logo catalogue comparison (2027-01-02)
+
+- Compared the current 426-entry `tv-logo-map-tr.json` against CanliTV's public general channel index and full TV directory.
+- CanliTV general directory exposes 94 named channels (including TYT Türk at #50 and Şaban TV at #26). Its full `/televizyonlar/` directory exposes 276 named channel entries, including Şaban TV (#72), TYT Türk (#131), and Pati TV (#149). CanliTV does not cover all 426 app entries; its list includes regional/international and themed TV but not the full global radio/TV catalogue.
+- Relevant channel name cross-check:
+  - TYT Türk: present in CanliTV (#50 general index; #131 full TV directory) and in app as `TYTTurk.tr`. Current app URL is `https://tytturk.com/upload/tyt-logo.png`, previously a hard failure. CanliTV's page confirms the official domain `tytturk.com`; user's screenshot confirms the current on-screen logo appearance. Need fetch the direct official image and verify it; do not assume URL is fixed just because the page lists it.
+  - Şaban TV: present in CanliTV (#26 general index; #72 full directory) and in app. Existing logo failed in the last URL audit. Search surfaced a graphic embedded in a playlist that appears reused for other channels; do not use that as a confirmed logo.
+  - Pati TV: present in CanliTV full TV directory (#149), not in the general-only 94-entry category. App entry exists; existing official-site logo path returned HTTP 200 but non-image content. User screenshot clearly shows the live Pati TV bug logo. A separate public logo directory (LyngSat) lists Pati TV, potentially a stronger direct image source to inspect.
+  - Trakya Türk: not present in the CanliTV general list's first 94 entries or the 276-entry full directory text extracted; however its dedicated CanliTV channel page exists and describes it as a Tekirdağ-based channel. LyngSat's Turkey logo index lists Trakya Türk. Existing app URL returns non-image content; inspect LyngSat direct logo and official channel metadata before replacement.
+  - MedyaEvim TV: not found in CanliTV directories; public community post identifies it as a fictional/user-created channel and supplies a user-posted image URL `https://i.hizliresim.com/5mcwfe0.png`. Treat as community-supplied artwork, not an official broadcaster logo; verify the image and only use if catalogue intends to retain this fictional channel.
+- Other logo reference: LyngSat's Turkey logo index lists Pati TV, TYT Türk and Trakya Türk. This is a useful logo-image comparison source for those entries.
+- No logo-map URLs were changed during this comparison because CanliTV page text exposes channel names and dedicated pages but not the actual image-file URLs in the retrieved content. The directory-level name match is not proof of logo correctness.
+- Next: retrieve actual image URLs from CanliTV page HTML/metadata or compare its visible logos against app entries; inspect LyngSat Pati/Trakya/TYT image assets; then validate each candidate's HTTP response and visual identity before updating. For all 426 entries, use additional sources for channels absent from CanliTV.
+
 ## Open verification / next actions
 
 1. Inspect the complete source tree and recent commits on `feature/radio-youtube-media-center`; compare against this handoff.\n2. Finish the logo audit: check the latest run after GEM Pixel, Dost TV and V TV URL corrections; resolve the remaining hard failures using verified assets, and visually inspect all contact sheets.
