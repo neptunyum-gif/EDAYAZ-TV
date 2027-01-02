@@ -38,8 +38,9 @@ def fetch_image_response(url: str) -> tuple[int, str, bytes]:
     with _HOSTS_GUARD:
         host_lock, _ = _HOST_STATES.setdefault(host, (threading.Lock(), 0.0))
 
-    # Retry rate limiting only; a 403 or a genuine missing asset must remain visible.
-    for attempt in range(3):
+    # Retry rate limiting and one Accept-header fallback; genuine missing assets remain failures.
+    accept_header = "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8,*/*;q=0.1"
+    for attempt in range(4):
         with host_lock:
             with _HOSTS_GUARD:
                 _, last_request = _HOST_STATES[host]
@@ -54,14 +55,17 @@ def fetch_image_response(url: str) -> tuple[int, str, bytes]:
                         url,
                         headers={
                             "User-Agent": "EDAYAZ-TV-Logo-Audit/1.0 (+https://github.com/neptunyum-gif/EDAYAZ-TV)",
-                            "Accept": "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8,*/*;q=0.1",
+                            "Accept": accept_header,
                         },
                     ),
                     timeout=TIMEOUT,
                 ) as response:
                     return response.status, response.headers.get("Content-Type", ""), response.read(MAX_BYTES + 1)
             except urllib.error.HTTPError as exc:
-                if exc.code != 429 or attempt == 2:
+                if exc.code == 415 and accept_header != "*/*":
+                    accept_header = "*/*"
+                    continue
+                if exc.code != 429 or attempt == 3:
                     raise
                 retry_after = exc.headers.get("Retry-After", "")
                 try:
@@ -122,7 +126,7 @@ def check(record: dict) -> dict:
         })
     except urllib.error.HTTPError as exc:
         result["http_status"] = exc.code
-        result["status"] = "WARN" if exc.code in (403, 429) or exc.code >= 500 else "FAILED"
+        result["status"] = "WARN" if exc.code in (403, 415, 429) or exc.code >= 500 else "FAILED"
         result["detail"] = f"HTTP {exc.code}: {exc.reason}"
     except Exception as exc:
         result["status"] = "WARN" if isinstance(exc, urllib.error.URLError) else "FAILED"
