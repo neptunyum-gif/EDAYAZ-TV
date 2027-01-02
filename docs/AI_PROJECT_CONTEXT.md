@@ -70,6 +70,15 @@
 - The audit's HTTP/image decoding check does not prove semantic correctness. Review all seven generated contact sheets for wrong-channel logos, transparent/blank artwork, duplicates and poor resolution before calling the catalogue complete.
 - Latest known branch head after URL updates: `1991966a27ab307a906f547ed29399c50a86b1b7`; check Actions again for the matching audit and APK run.
 
+## External TV schedule link (2027-01-02)
+
+- User supplied and asked us to inspect `https://canlitv.com/yayin-akisi/`. Page describes Turkish channel schedules, daily programme timelines, per-channel detailed schedule links, and states times are Türkiye time (UTC+3).
+- Added `TV_SCHEDULE_URL` and `openTvSchedule()` in `MainActivity.kt`; opens the page via Android `ACTION_VIEW` in the user's browser.
+- Added entry point in the TV drawer: `Yayın Akışı • TV rehberi`; also added a `Yayın akışı` shortcut beside the existing local `EPG yükle` action in the player information row.
+- Important distinction: this is an external schedule webpage shortcut, not a parsed/synced XMLTV EPG feed. The existing `EPG yükle` feature remains for user-provided XMLTV files. Channel-specific deep-link mapping and automatic in-app EPG integration are not implemented.
+- User screenshots reinforce the desired player top controls (channel identity, lock, Chromecast, voice, channel list, close), central play/pause overlay, and list layout (search, categories, number, logo, name, selected state). Compare and improve the current UI in a separate focused task; do not assume the screenshots' every pixel-level behavior is already implemented.
+- Source change commit: `801f62ab733518a564536d5c12036a94c16173e0`. Await the corresponding Android CI build before claiming compilation success.
+
 ## Open verification / next actions
 
 1. Inspect the complete source tree and recent commits on `feature/radio-youtube-media-center`; compare against this handoff.\n2. Finish the logo audit: check the latest run after GEM Pixel, Dost TV and V TV URL corrections; resolve the remaining hard failures using verified assets, and visually inspect all contact sheets.
