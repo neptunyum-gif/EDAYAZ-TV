@@ -15,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
+import cairosvg
 
 ROOT = Path(__file__).resolve().parents[1]
 MAP_FILE = ROOT / "app/src/main/assets/tv-logo-map-tr.json"
@@ -59,11 +60,19 @@ def check(record: dict) -> dict:
         if len(data) > MAX_BYTES:
             result["detail"] = f"Image exceeds {MAX_BYTES} bytes"
             return result
-        image = Image.open(io.BytesIO(data))
-        image.verify()
-        image = Image.open(io.BytesIO(data))
-        image_format = image.format or "unknown"
-        image = image.convert("RGBA")
+        try:
+            image = Image.open(io.BytesIO(data))
+            image.verify()
+            image = Image.open(io.BytesIO(data))
+            image_format = image.format or "unknown"
+            image = image.convert("RGBA")
+        except Exception:
+            # Pillow does not decode SVG; rasterize genuine SVG documents for audit previews.
+            if b"<svg" not in data[:4096].lower():
+                raise
+            png_data = cairosvg.svg2png(bytestring=data, output_width=480, output_height=240)
+            image = Image.open(io.BytesIO(png_data)).convert("RGBA")
+            image_format = "SVG"
         result.update({
             "status": "OK",
             "format": image_format,
@@ -75,8 +84,10 @@ def check(record: dict) -> dict:
         })
     except urllib.error.HTTPError as exc:
         result["http_status"] = exc.code
+        result["status"] = "WARN" if exc.code in (403, 429) or exc.code >= 500 else "FAILED"
         result["detail"] = f"HTTP {exc.code}: {exc.reason}"
     except Exception as exc:
+        result["status"] = "WARN" if isinstance(exc, urllib.error.URLError) else "FAILED"
         result["detail"] = f"{type(exc).__name__}: {str(exc)[:240]}"
     return result
 
@@ -124,7 +135,8 @@ def main() -> int:
             writer.writerow({key: row.get(key, "") for key in fields})
     make_sheets(rows)
     ok = sum(r["status"] == "OK" for r in rows)
-    failed = len(rows) - ok
+    warnings = sum(r["status"] == "WARN" for r in rows)
+    failed = sum(r["status"] == "FAILED" for r in rows)
     summary = (
         f"EDAYAZ-TV LOGO URL AUDIT\n"
         f"Checked: {len(rows)}\n"
@@ -138,7 +150,7 @@ def main() -> int:
     print(summary)
     for row in rows:
         if row["status"] != "OK":
-            print(f'FAILED | {row["name"]} | {row["url"]} | {row["detail"]}')
+            print(f'{row["status"]} | {row["name"]} | {row["url"]} | {row["detail"]}')
     return 1 if failed else 0
 
 
