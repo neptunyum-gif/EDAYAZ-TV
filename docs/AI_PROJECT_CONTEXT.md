@@ -79,6 +79,23 @@
 - User screenshots reinforce the desired player top controls (channel identity, lock, Chromecast, voice, channel list, close), central play/pause overlay, and list layout (search, categories, number, logo, name, selected state). Compare and improve the current UI in a separate focused task; do not assume the screenshots' every pixel-level behavior is already implemented.
 - Source change commit: `801f62ab733518a564536d5c12036a94c16173e0`. Await the corresponding Android CI build before claiming compilation success.
 
+## Additional logo research source: CanliTV (2027-01-02)
+
+- User explicitly authorized using `https://canlitv.com/genel-tv-kanallari` and following its channel links as visual/reference sources for missing channel logos.
+- The general channel index lists channel entries and links to individual channel pages. It includes TYT Türk and Şaban TV; the TV directory also links Pati TV. Useful inspected pages:
+  - General index: `https://canlitv.com/genel-tv-kanallari`
+  - TYT Türk: `https://canlitv.com/tyt-turk`
+  - Şaban TV: `https://canlitv.com/saban-tv`
+  - Pati TV: `https://canlitv.com/pati-tv`
+  - Trakya Türk TV: `https://canlitv.com/trakya-turk-tv`
+- The TYT Türk page confirms the channel and official domain `tytturk.com`; the user's screenshot is the strongest current visual reference for the red TYT wordmark with small TÜRK text. A web image result from Medyatava shows an older TYT TÜRK red/blue logo, so do not substitute it without comparing to the current user screenshot.
+- The Pati TV page confirms its official website `patitv.com.tr`; the user's supplied screenshot clearly shows the Pati TV paw logo in the live picture. Existing logo URL returned HTTP 200 but non-image content in audit; retrieve the real logo from the page's actual image element or official assets, not from a guessed path.
+- Şaban TV page confirms the channel listing. Search results also surface a Şaban TV graphic, but it is embedded in a promotional/banner image and is not yet a clean, verified standalone logo.
+- Trakya Türk TV page confirms the channel; the official site search result shows a branded Digiturk announcement graphic, not a clean standalone logo. Existing `trakyaturktv.com/uploads/library/2024/04/unnamed1.jpg` returned non-image content; inspect the official site's actual logo asset rather than substituting the announcement graphic.
+- CanliTV pages are useful visual cross-reference sources, but the extracted text view does not expose the direct logo image URLs. Do not claim exact logo files were retrieved unless the actual image URL is inspected and tested.
+- TYT Türk was present in the user's first supplied screenshot; second screenshot's orange logo is Diyanet TV; third screenshot visibly includes Pati TV logo. Use these as direct visual references.
+- Logo audit baseline remains 426 entries, last completed audit run #9: 388 valid images, 33 temporary warnings, 5 hard failures (MedyaEvim TV, Pati TV, Şaban TV, Trakya Türk, TYT Türk) at that point. Re-run after any URL changes.
+
 ## Open verification / next actions
 
 1. Inspect the complete source tree and recent commits on `feature/radio-youtube-media-center`; compare against this handoff.\n2. Finish the logo audit: check the latest run after GEM Pixel, Dost TV and V TV URL corrections; resolve the remaining hard failures using verified assets, and visually inspect all contact sheets.
