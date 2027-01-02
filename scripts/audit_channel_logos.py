@@ -61,10 +61,12 @@ def check(record: dict) -> dict:
             return result
         image = Image.open(io.BytesIO(data))
         image.verify()
-        image = Image.open(io.BytesIO(data)).convert("RGBA")
+        image = Image.open(io.BytesIO(data))
+        image_format = image.format or "unknown"
+        image = image.convert("RGBA")
         result.update({
             "status": "OK",
-            "format": image.format or "decoded",
+            "format": image_format,
             "width": image.width,
             "height": image.height,
             "bytes": len(data),
