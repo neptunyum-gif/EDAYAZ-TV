@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install image decoder
-        run: python -m pip install --disable-pip-version-check Pillow
+        run: python -m pip install --disable-pip-version-check Pillow CairoSVG
       - name: Validate every mapped logo URL and image
         run: python scripts/audit_channel_logos.py
       - name: Upload logo audit report and contact sheets
